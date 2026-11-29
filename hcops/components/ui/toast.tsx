@@ -57,6 +57,7 @@ export const useToast = () => {
     error: (msg: string, duration?: number) => context.addToast(msg, 'error', duration),
     info: (msg: string, duration?: number) => context.addToast(msg, 'info', duration),
     warning: (msg: string, duration?: number) => context.addToast(msg, 'warning', duration),
+    showToast: (msg: string, type: 'success' | 'error' | 'info' | 'warning', duration?: number) => context.addToast(msg, type, duration),
   };
 };
 
@@ -82,11 +83,18 @@ export const useAutoDismiss = (toasts: ToastMessage[], removeToast: (id: string)
 
 interface ToastContainerProps {
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+  toasts?: ToastMessage[];
+  onRemove?: (id: string) => void;
 }
 
-const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right' }) => {
+const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right', toasts: externalToasts, onRemove: externalOnRemove }) => {
   const context = useContext(ToastContext);
-  if (!context) return null;
+  
+  // Use external toasts if provided, otherwise use context toasts
+  const toastsToDisplay = externalToasts ?? context?.toasts ?? [];
+  const removeToastFn = externalOnRemove ?? context?.removeToast;
+
+  if (!removeToastFn) return null;
 
   const positionClasses = {
     'top-right': 'top-4 right-4',
@@ -112,14 +120,14 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right' 
 
   return (
     <div className={`fixed ${positionClasses[position]} z-50 space-y-2`}>
-      {context.toasts.map(toast => (
+      {toastsToDisplay.map(toast => (
         <div
           key={toast.id}
           className={`${getTypeStyles(toast.type)} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-3 min-w-[300px] animate-in fade-in slide-in-from-top-2`}
         >
           <span>{toast.message}</span>
           <button
-            onClick={() => context.removeToast(toast.id)}
+            onClick={() => removeToastFn(toast.id)}
             className="ml-2 hover:opacity-80"
           >
             <X size={18} />
