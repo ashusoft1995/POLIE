@@ -60,6 +60,26 @@ export const useToast = () => {
   };
 };
 
+// Hook for auto-dismissing toasts after their duration
+export const useAutoDismiss = (toasts: ToastMessage[], removeToast: (id: string) => void) => {
+  React.useEffect(() => {
+    const timers: NodeJS.Timeout[] = [];
+
+    toasts.forEach(toast => {
+      if (toast.duration && toast.duration > 0) {
+        const timer = setTimeout(() => {
+          removeToast(toast.id);
+        }, toast.duration);
+        timers.push(timer);
+      }
+    });
+
+    return () => {
+      timers.forEach(timer => clearTimeout(timer));
+    };
+  }, [toasts, removeToast]);
+};
+
 interface ToastContainerProps {
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
 }
