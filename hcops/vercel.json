@@ -4,5 +4,14 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "regions": ["iad1"]
+  "regions": [
+    "iad1"
+  ],
+  "env": [
+    {
+      "key": "NEXT_PUBLIC_API_URL",
+      "value": "https://hossana-police-backend.onrender.com",
+      "type": "plain"
+    }
+  ]
 }

@@ -1,0 +1,14 @@
+target/
+.git/
+.gitignore
+*.md
+.DS_Store
+.vscode/
+.idea/
+*.iml
+*.class
+*.log
+node_modules/
+*.env
+.env.local
+.env.render
