@@ -1,12 +1,14 @@
 "use client";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { User, LogOut, Settings } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { clearSession } from "@/lib/session";
 import {
   AlertCircle, Car, UserX, Award, Search,
   ArrowRight, Phone, Shield, FileText, Clock,
 } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
 const services = [
   {
@@ -64,6 +66,13 @@ const steps = [
 ];
 
 export default function CitizenDashboard() {
+  const router = useRouter();
+
+  const handleLogout = () => {
+    clearSession();
+    router.replace("/login");
+  };
+
   const dashboardContent = (
     <div className="space-y-6">
       {/* Hero banner - Card styled */}
@@ -184,8 +193,67 @@ export default function CitizenDashboard() {
   );
 
   return (
-    <DashboardLayout roleLabel="CITIZEN PORTAL" userName="Citizen">
-      {dashboardContent}
-    </DashboardLayout>
+    <div className="flex gap-0 h-screen bg-[var(--page-bg)] overflow-hidden">
+      {/* ═════════════════════════════════════════════════
+          CITIZEN TOP BAR
+       ═════════════════════════════════════════════════ */}
+      <header className="fixed top-0 left-0 right-0 z-30 bg-[var(--topbar-bg)] border-b border-[var(--border)] shadow-sm h-14">
+        <div className="flex items-center justify-between px-4 h-full">
+          <div>
+            <p className="text-xs font-bold text-[var(--navy)] uppercase tracking-wider">Hossana Police</p>
+            <p className="text-[11px] text-[var(--slate)]">Citizen Portal</p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => router.push("/citizen/profile")}
+              className="p-2 rounded-lg hover:bg-[var(--surface2)] transition-colors text-[var(--slate)] hover:text-[var(--navy)]"
+              title="Profile"
+            >
+              <User size={18} />
+            </button>
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-lg hover:bg-red-100 transition-colors text-red-600 dark:hover:bg-red-900/20"
+              title="Logout"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ═════════════════════════════════════════════════
+          MAIN CONTENT - FULL WIDTH
+       ═════════════════════════════════════════════════ */}
+      <main
+        className="w-full overflow-y-auto mt-14"
+        style={{
+          scrollbarWidth: "thin",
+          scrollbarColor: "rgba(37,99,235,0.3) transparent",
+        }}
+      >
+        <div className="p-4 sm:p-6 max-w-6xl mx-auto">
+          {dashboardContent}
+        </div>
+      </main>
+
+      {/* Webkit scrollbar styling */}
+      <style>{`
+        main::-webkit-scrollbar {
+          width: 6px;
+        }
+        main::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        main::-webkit-scrollbar-thumb {
+          background: rgba(37, 99, 235, 0.3);
+          border-radius: 3px;
+        }
+        main::-webkit-scrollbar-thumb:hover {
+          background: rgba(37, 99, 235, 0.6);
+        }
+      `}</style>
+    </div>
   );
 }
