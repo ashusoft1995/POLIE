@@ -6,6 +6,7 @@ import {
   ArrowRight, Phone, Shield, FileText, Clock,
 } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
 const services = [
   {
@@ -63,14 +64,13 @@ const steps = [
 ];
 
 export default function CitizenDashboard() {
-  return (
-    <div className="space-y-6 pb-8">
-
-      {/* Hero banner */}
+  const dashboardContent = (
+    <div className="space-y-6">
+      {/* Hero banner - Card styled */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] p-6 text-white shadow-xl hover-lift"
+        className="card relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] p-6 text-white shadow-xl hover-lift border-0"
       >
         <div className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 rounded-full bg-white/5" />
         <div className="pointer-events-none absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-white/5" />
@@ -89,15 +89,17 @@ export default function CitizenDashboard() {
         </div>
       </motion.div>
 
-      {/* Service cards */}
+      {/* Service cards - Wrapped in card containers */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-3 uppercase tracking-wide">Available Services</h3>
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">
+          📋 Available Services
+        </h3>
+        <StaggerParent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {services.map((s) => (
             <StaggerChild key={s.href}>
               <motion.div
                 whileHover={{ y: -5, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.15)" }}
-                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce"
+                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce border-l-4 border-[var(--green)]"
               >
                 {/* Icon + badge */}
                 <div className="flex items-start justify-between mb-4">
@@ -124,13 +126,26 @@ export default function CitizenDashboard() {
         </StaggerParent>
       </div>
 
-      {/* How it works */}
+      {/* How it works - Card container */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-3 uppercase tracking-wide">How It Works</h3>
-        <div className="card p-5">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">
+          ⚙️ How It Works
+        </h3>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="card p-6"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {steps.map((step, i) => (
-              <div key={step.title} className="flex flex-col items-center text-center">
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="flex flex-col items-center text-center p-4 rounded-2xl bg-[var(--surface2)] hover:bg-[var(--green)]/10 transition-colors hover-lift"
+              >
                 <div className="relative mb-3">
                   <div className="w-12 h-12 rounded-2xl bg-[var(--green-light)] flex items-center justify-center">
                     <step.icon size={20} className="text-[var(--green)]" />
@@ -141,26 +156,36 @@ export default function CitizenDashboard() {
                 </div>
                 <p className="text-sm font-bold text-[var(--navy)] mb-1">{step.title}</p>
                 <p className="text-xs text-[var(--slate)] leading-relaxed">{step.desc}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
       </div>
 
-      {/* Privacy notice */}
-      <div className="card p-4 border-l-4 border-[var(--green)] bg-[var(--green-light)]/30">
+      {/* Privacy notice - Card container */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="card p-5 border-l-4 border-[var(--green)] bg-gradient-to-r from-[var(--green-light)]/30 to-transparent"
+      >
         <div className="flex items-start gap-3">
-          <Shield size={18} className="text-[var(--green)] shrink-0 mt-0.5" />
+          <Shield size={20} className="text-[var(--green)] shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-[var(--navy)]">Your Privacy is Protected</p>
+            <p className="text-sm font-bold text-[var(--navy)]">🔒 Your Privacy is Protected</p>
             <p className="text-xs text-[var(--slate)] mt-0.5 leading-relaxed">
               You may submit reports anonymously. Personal details are only shared with authorised officers.
               Investigation details, evidence, and officer information are never shown in public tracking.
             </p>
           </div>
         </div>
-      </div>
-
+      </motion.div>
     </div>
+  );
+
+  return (
+    <DashboardLayout roleLabel="CITIZEN PORTAL" userName="Citizen">
+      {dashboardContent}
+    </DashboardLayout>
   );
 }

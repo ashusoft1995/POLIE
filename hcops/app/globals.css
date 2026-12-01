@@ -1491,3 +1491,198 @@ main>* {
 .animate-skew-in {
   animation: skewIn 0.4s ease-out forwards;
 }
+
+/* ══════════════════════════════════════════════
+   DASHBOARD LAYOUT ENHANCEMENTS
+══════════════════════════════════════════════ */
+
+/* Dashboard sidebar styling */
+aside {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.3) transparent;
+}
+
+aside::-webkit-scrollbar {
+  width: 6px;
+}
+
+aside::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+aside::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.3);
+  border-radius: 3px;
+}
+
+aside::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.6);
+}
+
+/* Main content area scrolling */
+main {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.3) transparent;
+}
+
+main::-webkit-scrollbar {
+  width: 8px;
+}
+
+main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+main::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.3);
+  border-radius: 4px;
+}
+
+main::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.6);
+}
+
+/* Dashboard card sections */
+.dashboard-section {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.dashboard-section:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+/* Profile card in sidebar */
+.profile-card {
+  background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+  color: white;
+  border-radius: var(--radius-xl);
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-card::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.profile-card::after {
+  content: "";
+  position: absolute;
+  bottom: -30%;
+  left: -30%;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Stat cards with icons */
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  border-color: var(--green);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.15);
+  transform: translateY(-2px);
+}
+
+.stat-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface2);
+  border-radius: var(--radius-lg);
+  color: var(--green);
+}
+
+/* Quick links in sidebar */
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--navy);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.quick-link:hover {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.quick-link-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--green);
+}
+
+/* Dashboard grid responsiveness */
+@media (max-width: 1024px) {
+  aside {
+    width: 70px;
+    gap: 2px;
+  }
+
+  aside .card p {
+    display: none;
+  }
+
+  aside .stat-card {
+    flex-direction: column;
+    padding: 0.5rem;
+  }
+}
+
+/* Mobile dashboard layout */
+@media (max-width: 768px) {
+  .dashboard-layout {
+    flex-direction: column;
+  }
+
+  aside {
+    width: 100%;
+    max-height: 120px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  main {
+    flex: 1;
+    max-height: calc(100vh - 120px);
+  }
+
+  .profile-card {
+    min-width: 250px;
+  }
+}
