@@ -24,19 +24,19 @@ interface Notification {
 }
 
 const colorDot: Record<string, string> = {
-  green:  "bg-[var(--green)]",
+  green: "bg-[var(--green)]",
   yellow: "bg-[var(--yellow)]",
-  pink:   "bg-[var(--pink)]",
-  blue:   "bg-blue-500",
+  pink: "bg-[var(--pink)]",
+  blue: "bg-blue-500",
 };
 
 function timeAgo(iso: string): string {
-  const diff  = Date.now() - new Date(iso).getTime();
-  const mins  = Math.floor(diff / 60000);
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
-  const days  = Math.floor(diff / 86400000);
-  if (mins < 1)   return "just now";
-  if (mins < 60)  return `${mins}m ago`;
+  const days = Math.floor(diff / 86400000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
   if (hours < 24) return `${hours}h ago`;
   return `${days}d ago`;
 }
@@ -60,10 +60,10 @@ export default function DashboardHeader({
   const tr = t[lang];
 
   const [profileOpen, setProfileOpen] = useState(false);
-  const [langOpen,    setLangOpen]    = useState(false);
-  const [notifOpen,   setNotifOpen]   = useState(false);
-  const [notifs,      setNotifs]      = useState<Notification[]>([]);
-  const [searchVal,   setSearchVal]   = useState("");
+  const [langOpen, setLangOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<Notification[]>([]);
+  const [searchVal, setSearchVal] = useState("");
 
   const unread = notifs.filter(n => !n.read).length;
 
@@ -79,7 +79,7 @@ export default function DashboardHeader({
 
   const fetchNotifications = useCallback(async () => {
     const items: Notification[] = [];
-    
+
     // Check if user is authenticated
     const token = typeof window !== "undefined" ? sessionStorage.getItem("hcops_token") : null;
     if (!token) {
@@ -91,17 +91,17 @@ export default function DashboardHeader({
       const reports = await crimeReportApi.getByStatus("PENDING");
       reports.slice(0, 3).forEach((r: any) => {
         items.push({
-          id:    `cr-${r.id}`,
+          id: `cr-${r.id}`,
           title: "New Crime Report",
-          body:  `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} by ${r.reporterName}.`,
-          time:  timeAgo(r.submittedAt),
-          read:  false,
+          body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} by ${r.reporterName}.`,
+          time: timeAgo(r.submittedAt),
+          read: false,
           color: r.isUrgent ? "pink" : "yellow",
-          icon:  FileText,
-          href:  `/preventive/criminals?open=${r.id}`,
+          icon: FileText,
+          href: `/preventive/criminals?open=${r.id}`,
         });
       });
-    } catch (err) { 
+    } catch (err) {
       console.debug("Crime reports unavailable:", err);
     }
 
@@ -109,17 +109,17 @@ export default function DashboardHeader({
       const leaves = await leaveApi.getByStatus("PENDING");
       leaves.slice(0, 2).forEach((l: any) => {
         items.push({
-          id:    `lr-${l.id}`,
+          id: `lr-${l.id}`,
           title: "Leave Request",
-          body:  `${l.employee?.fullName ?? "An officer"} requested ${(l.leaveType ?? "").toLowerCase()} leave (${l.numberOfDays} days).`,
-          time:  timeAgo(l.requestedAt),
-          read:  false,
+          body: `${l.employee?.fullName ?? "An officer"} requested ${(l.leaveType ?? "").toLowerCase()} leave (${l.numberOfDays} days).`,
+          time: timeAgo(l.requestedAt),
+          read: false,
           color: "yellow",
-          icon:  Calendar,
-          href:  `/hr/leave?open=${l.id}`,
+          icon: Calendar,
+          href: `/hr/leave?open=${l.id}`,
         });
       });
-    } catch (err) { 
+    } catch (err) {
       // Leave requests may not be available if user is not HR
       console.debug("Leave requests unavailable:", err);
     }
@@ -129,14 +129,14 @@ export default function DashboardHeader({
       const pending = (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL");
       pending.slice(0, 2).forEach((r: any) => {
         items.push({
-          id:    `ref-${r.id}`,
+          id: `ref-${r.id}`,
           title: "Court Referral Pending",
-          body:  `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`,
-          time:  timeAgo(r.submittedAt),
-          read:  false,
+          body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`,
+          time: timeAgo(r.submittedAt),
+          read: false,
           color: "blue",
-          icon:  Scale,
-          href:  `/police-head/referrals?open=${r.id}`,
+          icon: Scale,
+          href: `/police-head/referrals?open=${r.id}`,
         });
       });
     } catch { /* skip */ }
@@ -145,14 +145,14 @@ export default function DashboardHeader({
       const closureCases = await casesApi.getByStatus("PENDING_COURT");
       closureCases.slice(0, 2).forEach((c: any) => {
         items.push({
-          id:    `cs-${c.id}`,
+          id: `cs-${c.id}`,
           title: "Closure Request",
-          body:  `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`,
-          time:  timeAgo(c.createdAt),
-          read:  false,
+          body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`,
+          time: timeAgo(c.createdAt),
+          read: false,
           color: "green",
-          icon:  AlertTriangle,
-          href:  `/police-head/closure-review?open=${c.id}`,
+          icon: AlertTriangle,
+          href: `/police-head/closure-review?open=${c.id}`,
         });
       });
     } catch { /* skip */ }
@@ -238,8 +238,8 @@ export default function DashboardHeader({
             </button>
             <AnimatePresence>
               {langOpen && (
-                <motion.div initial={{ opacity:0,y:6,scale:0.97 }} animate={{ opacity:1,y:0,scale:1 }} exit={{ opacity:0,y:6,scale:0.97 }}
-                  transition={{ duration:0.15 }}
+                <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                  transition={{ duration: 0.15 }}
                   className="absolute right-0 top-full mt-2 w-44 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50">
                   {languages.map(l => (
                     <button key={l.code} onClick={() => { setLang(l.code); setLangOpen(false); }}
@@ -261,7 +261,7 @@ export default function DashboardHeader({
               className="relative p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <Bell size={18} />
               {unread > 0 && (
-                <motion.span initial={{ scale:0 }} animate={{ scale:1 }}
+                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}
                   className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--pink)] text-white text-[9px] font-black flex items-center justify-center">
                   {unread > 9 ? "9+" : unread}
                 </motion.span>
@@ -269,63 +269,66 @@ export default function DashboardHeader({
             </button>
             <AnimatePresence>
               {notifOpen && (
-                <motion.div initial={{ opacity:0,y:6,scale:0.97 }} animate={{ opacity:1,y:0,scale:1 }} exit={{ opacity:0,y:6,scale:0.97 }}
-                  transition={{ duration:0.15 }}
-                  className="absolute right-0 top-full mt-2 w-80 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
+                <>
+                  {/* Mobile backdrop */}
+                  <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setNotifOpen(false)} aria-hidden="true" />
+                  <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute left-4 right-4 sm:left-auto sm:right-0 top-full mt-2 sm:w-80 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
 
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
-                    <div>
-                      <p className="text-sm font-bold text-[var(--navy)]">Notifications</p>
-                      <p className="text-[11px] text-[var(--muted)]">{unread} unread</p>
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
+                      <div>
+                        <p className="text-sm font-bold text-[var(--navy)]">Notifications</p>
+                        <p className="text-[11px] text-[var(--muted)]">{unread} unread</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button onClick={fetchNotifications} className="text-[11px] text-[var(--muted)] hover:text-[var(--green)] transition-colors">Refresh</button>
+                        <button onClick={markAllRead} className="text-xs font-semibold text-[var(--green)] hover:underline">Mark all read</button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button onClick={fetchNotifications} className="text-[11px] text-[var(--muted)] hover:text-[var(--green)] transition-colors">Refresh</button>
-                      <button onClick={markAllRead} className="text-xs font-semibold text-[var(--green)] hover:underline">Mark all read</button>
-                    </div>
-                  </div>
 
-                  <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border)]">
-                    {notifs.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-sm text-[var(--muted)]">No notifications right now.</div>
-                    ) : notifs.map(n => {
-                      const Icon = n.icon;
-                      return (
-                        <div key={n.id}
-                          onClick={() => {
-                            setNotifs(ns => ns.map(x => x.id === n.id ? { ...x, read: true } : x));
-                            if (n.href) { setNotifOpen(false); router.push(n.href); }
-                          }}
-                          className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--surface2)] ${!n.read ? "bg-[var(--surface2)]" : ""}`}>
-                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                            n.color === "pink"   ? "bg-red-100 text-red-500" :
-                            n.color === "yellow" ? "bg-amber-100 text-amber-500" :
-                            n.color === "blue"   ? "bg-blue-100 text-blue-500" :
-                                                   "bg-green-100 text-green-600"}`}>
-                            <Icon size={13} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-1">
-                              <p className={`text-xs font-semibold ${!n.read ? "text-[var(--navy)]" : "text-[var(--charcoal)]"}`}>{n.title}</p>
-                              {n.href && <span className="text-[9px] text-[var(--green)] font-bold shrink-0">View</span>}
+                    <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border)]">
+                      {notifs.length === 0 ? (
+                        <div className="px-4 py-8 text-center text-sm text-[var(--muted)]">No notifications right now.</div>
+                      ) : notifs.map(n => {
+                        const Icon = n.icon;
+                        return (
+                          <div key={n.id}
+                            onClick={() => {
+                              setNotifs(ns => ns.map(x => x.id === n.id ? { ...x, read: true } : x));
+                              if (n.href) { setNotifOpen(false); router.push(n.href); }
+                            }}
+                            className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--surface2)] ${!n.read ? "bg-[var(--surface2)]" : ""}`}>
+                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${n.color === "pink" ? "bg-red-100 text-red-500" :
+                              n.color === "yellow" ? "bg-amber-100 text-amber-500" :
+                                n.color === "blue" ? "bg-blue-100 text-blue-500" :
+                                  "bg-green-100 text-green-600"}`}>
+                              <Icon size={13} />
                             </div>
-                            <p className="text-[11px] text-[var(--slate)] leading-relaxed mt-0.5 line-clamp-2">{n.body}</p>
-                            <p className="text-[10px] text-[var(--muted)] mt-1">{n.time}</p>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <p className={`text-xs font-semibold ${!n.read ? "text-[var(--navy)]" : "text-[var(--charcoal)]"}`}>{n.title}</p>
+                                {n.href && <span className="text-[9px] text-[var(--green)] font-bold shrink-0">View</span>}
+                              </div>
+                              <p className="text-[11px] text-[var(--slate)] leading-relaxed mt-0.5 line-clamp-2">{n.body}</p>
+                              <p className="text-[10px] text-[var(--muted)] mt-1">{n.time}</p>
+                            </div>
+                            {!n.read && <span className={`w-2 h-2 rounded-full mt-2 shrink-0 ${colorDot[n.color]}`} />}
                           </div>
-                          {!n.read && <span className={`w-2 h-2 rounded-full mt-2 shrink-0 ${colorDot[n.color]}`} />}
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
 
-                  <div className="px-4 py-2.5 border-t border-[var(--border)]">
-                    <p className="text-[10px] text-[var(--muted)] text-center">Live updates every 60s</p>
-                  </div>
-                </motion.div>
+                    <div className="px-4 py-2.5 border-t border-[var(--border)]">
+                      <p className="text-[10px] text-[var(--muted)] text-center">Live updates every 60s</p>
+                    </div>
+                  </motion.div>
+                </>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Profile */}
+          {/* Profile Dropdown */}
           <div className="relative">
             <button onClick={() => { closeAll(); setProfileOpen(o => !o); }}
               aria-label="Profile menu" aria-expanded={profileOpen}
@@ -341,37 +344,52 @@ export default function DashboardHeader({
             </button>
             <AnimatePresence>
               {profileOpen && (
-                <motion.div initial={{ opacity:0,y:6,scale:0.97 }} animate={{ opacity:1,y:0,scale:1 }} exit={{ opacity:0,y:6,scale:0.97 }}
-                  transition={{ duration:0.15 }}
-                  className="absolute right-0 top-full mt-2 w-56 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl py-1 z-50 overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[var(--border)] bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)]">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">{initials}</div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{userName}</p>
-                        <p className="text-[11px] text-green-200 truncate">{userRole}</p>
+                <>
+                  {/* Mobile backdrop */}
+                  <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setProfileOpen(false)} aria-hidden="true" />
+                  <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute left-4 right-4 sm:left-auto sm:right-0 top-full mt-2 sm:w-72 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
+
+                    {/* Header with close button */}
+                    <div className="px-4 py-3 border-b border-[var(--border)] bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)]">
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">{initials}</div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{userName}</p>
+                            <p className="text-[11px] text-green-200 truncate">{userRole}</p>
+                          </div>
+                        </div>
+                        <button onClick={() => setProfileOpen(false)} className="p-1 hover:bg-white/10 rounded-lg transition-colors shrink-0" aria-label="Close profile menu">
+                          <X size={16} className="text-white" />
+                        </button>
                       </div>
                     </div>
-                  </div>
-                  <div className="py-1">
-                    <button onClick={() => { setProfileOpen(false); router.push(profileHref); }}
-                      className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
-                      <UserCircle size={15} className="text-[var(--slate)]" /> My Profile
-                    </button>
-                    {settingsHref && (
-                      <button onClick={() => { setProfileOpen(false); router.push(settingsHref); }}
+
+                    {/* Menu items */}
+                    <div className="py-1">
+                      <button onClick={() => { setProfileOpen(false); router.push(profileHref); }}
                         className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
-                        <Settings size={15} className="text-[var(--slate)]" /> Settings
+                        <UserCircle size={15} className="text-[var(--slate)]" /> My Profile
                       </button>
-                    )}
-                  </div>
-                  <div className="border-t border-[var(--border)] py-1">
-                    <button onClick={() => { setProfileOpen(false); clearSession(); router.replace("/login"); }}
-                      className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                      <LogOut size={15} /> {tr.signOut}
-                    </button>
-                  </div>
-                </motion.div>
+                      {settingsHref && (
+                        <button onClick={() => { setProfileOpen(false); router.push(settingsHref); }}
+                          className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
+                          <Settings size={15} className="text-[var(--slate)]" /> Settings
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Logout */}
+                    <div className="border-t border-[var(--border)] py-1">
+                      <button onClick={() => { setProfileOpen(false); clearSession(); router.replace("/login"); }}
+                        className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                        <LogOut size={15} /> {tr.signOut}
+                      </button>
+                    </div>
+                  </motion.div>
+                </>
               )}
             </AnimatePresence>
           </div>
