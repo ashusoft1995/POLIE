@@ -97,10 +97,10 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
   if (!removeToastFn) return null;
 
   const positionClasses = {
-    'top-right': 'top-4 right-4',
-    'top-left': 'top-4 left-4',
-    'bottom-right': 'bottom-4 right-4',
-    'bottom-left': 'bottom-4 left-4',
+    'top-right': 'md:top-4 md:right-4 bottom-4 right-0 left-0 md:left-auto mx-2 md:mx-0',
+    'top-left': 'md:top-4 md:left-4 bottom-4 left-0 right-0 md:right-auto mx-2 md:mx-0',
+    'bottom-right': 'md:bottom-4 md:right-4 bottom-4 right-0 left-0 md:left-auto mx-2 md:mx-0',
+    'bottom-left': 'md:bottom-4 md:left-4 bottom-4 left-0 right-0 md:right-auto mx-2 md:mx-0',
   };
 
   const getTypeStyles = (type: string) => {
@@ -119,16 +119,16 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
   };
 
   return (
-    <div className={`fixed ${positionClasses[position]} z-50 space-y-2`}>
+    <div className={`fixed ${positionClasses[position]} z-50 space-y-2 w-full md:w-auto`}>
       {toastsToDisplay.map(toast => (
         <div
           key={toast.id}
-          className={`${getTypeStyles(toast.type)} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-3 min-w-[300px] animate-in fade-in slide-in-from-top-2`}
+          className={`${getTypeStyles(toast.type)} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-2 w-full md:w-auto md:min-w-[300px] animate-in fade-in slide-in-from-top-2`}
         >
-          <span>{toast.message}</span>
+          <span className="text-sm md:text-base flex-1 md:flex-none">{toast.message}</span>
           <button
             onClick={() => removeToastFn(toast.id)}
-            className="ml-2 hover:opacity-80"
+            className="ml-2 hover:opacity-80 flex-shrink-0"
           >
             <X size={18} />
           </button>
