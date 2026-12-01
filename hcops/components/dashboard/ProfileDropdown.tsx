@@ -35,13 +35,17 @@ export default function ProfileDropdown({
     .join("")
     .toUpperCase();
 
-  /* close on outside click */
+  /* close on outside click/touch */
   useEffect(() => {
-    function outside(e: MouseEvent) {
+    function outside(e: MouseEvent | TouchEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", outside);
-    return () => document.removeEventListener("mousedown", outside);
+    document.addEventListener("touchstart", outside);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("touchstart", outside);
+    };
   }, []);
 
   /* Escape key */
@@ -100,84 +104,92 @@ export default function ProfileDropdown({
       {/* Dropdown */}
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-56 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden z-50"
-          >
-            {/* User block */}
-            <div className="px-4 py-3 bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] border-b border-[var(--border)]">
-              <div className="flex items-center gap-2.5">
-                <div className="relative shrink-0">
-                  {preview ? (
-                    <img src={preview} alt={userName} className="w-9 h-9 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">
-                      {initials}
-                    </div>
-                  )}
-                  <button
-                    onClick={() => fileRef.current?.click()}
-                    className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white flex items-center justify-center shadow"
-                    title="Change photo"
-                  >
-                    <Camera size={9} className="text-[var(--green-dark)]" />
-                  </button>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{userName}</p>
-                  {userEmail && (
-                    <p className="text-[10px] text-green-200 truncate">{userEmail}</p>
-                  )}
+          <>
+            {/* Mobile backdrop */}
+            <div
+              className="fixed inset-0 z-40 sm:hidden"
+              onClick={() => setOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+              transition={{ duration: 0.15 }}
+              className="absolute right-0 top-full mt-2 w-56 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden z-50"
+            >
+              {/* User block */}
+              <div className="px-4 py-3 bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] border-b border-[var(--border)]">
+                <div className="flex items-center gap-2.5">
+                  <div className="relative shrink-0">
+                    {preview ? (
+                      <img src={preview} alt={userName} className="w-9 h-9 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">
+                        {initials}
+                      </div>
+                    )}
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white flex items-center justify-center shadow"
+                      title="Change photo"
+                    >
+                      <Camera size={9} className="text-[var(--green-dark)]" />
+                    </button>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{userName}</p>
+                    {userEmail && (
+                      <p className="text-[10px] text-green-200 truncate">{userEmail}</p>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Menu items */}
-            <div className="py-1">
-              <Link
-                href={profileHref}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
-              >
-                <User size={15} className="text-[var(--slate)]" />
-                My Profile
-              </Link>
-
-              <button
-                onClick={() => { fileRef.current?.click(); }}
-                className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
-              >
-                <Camera size={15} className="text-[var(--slate)]" />
-                Upload Photo
-              </button>
-
-              {settingsHref && (
+              {/* Menu items */}
+              <div className="py-1">
                 <Link
-                  href={settingsHref}
+                  href={profileHref}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors active:bg-[var(--surface2)] sm:active:bg-transparent"
                 >
-                  <Settings size={15} className="text-[var(--slate)]" />
-                  Settings
+                  <User size={15} className="text-[var(--slate)]" />
+                  My Profile
                 </Link>
-              )}
-            </div>
 
-            {/* Logout */}
-            <div className="border-t border-[var(--border)] py-1">
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                <LogOut size={15} />
-                Sign Out
-              </Link>
-            </div>
-          </motion.div>
+                <button
+                  onClick={() => { fileRef.current?.click(); setOpen(false); }}
+                  className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors active:bg-[var(--surface2)] sm:active:bg-transparent"
+                >
+                  <Camera size={15} className="text-[var(--slate)]" />
+                  Upload Photo
+                </button>
+
+                {settingsHref && (
+                  <Link
+                    href={settingsHref}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors active:bg-[var(--surface2)] sm:active:bg-transparent"
+                  >
+                    <Settings size={15} className="text-[var(--slate)]" />
+                    Settings
+                  </Link>
+                )}
+              </div>
+
+              {/* Logout */}
+              <div className="border-t border-[var(--border)] py-1">
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors active:bg-red-50 sm:active:bg-transparent"
+                >
+                  <LogOut size={15} />
+                  Sign Out
+                </Link>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 
