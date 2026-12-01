@@ -2,17 +2,22 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 
-type Variant = "fadeUp" | "fadeDown" | "slideLeft" | "slideRight" | "zoom" | "fade";
+type Variant = "fadeUp" | "fadeDown" | "slideLeft" | "slideRight" | "zoom" | "fade" | "cardFlip" | "cardBounce" | "float" | "textReveal" | "blurIn";
 
 const EASE = "easeOut" as const;
 
 const variants: Record<Variant, Variants> = {
-  fadeUp:    { hidden: { opacity: 0, y: 36 },     visible: { opacity: 1, y: 0 } },
-  fadeDown:  { hidden: { opacity: 0, y: -28 },    visible: { opacity: 1, y: 0 } },
-  slideLeft: { hidden: { opacity: 0, x: -40 },    visible: { opacity: 1, x: 0 } },
-  slideRight:{ hidden: { opacity: 0, x: 40 },     visible: { opacity: 1, x: 0 } },
-  zoom:      { hidden: { opacity: 0, scale: 0.88 },visible: { opacity: 1, scale: 1 } },
-  fade:      { hidden: { opacity: 0 },             visible: { opacity: 1 } },
+  fadeUp: { hidden: { opacity: 0, y: 36 }, visible: { opacity: 1, y: 0 } },
+  fadeDown: { hidden: { opacity: 0, y: -28 }, visible: { opacity: 1, y: 0 } },
+  slideLeft: { hidden: { opacity: 0, x: -40 }, visible: { opacity: 1, x: 0 } },
+  slideRight: { hidden: { opacity: 0, x: 40 }, visible: { opacity: 1, x: 0 } },
+  zoom: { hidden: { opacity: 0, scale: 0.88 }, visible: { opacity: 1, scale: 1 } },
+  fade: { hidden: { opacity: 0 }, visible: { opacity: 1 } },
+  cardFlip: { hidden: { opacity: 0, rotateY: 90, rotateX: 10 }, visible: { opacity: 1, rotateY: 0, rotateX: 0 } },
+  cardBounce: { hidden: { opacity: 0, scale: 0.3, y: 30 }, visible: { opacity: 1, scale: 1, y: 0 } },
+  float: { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } },
+  textReveal: { hidden: { opacity: 0, y: 12, clipPath: "inset(0 0 100% 0)" }, visible: { opacity: 1, y: 0, clipPath: "inset(0 0 0 0)" } },
+  blurIn: { hidden: { opacity: 0, filter: "blur(10px)" }, visible: { opacity: 1, filter: "blur(0px)" } },
 };
 
 interface Props {
@@ -60,7 +65,7 @@ const staggerContainer: Variants = {
 };
 
 const staggerItem: Variants = {
-  hidden:  { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE } },
 };
 

@@ -9,57 +9,57 @@ import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 
 const services = [
   {
-    title:       "Report a Crime",
+    title: "Report a Crime",
     description: "Report theft, assault, fraud, domestic violence or any criminal activity.",
-    icon:        AlertCircle,
-    href:        "/citizen/report",
-    badge:       "badge-red",
-    badgeText:   "Available",
-    iconBg:      "bg-red-50 text-red-600",
+    icon: AlertCircle,
+    href: "/citizen/report",
+    badge: "badge-red",
+    badgeText: "Available",
+    iconBg: "bg-red-50 text-red-600",
   },
   {
-    title:       "Traffic Incident",
+    title: "Traffic Incident",
     description: "Report traffic accidents, violations, drunk driving or road hazards.",
-    icon:        Car,
-    href:        "/citizen/traffic",
-    badge:       "badge-blue",
-    badgeText:   "Available",
-    iconBg:      "bg-blue-50 text-blue-600",
+    icon: Car,
+    href: "/citizen/traffic",
+    badge: "badge-blue",
+    badgeText: "Available",
+    iconBg: "bg-blue-50 text-blue-600",
   },
   {
-    title:       "Missing Person",
+    title: "Missing Person",
     description: "Report a missing person or provide information about a missing case.",
-    icon:        UserX,
-    href:        "/citizen/missing",
-    badge:       "badge-yellow",
-    badgeText:   "Available",
-    iconBg:      "bg-orange-50 text-orange-600",
+    icon: UserX,
+    href: "/citizen/missing",
+    badge: "badge-yellow",
+    badgeText: "Available",
+    iconBg: "bg-orange-50 text-orange-600",
   },
   {
-    title:       "Nominate an Officer",
+    title: "Nominate an Officer",
     description: "Recognise exceptional police officers for outstanding community service.",
-    icon:        Award,
-    href:        "/citizen/nomination",
-    badge:       "badge-green",
-    badgeText:   "Available",
-    iconBg:      "bg-green-50 text-green-600",
+    icon: Award,
+    href: "/citizen/nomination",
+    badge: "badge-green",
+    badgeText: "Available",
+    iconBg: "bg-green-50 text-green-600",
   },
   {
-    title:       "Track Your Report",
+    title: "Track Your Report",
     description: "Check the current status of a previously submitted report using your reference number.",
-    icon:        Search,
-    href:        "/citizen/track",
-    badge:       "badge-blue",
-    badgeText:   "Available",
-    iconBg:      "bg-purple-50 text-purple-600",
+    icon: Search,
+    href: "/citizen/track",
+    badge: "badge-blue",
+    badgeText: "Available",
+    iconBg: "bg-purple-50 text-purple-600",
   },
 ];
 
 const steps = [
-  { icon: FileText, title: "Submit",   desc: "Fill in the report form with accurate details." },
-  { icon: Clock,    title: "Review",   desc: "Officers review and register your report."       },
-  { icon: Shield,   title: "Assigned", desc: "Case is assigned to the appropriate officer."    },
-  { icon: Search,   title: "Track",    desc: "Track progress using your reference number."     },
+  { icon: FileText, title: "Submit", desc: "Fill in the report form with accurate details." },
+  { icon: Clock, title: "Review", desc: "Officers review and register your report." },
+  { icon: Shield, title: "Assigned", desc: "Case is assigned to the appropriate officer." },
+  { icon: Search, title: "Track", desc: "Track progress using your reference number." },
 ];
 
 export default function CitizenDashboard() {
@@ -70,7 +70,7 @@ export default function CitizenDashboard() {
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] p-6 text-white shadow-xl"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] p-6 text-white shadow-xl hover-lift"
       >
         <div className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 rounded-full bg-white/5" />
         <div className="pointer-events-none absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-white/5" />
@@ -97,7 +97,7 @@ export default function CitizenDashboard() {
             <StaggerChild key={s.href}>
               <motion.div
                 whileHover={{ y: -5, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.15)" }}
-                className="card p-5 flex flex-col h-full"
+                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce"
               >
                 {/* Icon + badge */}
                 <div className="flex items-start justify-between mb-4">
