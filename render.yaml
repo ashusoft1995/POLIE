@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: polie-hcops-frontend
+    env: node
+    plan: free
+    root: ./hcops
+    buildCommand: npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: 1
+    routes:
+      - path: /api/*
+        destination: https://polie-backend.onrender.com/api
