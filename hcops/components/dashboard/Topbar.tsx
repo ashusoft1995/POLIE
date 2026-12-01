@@ -23,7 +23,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--topbar-bg)] border-b border-[var(--border)] shadow-sm transition-colors duration-300">
-      <div className="flex items-center gap-2 px-4 h-14">
+      <div className="flex items-center gap-1 md:gap-2 px-2 md:px-4 h-12 md:h-14">
 
         {/* Hamburger */}
         <button
@@ -84,28 +84,32 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
           </button>
           <AnimatePresence>
             {langOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: .97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: .97 }}
-                transition={{ duration: .15 }}
-                className="absolute right-0 top-full mt-2 w-44 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50"
-              >
-                {languages.map((l) => (
-                  <button
-                    key={l.code}
-                    onClick={() => { setLang(l.code); setLangOpen(false); }}
-                    className={`flex items-center justify-between w-full px-4 py-2.5 text-sm transition-colors
+              <>
+                {/* Mobile backdrop */}
+                <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setLangOpen(false)} aria-hidden="true" />
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: .97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: .97 }}
+                  transition={{ duration: .15 }}
+                  className="absolute left-2 right-2 sm:left-auto sm:right-0 top-full mt-2 sm:w-44 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50"
+                >
+                  {languages.map((l) => (
+                    <button
+                      key={l.code}
+                      onClick={() => { setLang(l.code); setLangOpen(false); }}
+                      className={`flex items-center justify-between w-full px-4 py-2.5 text-sm transition-colors
                       ${lang === l.code
-                        ? "bg-[var(--green-light)] text-[var(--green-dark)] font-semibold"
-                        : "text-[var(--charcoal)] hover:bg-[var(--surface2)]"
-                      }`}
-                  >
-                    <span>{l.native}</span>
-                    <span className="text-[11px] text-[var(--muted)]">{l.label}</span>
-                  </button>
-                ))}
-              </motion.div>
+                          ? "bg-[var(--green-light)] text-[var(--green-dark)] font-semibold"
+                          : "text-[var(--charcoal)] hover:bg-[var(--surface2)]"
+                        }`}
+                    >
+                      <span>{l.native}</span>
+                      <span className="text-[11px] text-[var(--muted)]">{l.label}</span>
+                    </button>
+                  ))}
+                </motion.div>
+              </>
             )}
           </AnimatePresence>
         </div>
@@ -141,32 +145,36 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
           </button>
           <AnimatePresence>
             {profileOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: .97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: .97 }}
-                transition={{ duration: .15 }}
-                className="absolute right-0 top-full mt-2 w-52 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50"
-              >
-                <div className="px-4 py-3 border-b border-[var(--border)]">
-                  <p className="text-xs font-bold text-[var(--navy)] truncate">{userName}</p>
-                  <p className="text-[11px] text-[var(--slate)]">{userRole}</p>
-                </div>
-                <button
-                  onClick={() => { setProfileOpen(false); router.push("/police-head/profile"); }}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
+              <>
+                {/* Mobile backdrop */}
+                <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setProfileOpen(false)} aria-hidden="true" />
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: .97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: .97 }}
+                  transition={{ duration: .15 }}
+                  className="absolute left-2 right-2 sm:left-auto sm:right-0 top-full mt-2 sm:w-52 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50"
                 >
-                  <UserCircle size={14} />
-                  My Profile
-                </button>
-                <button
-                  onClick={() => router.push("/login")}
-                  className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                >
-                  <LogOut size={14} />
-                  {tr.signOut}
-                </button>
-              </motion.div>
+                  <div className="px-4 py-3 border-b border-[var(--border)]">
+                    <p className="text-xs font-bold text-[var(--navy)] truncate">{userName}</p>
+                    <p className="text-[11px] text-[var(--slate)]">{userRole}</p>
+                  </div>
+                  <button
+                    onClick={() => { setProfileOpen(false); router.push("/police-head/profile"); }}
+                    className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
+                  >
+                    <UserCircle size={14} />
+                    My Profile
+                  </button>
+                  <button
+                    onClick={() => router.push("/login")}
+                    className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  >
+                    <LogOut size={14} />
+                    {tr.signOut}
+                  </button>
+                </motion.div>
+              </>
             )}
           </AnimatePresence>
         </div>

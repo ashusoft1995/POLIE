@@ -22,7 +22,7 @@ export default function DashboardLayout({
   const user = useSessionUser();
   const displayName = propUserName || user?.fullName || user?.name || "Officer";
   const userRole = user?.role || "User";
-  
+
   const initials = displayName
     .split(" ")
     .map((n) => n[0])
@@ -44,12 +44,12 @@ export default function DashboardLayout({
   ];
 
   return (
-    <div className="flex gap-4 h-screen bg-[var(--page-bg)] overflow-hidden">
+    <div className="flex gap-0 sm:gap-4 h-screen bg-[var(--page-bg)] overflow-hidden">
       {/* ═════════════════════════════════════════════════
-          LEFT SIDEBAR - CARDIFIED WITH PROFILE
+          LEFT SIDEBAR - CARDIFIED WITH PROFILE (Mobile: Hidden unless menu open)
        ═════════════════════════════════════════════════ */}
-      <aside className="w-80 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-4 space-y-4">
-        
+      <aside className="hidden sm:flex w-80 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-4 space-y-4 flex-col">
+
         {/* Profile Card */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -149,16 +149,16 @@ export default function DashboardLayout({
       </aside>
 
       {/* ═════════════════════════════════════════════════
-          MAIN CONTENT - SCROLLABLE RIGHT SIDE
+          MAIN CONTENT - SCROLLABLE RIGHT SIDE (Full width on mobile)
        ═════════════════════════════════════════════════ */}
       <main
-        className="flex-1 overflow-y-auto overflow-x-hidden"
+        className="flex-1 overflow-y-auto overflow-x-hidden w-full"
         style={{
           scrollbarWidth: "thin",
           scrollbarColor: "rgba(37,99,235,0.3) transparent",
         }}
       >
-        <div className="p-6 space-y-6">
+        <div className="p-3 sm:p-6 space-y-6">
           {/* Wrap children with animated container */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
