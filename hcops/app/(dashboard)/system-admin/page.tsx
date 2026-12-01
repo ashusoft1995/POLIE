@@ -172,7 +172,7 @@ export default function SystemAdminDashboard() {
                       <div className="text-sm flex-1">
                         <span className="font-bold text-[var(--navy)]">{log.action}</span>
                         <span className="text-[var(--slate)]"> - </span>
-                        <span className="text-[var(--slate)]">{log.details}</span>
+                        <span className="text-[var(--slate)]">{log.target}</span>
                       </div>
                       <div className="flex items-center gap-1 text-xs text-[var(--muted)] shrink-0">
                         <Clock size={11} />

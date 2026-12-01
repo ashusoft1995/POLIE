@@ -201,13 +201,13 @@ export default function PoliceHeadDashboard() {
                     <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-green-500 border-2 border-var(--card-bg)" />
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                       <div className="text-sm flex-1">
-                        <span className="font-bold text-var(--navy)">{cse.caseNumber}</span>
+                        <span className="font-bold text-var(--navy)">{cse.trackingId}</span>
                         <span className="text-var(--slate)"> - </span>
                         <span className="font-semibold text-green-600">{cse.crimeType}</span>
                       </div>
                       <div className="flex items-center gap-1 text-xs text-var(--muted) shrink-0">
                         <Clock size={11} />
-                        {new Date(cse.createdAt).toLocaleString()}
+                        {new Date(cse.reportedDate).toLocaleString()}
                       </div>
                     </div>
                   </div>
