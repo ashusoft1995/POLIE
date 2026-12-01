@@ -506,3 +506,170 @@ main > * {
   transition: background .15s, border-color .15s, color .15s;
 }
 .btn-ghost:hover { background: var(--surface2); border-color: var(--muted); color: var(--navy); }
+
+/* ══════════════════════════════════════════════
+   SCROLL REVEAL & MOTION ANIMATIONS
+══════════════════════════════════════════════ */
+
+/* Fade up on scroll — used by cards, sections */
+@keyframes fadeUpScroll {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Zoom in slightly on scroll */
+@keyframes zoomScroll {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Slide in from left on scroll */
+@keyframes slideInLeftScroll {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Slide in from right on scroll */
+@keyframes slideInRightScroll {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Utility classes for scroll animations */
+.animate-fadeUpScroll {
+  animation: fadeUpScroll 0.5s ease-out forwards;
+}
+
+.animate-zoomScroll {
+  animation: zoomScroll 0.5s ease-out forwards;
+}
+
+.animate-slideInLeftScroll {
+  animation: slideInLeftScroll 0.5s ease-out forwards;
+}
+
+.animate-slideInRightScroll {
+  animation: slideInRightScroll 0.5s ease-out forwards;
+}
+
+/* Staggered animation delays */
+.animate-delay-100 { animation-delay: 100ms; }
+.animate-delay-200 { animation-delay: 200ms; }
+.animate-delay-300 { animation-delay: 300ms; }
+.animate-delay-400 { animation-delay: 400ms; }
+.animate-delay-500 { animation-delay: 500ms; }
+
+/* Pulse animation for active indicators */
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Smooth bounce */
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-bounce-soft {
+  animation: bounce-soft 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+}
+
+/* Text reveal from bottom */
+@keyframes textReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.animate-textReveal {
+  animation: textReveal 0.4s ease-out forwards;
+}
+
+/* ══════════════════════════════════════════════
+   MOBILE IMPROVEMENTS
+══════════════════════════════════════════════ */
+
+/* Improve touch targets on mobile */
+@media (max-width: 640px) {
+  button,
+  a[role="button"],
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Better tap feedback on mobile */
+  button:active,
+  a:active {
+    transform: scale(0.98);
+  }
+  
+  /* Reduce excessive shadows on mobile for performance */
+  .shadow-2xl {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+  }
+  
+  /* Improve scrolling on mobile */
+  *::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   CARD ANIMATIONS ON HOVER
+══════════════════════════════════════════════ */
+
+.card-hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.card-hover-glow {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-hover-glow:hover {
+  border-color: rgba(37, 99, 235, 0.5);
+  box-shadow: 0 0 20px rgba(37, 99, 235, 0.15);
+}

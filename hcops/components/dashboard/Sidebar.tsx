@@ -37,12 +37,12 @@ function NavLink({
   const pathname = usePathname();
   const active =
     item.href.endsWith("/police-head") ||
-    item.href.endsWith("/hr") ||
-    item.href.endsWith("/detective") ||
-    item.href.endsWith("/preventive") ||
-    item.href.endsWith("/traffic") ||
-    item.href.endsWith("/system-admin") ||
-    item.href.endsWith("/citizen")
+      item.href.endsWith("/hr") ||
+      item.href.endsWith("/detective") ||
+      item.href.endsWith("/preventive") ||
+      item.href.endsWith("/traffic") ||
+      item.href.endsWith("/system-admin") ||
+      item.href.endsWith("/citizen")
       ? pathname === item.href
       : pathname === item.href || pathname.startsWith(item.href + "/");
   const Icon = item.icon;
@@ -55,11 +55,10 @@ function NavLink({
       className={`
         relative flex items-center gap-3 rounded-xl text-sm font-medium
         transition-all duration-200 group select-none overflow-hidden
-        ${collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"}
-        ${
-          active
-            ? "text-white"
-            : "text-white/70 hover:text-white hover:bg-white/8"
+        ${collapsed ? "justify-center px-2 py-2.5 md:px-2.5 md:py-3" : "px-3 py-2.5 md:px-4 md:py-3"}
+        ${active
+          ? "text-white bg-white/15"
+          : "text-white/70 hover:text-white hover:bg-white/8 active:bg-white/10"
         }
       `}
     >
@@ -67,7 +66,7 @@ function NavLink({
       {active && (
         <motion.span
           layoutId="sidebar-active"
-          className="absolute inset-0 rounded-xl bg-white/15"
+          className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-500/20 to-blue-400/20"
           style={{ zIndex: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
@@ -77,7 +76,7 @@ function NavLink({
       {active && !collapsed && (
         <motion.span
           layoutId="sidebar-bar"
-          className="absolute left-0 top-1 bottom-1 w-[3px] rounded-r-full bg-[#60A5FA]"
+          className="absolute left-0 top-1 bottom-1 w-[4px] rounded-r-full bg-gradient-to-b from-blue-400 to-blue-500"
           style={{ zIndex: 1 }}
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
@@ -87,19 +86,18 @@ function NavLink({
       {active && collapsed && (
         <motion.span
           layoutId="sidebar-dot"
-          className="absolute right-1 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#60A5FA]"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-blue-400 animate-pulse-soft"
           style={{ zIndex: 1 }}
         />
       )}
 
       <Icon
         size={18}
-        className={`shrink-0 relative z-[2] transition-transform duration-150 ${
-          active ? "text-white scale-105" : "text-white/50 group-hover:text-white group-hover:scale-105"
-        }`}
+        className={`shrink-0 relative z-[2] transition-all duration-150 ${active ? "text-white scale-105" : "text-white/50 group-hover:text-white group-hover:scale-105 group-active:scale-95"
+          }`}
       />
       {!collapsed && (
-        <span className="truncate relative z-[2] font-medium">
+        <span className="truncate relative z-[2] font-medium text-xs md:text-sm">
           {item.label}
         </span>
       )}
@@ -107,14 +105,14 @@ function NavLink({
       {/* Hover bg (non-active) */}
       {!active && (
         <motion.span
-          className="absolute inset-0 rounded-xl bg-white/0 group-hover:bg-white/8 transition-colors duration-150"
+          className="absolute inset-0 rounded-xl bg-white/0 group-hover:bg-white/8 group-active:bg-white/12 transition-all duration-150"
           style={{ zIndex: 0 }}
         />
       )}
 
       {/* Tooltip on collapsed */}
       {collapsed && (
-        <span className="pointer-events-none absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-[#1E3A5F] text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 z-50 shadow-xl border border-white/10 translate-x-1 group-hover:translate-x-0">
+        <span className="pointer-events-none absolute left-full ml-2 px-2.5 py-1.5 rounded-lg bg-blue-900/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 z-50 shadow-xl border border-blue-700/50 translate-x-1 group-hover:translate-x-0 backdrop-blur-sm">
           {item.label}
         </span>
       )}
