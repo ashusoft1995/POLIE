@@ -395,6 +395,25 @@ i18n
 export default i18n;
 
 // ============================================================================
+// EXPORTS FOR COMPONENTS
+// ============================================================================
+
+// Language options for language switcher
+export const languages = [
+  { code: 'en', name: 'English' },
+  { code: 'am', name: 'አማርኛ' },
+];
+
+// Translation helper function (alias for i18n.t)
+export const t = (key: string, options?: any) => i18n.t(key, options);
+
+// English translations export (for components that need direct access)
+export const englishTranslations = i18n.getResourceBundle('en', 'translation') || {};
+
+// Amharic translations export
+export const amharicTranslations = i18n.getResourceBundle('am', 'translation') || {};
+
+// ============================================================================
 // ETHIOPIAN DATE FORMATTING UTILITIES
 // ============================================================================
 
