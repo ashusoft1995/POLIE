@@ -1,10 +1,12 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
+  darkMode: 'class',
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './lib/**/*.{js,ts,jsx,tsx,mdx}',
+    './styles/**/*.css',
   ],
   theme: {
     extend: {
@@ -20,14 +22,8 @@ const config: Config = {
         'danger-red': '#DC2626',
       },
       fontFamily: {
-        sans: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['var(--font-geist-mono)', 'ui-monospace', '"Cascadia Code"', 'monospace'],
-      },
-      spacing: {
-        'radius-sm': '6px',
-        'radius': '10px',
-        'radius-lg': '16px',
-        'radius-xl': '22px',
+        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['ui-monospace', 'monospace'],
       },
     },
   },
