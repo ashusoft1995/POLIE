@@ -3,12 +3,11 @@ import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { UserPlus, Camera, RefreshCw, CheckCircle2, AlertCircle, FileText, Plus } from "lucide-react";
 import Modal from "@/components/ui/modal";
-import ToastContainer, { ToastMessage } from "@/components/ui/toast";
+import ToastContainer from "@/components/ui/toast";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
 import { RecentSubmissions, DraftManager } from "@/components/formSections";
 import type { Submission, Draft } from "@/components/formSections";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
-import { useFormSubmit } from "@/lib/hooks/useFormSubmit";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   validateName,
@@ -85,9 +84,9 @@ export default function HRRegisterPage() {
   const [officers, setOfficers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const { form, setFieldValue, errors, touched, setTouched } =
+  const { values: form, setFieldValue, errors, touched, setFieldTouched } =
     useFormValidation<FormData>(emptyForm, validationRules);
-  const { state: submitState, submit: submitForm } = useFormSubmit();
+  const [submitting, setSubmitting] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchOfficers = useCallback(async () => {
@@ -101,7 +100,7 @@ export default function HRRegisterPage() {
         { id: 2, badge: "DET-012", fullName: "Det. Abebe Girma", rank: "Detective Sergeant", role: "DETECTIVE", email: "detective@hossanapolice.gov.et", createdAt: "2024-01-01" },
         { id: 3, badge: "HR-005", fullName: "Insp. Almaz Worku", rank: "HR Inspector", role: "HR", email: "hr@hossanapolice.gov.et", createdAt: "2024-01-01" },
       ]);
-      addToast("info", "Showing cached data.");
+      addToast("Showing cached data.", "info");
     } finally {
       setLoading(false);
     }
@@ -114,11 +113,12 @@ export default function HRRegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (Object.keys(errors).length > 0) {
-      addToast("error", "Please fix validation errors before submitting.");
+      addToast("Please fix validation errors before submitting.", "error");
       return;
     }
 
-    await submitForm(async () => {
+    setSubmitting(true);
+    try {
       await employeeApi.register({
         username: form.email,
         email: form.email,
@@ -128,23 +128,21 @@ export default function HRRegisterPage() {
         badge: form.badge,
         rank: form.rank,
       });
-    });
-
-    if (submitState.status === "success") {
-      addToast("success", `Officer ${form.fullName} registered successfully.`);
+      addToast(`Officer ${form.fullName} registered successfully.`, "success");
       await fetchOfficers();
       setOpen(false);
       Object.keys(emptyForm).forEach((key) => setFieldValue(key as keyof FormData, ""));
-      if (form.role) setFieldValue("role", "DETECTIVE");
-    } else if (submitState.status === "error") {
-      addToast("error", submitState.error || "Failed to register officer.");
+      setFieldValue("role", "DETECTIVE");
+    } catch (err: any) {
+      addToast(err?.message || "Failed to register officer.", "error");
+    } finally {
+      setSubmitting(false);
     }
   }
 
   function handleOpenModal() {
     Object.keys(emptyForm).forEach((key) => setFieldValue(key as keyof FormData, ""));
     setFieldValue("role", "DETECTIVE");
-    setTouched({});
     setOpen(true);
   }
 
@@ -260,7 +258,7 @@ export default function HRRegisterPage() {
                 required
                 value={form.fullName}
                 onChange={(e) => setFieldValue("fullName", e.target.value)}
-                onBlur={() => setTouched({ ...touched, fullName: true })}
+                onBlur={() => setFieldTouched("fullName")}
                 error={touched.fullName ? errors.fullName : undefined}
               />
               <div className="grid grid-cols-2 gap-3">
@@ -271,7 +269,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.dob}
                   onChange={(e) => setFieldValue("dob", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, dob: true })}
+                  onBlur={() => setFieldTouched("dob")}
                   error={touched.dob ? errors.dob : undefined}
                 />
                 <FormInput
@@ -282,7 +280,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.idNumber}
                   onChange={(e) => setFieldValue("idNumber", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, idNumber: true })}
+                  onBlur={() => setFieldTouched("idNumber")}
                   error={touched.idNumber ? errors.idNumber : undefined}
                 />
               </div>
@@ -295,7 +293,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.phone}
                   onChange={(e) => setFieldValue("phone", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, phone: true })}
+                  onBlur={() => setFieldTouched("phone")}
                   error={touched.phone ? errors.phone : undefined}
                 />
                 <FormInput
@@ -305,7 +303,7 @@ export default function HRRegisterPage() {
                   type="email"
                   value={form.email}
                   onChange={(e) => setFieldValue("email", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, email: true })}
+                  onBlur={() => setFieldTouched("email")}
                   error={touched.email ? errors.email : undefined}
                 />
               </div>
@@ -317,7 +315,7 @@ export default function HRRegisterPage() {
                 required
                 value={form.address}
                 onChange={(e) => setFieldValue("address", e.target.value)}
-                onBlur={() => setTouched({ ...touched, address: true })}
+                onBlur={() => setFieldTouched("address")}
                 error={touched.address ? errors.address : undefined}
               />
             </FormGroup>
@@ -332,7 +330,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.badge}
                   onChange={(e) => setFieldValue("badge", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, badge: true })}
+                  onBlur={() => setFieldTouched("badge")}
                   error={touched.badge ? errors.badge : undefined}
                 />
                 <FormInput
@@ -342,7 +340,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.joiningDate}
                   onChange={(e) => setFieldValue("joiningDate", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, joiningDate: true })}
+                  onBlur={() => setFieldTouched("joiningDate")}
                   error={touched.joiningDate ? errors.joiningDate : undefined}
                 />
               </div>
@@ -353,7 +351,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.rank}
                   onChange={(e) => setFieldValue("rank", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, rank: true })}
+                  onBlur={() => setFieldTouched("rank")}
                   error={touched.rank ? errors.rank : undefined}
                 >
                   <option value="">Select rank…</option>
@@ -369,7 +367,7 @@ export default function HRRegisterPage() {
                   required
                   value={form.department}
                   onChange={(e) => setFieldValue("department", e.target.value)}
-                  onBlur={() => setTouched({ ...touched, department: true })}
+                  onBlur={() => setFieldTouched("department")}
                   error={touched.department ? errors.department : undefined}
                 >
                   <option value="">Select department…</option>
@@ -386,7 +384,7 @@ export default function HRRegisterPage() {
                 required
                 value={form.role}
                 onChange={(e) => setFieldValue("role", e.target.value)}
-                onBlur={() => setTouched({ ...touched, role: true })}
+                onBlur={() => setFieldTouched("role")}
                 error={touched.role ? errors.role : undefined}
               >
                 <option value="POLICE_HEAD">Police Head</option>
@@ -408,11 +406,11 @@ export default function HRRegisterPage() {
               </button>
               <FormButton
                 type="submit"
-                disabled={submitState.status === "loading"}
-                isLoading={submitState.status === "loading"}
-                icon={submitState.status === "loading" ? undefined : <UserPlus size={14} />}
+                disabled={submitting}
+                isLoading={submitting}
+                icon={submitting ? undefined : <UserPlus size={14} />}
               >
-                {submitState.status === "loading" ? "Registering…" : "Register Officer"}
+                {submitting ? "Registering…" : "Register Officer"}
               </FormButton>
             </div>
           </Form>

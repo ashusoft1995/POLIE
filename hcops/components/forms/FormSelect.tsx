@@ -13,7 +13,7 @@ interface FormSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
   hint?: string;
   required?: boolean;
-  options: Option[];
+  options?: Option[];
   placeholder?: string;
   success?: boolean;
 }
@@ -23,11 +23,12 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(({
   error,
   hint,
   required,
-  options,
+  options = [],
   placeholder,
   success,
   disabled,
   className = "",
+  children,
   ...props
 }, ref) => {
   return (
@@ -56,6 +57,7 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(({
               {opt.label}
             </option>
           ))}
+          {children}
         </select>
 
         <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />

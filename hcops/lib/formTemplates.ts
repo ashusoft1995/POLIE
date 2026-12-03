@@ -174,14 +174,15 @@ export const userCreationTemplate = {
  * Helper function to get validation rules for specific form fields
  */
 export function getValidationRulesForFields<T extends Record<string, any>>(
-  template: { validationRules: ValidationRules<any> },
+  template: { validationRules: ValidationRules },
   fields: (keyof T)[]
-): Partial<ValidationRules<T>> {
-  const rules: Partial<ValidationRules<T>> = {};
+): ValidationRules {
+  const rules: ValidationRules = {};
 
   fields.forEach((field) => {
-    if (field in template.validationRules) {
-      rules[field] = template.validationRules[field as string];
+    const key = field as string;
+    if (key in template.validationRules) {
+      rules[key] = template.validationRules[key];
     }
   });
 

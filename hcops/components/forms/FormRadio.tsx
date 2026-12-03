@@ -7,7 +7,7 @@ interface Option {
   description?: string;
 }
 
-interface FormRadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value"> {
+interface FormRadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> {
   label?: string;
   options: Option[];
   value?: string | number;
@@ -19,7 +19,7 @@ interface FormRadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "va
   onChange?: (value: string | number) => void;
 }
 
-const FormRadio = forwardRef<HTMLDivElement, FormRadioProps>(({
+const FormRadio = forwardRef<HTMLFieldSetElement, FormRadioProps>(({
   label,
   options,
   value,

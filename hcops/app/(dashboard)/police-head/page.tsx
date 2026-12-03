@@ -19,14 +19,14 @@ import {
   mockActivityLog, mockCrimeChartData, mockCaseStatusPie,
 } from "@/lib/mock-data/cases";
 import { useTheme } from "@/lib/theme-context";
-import { t } from "@/lib/i18n";
+import { translations } from "@/lib/i18n";
 import { useDashboardStats } from "@/lib/useDashboardStats";
 import { useSessionUser } from "@/lib/useSessionUser";
 
 export default function PoliceHeadDashboard() {
   const dateStr = useDateString();
   const { lang } = useTheme();
-  const tr = t[lang];
+  const tr = translations[lang];
   const stats = useDashboardStats();
   const user = useSessionUser();
   const displayName = user?.fullName ?? user?.name ?? "Head Habtamu Woldemariam";

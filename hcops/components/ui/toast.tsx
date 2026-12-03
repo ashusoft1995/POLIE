@@ -89,7 +89,7 @@ interface ToastContainerProps {
 
 const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right', toasts: externalToasts, onRemove: externalOnRemove }) => {
   const context = useContext(ToastContext);
-  
+
   // Use external toasts if provided, otherwise use context toasts
   const toastsToDisplay = externalToasts ?? context?.toasts ?? [];
   const removeToastFn = externalOnRemove ?? context?.removeToast;
@@ -139,3 +139,6 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
 };
 
 export default ToastContainer;
+
+// Alias so layout.tsx can `import { Toaster } from '@/components/ui/toast'`
+export { ToastProvider as Toaster };

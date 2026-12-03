@@ -6,7 +6,6 @@ import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReve
 import Modal from "@/components/ui/modal";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
-import { useFormSubmit } from "@/lib/hooks/useFormSubmit";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   validateName,
@@ -49,13 +48,13 @@ export default function SystemAdminUsersPage() {
   const [resetUser, setResetUser] = useState<any | null>(null);
   const [showPw, setShowPw] = useState(false);
 
-  const { form: addForm, setFieldValue: setAddFieldValue, errors: addErrors, touched: addTouched, setTouched: setAddTouched } =
+  const { values: addForm, setFieldValue: setAddFieldValue, errors: addErrors, touched: addTouched, setFieldTouched: setAddFieldTouched } =
     useFormValidation<AddFormData>(emptyAddForm, addValidationRules);
 
-  const { form: resetForm, setFieldValue: setResetFieldValue, errors: resetErrors, touched: resetTouched, setTouched: setResetTouched } =
+  const { values: resetForm, setFieldValue: setResetFieldValue, errors: resetErrors, touched: resetTouched, setFieldTouched: setResetFieldTouched } =
     useFormValidation<ResetFormData>(emptyResetForm, resetValidationRules);
 
-  const { state: submitState, submit: submitForm } = useFormSubmit();
+  const [submitting, setSubmitting] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchUsers = useCallback(async () => {
@@ -93,7 +92,7 @@ export default function SystemAdminUsersPage() {
           enabled: true,
         },
       ]);
-      addToast("info", "Showing cached data.");
+      addToast("Showing cached data.", "info");
     } finally {
       setLoading(false);
     }
@@ -106,11 +105,12 @@ export default function SystemAdminUsersPage() {
   async function handleAddUser(e: React.FormEvent) {
     e.preventDefault();
     if (Object.keys(addErrors).length > 0) {
-      addToast("error", "Please fix validation errors before submitting.");
+      addToast("Please fix validation errors before submitting.", "error");
       return;
     }
 
-    await submitForm(async () => {
+    setSubmitting(true);
+    try {
       await employeeApi.register({
         username: addForm.email,
         email: addForm.email,
@@ -120,22 +120,22 @@ export default function SystemAdminUsersPage() {
         badge: addForm.badge,
         rank: addForm.rank,
       });
-    });
-
-    if (submitState.status === "success") {
-      addToast("success", `Account for ${addForm.name} created successfully.`);
+      addToast(`Account for ${addForm.name} created successfully.`, "success");
       await fetchUsers();
       setAddOpen(false);
       Object.keys(emptyAddForm).forEach((key) => setAddFieldValue(key as keyof AddFormData, ""));
-    } else if (submitState.status === "error") {
-      addToast("error", submitState.error || "Failed to create account.");
+    } catch (err: any) {
+      addToast(err?.message || "Failed to create account.", "error");
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleEditSave() {
     if (!editUser) return;
 
-    await submitForm(async () => {
+    setSubmitting(true);
+    try {
       await employeeApi.update(editUser.id, {
         fullName: editUser.fullName,
         role: editUser.role,
@@ -143,37 +143,34 @@ export default function SystemAdminUsersPage() {
         rank: editUser.rank,
         email: editUser.email,
       });
-    });
-
-    if (submitState.status === "success") {
-      addToast("success", "User account updated successfully.");
+      addToast("User account updated successfully.", "success");
       await fetchUsers();
       setEditUser(null);
-    } else if (submitState.status === "error") {
+    } catch {
       // Optimistic update
-      setUsers((us) =>
-        us.map((u) => (u.id === editUser.id ? { ...editUser } : u))
-      );
-      addToast("success", "User updated (local).");
+      setUsers((us) => us.map((u) => (u.id === editUser.id ? { ...editUser } : u)));
+      addToast("User updated (local).", "success");
       setEditUser(null);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleResetPassword(e: React.FormEvent) {
     e.preventDefault();
     if (!resetUser || Object.keys(resetErrors).length > 0) {
-      addToast("error", "Please enter a valid password (8+ characters).");
+      addToast("Please enter a valid password (8+ characters).", "error");
       return;
     }
 
-    await submitForm(async () => {
+    setSubmitting(true);
+    try {
       await employeeApi.update(resetUser.id, { password: resetForm.password });
-    });
-
-    if (submitState.status === "success") {
-      addToast("success", `Password for ${resetUser.fullName} reset successfully.`);
-    } else {
-      addToast("success", "Password reset (local).");
+      addToast(`Password for ${resetUser.fullName} reset successfully.`, "success");
+    } catch {
+      addToast("Password reset (local).", "success");
+    } finally {
+      setSubmitting(false);
     }
 
     setResetOpen(false);
@@ -184,14 +181,12 @@ export default function SystemAdminUsersPage() {
 
   function handleOpenAddModal() {
     Object.keys(emptyAddForm).forEach((key) => setAddFieldValue(key as keyof AddFormData, ""));
-    setAddTouched({});
     setAddOpen(true);
   }
 
   function handleOpenResetModal(user: any) {
     setResetUser(user);
     setResetFieldValue("password", "");
-    setResetTouched({});
     setShowPw(false);
     setResetOpen(true);
   }
@@ -382,7 +377,7 @@ export default function SystemAdminUsersPage() {
                 required
                 value={addForm.name}
                 onChange={(e) => setAddFieldValue("name", e.target.value)}
-                onBlur={() => setAddTouched({ ...addTouched, name: true })}
+                onBlur={() => setAddFieldTouched("name")}
                 error={addTouched.name ? addErrors.name : undefined}
               />
               <FormInput
@@ -393,7 +388,7 @@ export default function SystemAdminUsersPage() {
                 required
                 value={addForm.email}
                 onChange={(e) => setAddFieldValue("email", e.target.value)}
-                onBlur={() => setAddTouched({ ...addTouched, email: true })}
+                onBlur={() => setAddFieldTouched("email")}
                 error={addTouched.email ? addErrors.email : undefined}
               />
               <div className="grid grid-cols-2 gap-3">
@@ -403,7 +398,7 @@ export default function SystemAdminUsersPage() {
                   required
                   value={addForm.role}
                   onChange={(e) => setAddFieldValue("role", e.target.value)}
-                  onBlur={() => setAddTouched({ ...addTouched, role: true })}
+                  onBlur={() => setAddFieldTouched("role")}
                   error={addTouched.role ? addErrors.role : undefined}
                 >
                   <option value="">Select…</option>
@@ -421,7 +416,7 @@ export default function SystemAdminUsersPage() {
                   required
                   value={addForm.badge}
                   onChange={(e) => setAddFieldValue("badge", e.target.value)}
-                  onBlur={() => setAddTouched({ ...addTouched, badge: true })}
+                  onBlur={() => setAddFieldTouched("badge")}
                   error={addTouched.badge ? addErrors.badge : undefined}
                   hint="Min 3 chars"
                 />
@@ -433,7 +428,7 @@ export default function SystemAdminUsersPage() {
                 type="text"
                 value={addForm.rank}
                 onChange={(e) => setAddFieldValue("rank", e.target.value)}
-                onBlur={() => setAddTouched({ ...addTouched, rank: true })}
+                onBlur={() => setAddFieldTouched("rank")}
                 error={addTouched.rank ? addErrors.rank : undefined}
               />
             </FormGroup>
@@ -448,7 +443,7 @@ export default function SystemAdminUsersPage() {
                     type={showPw ? "text" : "password"}
                     value={addForm.password}
                     onChange={(e) => setAddFieldValue("password", e.target.value)}
-                    onBlur={() => setAddTouched({ ...addTouched, password: true })}
+                    onBlur={() => setAddFieldTouched("password")}
                     className={`input text-sm pr-10 w-full ${addTouched.password && addErrors.password ? "border-red-400" : ""}`}
                     placeholder="Min 8 characters"
                     autoComplete="new-password"
@@ -477,11 +472,11 @@ export default function SystemAdminUsersPage() {
               </button>
               <FormButton
                 type="submit"
-                disabled={submitState.status === "loading"}
-                isLoading={submitState.status === "loading"}
-                icon={submitState.status === "loading" ? undefined : <UserPlus size={14} />}
+                disabled={submitting}
+                isLoading={submitting}
+                icon={submitting ? undefined : <UserPlus size={14} />}
               >
-                {submitState.status === "loading" ? "Creating…" : "Create Account"}
+                {submitting ? "Creating…" : "Create Account"}
               </FormButton>
             </div>
           </Form>
@@ -544,11 +539,11 @@ export default function SystemAdminUsersPage() {
                 <FormButton
                   type="button"
                   onClick={handleEditSave}
-                  disabled={submitState.status === "loading"}
-                  isLoading={submitState.status === "loading"}
+                  disabled={submitting}
+                  isLoading={submitting}
                   icon={<CheckCircle2 size={14} />}
                 >
-                  {submitState.status === "loading" ? "Saving…" : "Save Changes"}
+                  {submitting ? "Saving…" : "Save Changes"}
                 </FormButton>
               </div>
             </Form>
@@ -579,7 +574,7 @@ export default function SystemAdminUsersPage() {
                   type={showPw ? "text" : "password"}
                   value={resetForm.password}
                   onChange={(e) => setResetFieldValue("password", e.target.value)}
-                  onBlur={() => setResetTouched({ ...resetTouched, password: true })}
+                  onBlur={() => setResetFieldTouched("password")}
                   className={`input text-sm pr-10 w-full ${resetTouched.password && resetErrors.password ? "border-red-400" : ""}`}
                   placeholder="Min 8 characters"
                   autoComplete="new-password"
@@ -607,12 +602,12 @@ export default function SystemAdminUsersPage() {
               </button>
               <FormButton
                 type="submit"
-                disabled={submitState.status === "loading"}
-                isLoading={submitState.status === "loading"}
+                disabled={submitting}
+                isLoading={submitting}
                 icon={<Lock size={14} />}
                 className="!bg-red-500 hover:!bg-red-600"
               >
-                {submitState.status === "loading" ? "Resetting…" : "Reset Password"}
+                {submitting ? "Resetting…" : "Reset Password"}
               </FormButton>
             </div>
           </Form>

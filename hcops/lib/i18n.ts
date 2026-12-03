@@ -183,7 +183,6 @@ const amharicTranslations = {
 
   // Headers
   welcomeBack: 'ደህና መጡ',
-  dashboard: 'ዳሸቦርድ',
   recentActivity: 'ቅርብ ሕቤት',
   stats: 'ስታቲስቲክስ',
 };
@@ -361,7 +360,6 @@ const englishTranslations = {
 
   // Headers
   welcomeBack: 'Welcome Back',
-  dashboard: 'Dashboard',
   recentActivity: 'Recent Activity',
   stats: 'Statistics',
 };
@@ -401,9 +399,15 @@ export default i18n;
 
 // Language options for language switcher
 export const languages = [
-  { code: 'en', name: 'English' },
-  { code: 'am', name: 'አማርኛ' },
+  { code: 'en' as Lang, name: 'English', native: 'English', label: 'EN' },
+  { code: 'am' as Lang, name: 'አማርኛ', native: 'አማርኛ', label: 'AM' },
 ];
+
+// Static translations dictionary — use for `tr = translations[lang]` pattern
+export const translations: Record<Lang, typeof englishTranslations & { [key: string]: string }> = {
+  en: englishTranslations as any,
+  am: amharicTranslations as any,
+};
 
 // Translation helper function (alias for i18n.t)
 export const t = (key: string, options?: any) => i18n.t(key, options);

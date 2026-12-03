@@ -10,7 +10,10 @@ type State = "idle" | "loading" | "success" | "error";
 interface FormButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
+  /** Explicit state string — takes precedence when set. */
   state?: State;
+  /** Boolean convenience prop — sets state to "loading" when true. */
+  isLoading?: boolean;
   fullWidth?: boolean;
   icon?: React.ReactNode;
   loadingText?: string;
@@ -37,6 +40,7 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   variant = "primary",
   size = "md",
   state = "idle",
+  isLoading,
   fullWidth = false,
   icon,
   loadingText = "Loading...",
@@ -45,32 +49,34 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   children,
   ...props
 }, ref) => {
-  const isLoading = state === "loading";
-  const isSuccess = state === "success";
-  const isError = state === "error";
+  // isLoading prop overrides state when true
+  const resolvedState: State = isLoading ? "loading" : state;
+  const loading = resolvedState === "loading";
+  const success = resolvedState === "success";
+  const error = resolvedState === "error";
 
   return (
     <motion.button
       ref={ref}
       type="button"
-      disabled={disabled || isLoading || isSuccess}
-      whileTap={{ scale: isLoading ? 1 : 0.98 }}
+      disabled={disabled || loading || success}
+      whileTap={{ scale: loading ? 1 : 0.98 }}
       className={`flex items-center justify-center gap-2 transition-all
         ${variantClass[variant]}
         ${sizeClass[size]}
         ${fullWidth ? "w-full" : ""}
-        ${(disabled || isLoading) ? "opacity-60 cursor-not-allowed" : ""}
+        ${(disabled || loading) ? "opacity-60 cursor-not-allowed" : ""}
         focus:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page-bg)]
         ${className}`}
       {...props}
     >
-      {isLoading && <Loader2 size={16} className="animate-spin" />}
-      {isSuccess && <Check size={16} />}
-      {isError && <AlertCircle size={16} />}
-      {!isLoading && !isSuccess && !isError && icon}
-      
+      {loading && <Loader2 size={16} className="animate-spin" />}
+      {success && <Check size={16} />}
+      {error && <AlertCircle size={16} />}
+      {!loading && !success && !error && icon}
+
       <span>
-        {isLoading ? loadingText : isSuccess ? "Success!" : isError ? "Error" : children}
+        {loading ? loadingText : success ? "Success!" : error ? "Error" : children}
       </span>
     </motion.button>
   );

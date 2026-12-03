@@ -6,8 +6,8 @@ import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReve
 import Modal from "@/components/ui/modal";
 import { Form, FormGroup, FormInput, FormTextarea, FormButton } from "@/components/forms";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
-import { useFormSubmit } from "@/lib/hooks/useFormSubmit";
 import { useToast } from "@/lib/hooks/useToast";
+import ToastContainer from "@/components/ui/toast";
 import { validateRequired, validateMinLength } from "@/lib/formValidators";
 import { leaveApi } from "@/lib/api-client";
 
@@ -23,9 +23,9 @@ export default function HRLeavePage() {
   const [loading, setLoading] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ id: number; action: "approve" | "reject" } | null>(null);
-  const { form: rejectForm, setFieldValue, errors, touched, setTouched } =
+  const { values: rejectForm, setFieldValue, errors, touched, setFieldTouched } =
     useFormValidation<RejectFormData>(emptyRejectForm, rejectValidationRules);
-  const { state: submitState, submit: submitForm } = useFormSubmit();
+  const [submitting, setSubmitting] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchLeave = useCallback(async () => {
@@ -39,7 +39,7 @@ export default function HRLeavePage() {
         { id: 2, employee: { fullName: "Off. Meron Tadesse", badge: "PRV-021" }, leaveType: "SICK", startDate: "2024-11-20", endDate: "2024-11-22", numberOfDays: 3, reason: "Medical appointment", status: "APPROVED" },
         { id: 3, employee: { fullName: "Det. Tigist Mekonnen", badge: "DET-007" }, leaveType: "ANNUAL", startDate: "2024-12-10", endDate: "2024-12-14", numberOfDays: 5, reason: "Annual leave", status: "PENDING" },
       ]);
-      addToast("info", "Showing cached data.");
+      addToast("Showing cached data.", "info");
     } finally {
       setLoading(false);
     }
@@ -52,7 +52,6 @@ export default function HRLeavePage() {
   function askAction(id: number, action: "approve" | "reject") {
     setPendingAction({ id, action });
     setFieldValue("reason", "");
-    setTouched({});
     setConfirmOpen(true);
   }
 
@@ -60,40 +59,37 @@ export default function HRLeavePage() {
     if (!pendingAction) return;
 
     if (pendingAction.action === "reject" && Object.keys(errors).length > 0) {
-      addToast("error", "Please enter a valid rejection reason (10+ characters).");
+      addToast("Please enter a valid rejection reason (10+ characters).", "error");
       return;
     }
 
-    await submitForm(async () => {
+    setSubmitting(true);
+    try {
       if (pendingAction.action === "approve") {
         await leaveApi.approve(pendingAction.id);
       } else {
         await leaveApi.reject(pendingAction.id, rejectForm.reason);
       }
-    });
-
-    if (submitState.status === "success") {
       addToast(
-        pendingAction.action === "approve" ? "success" : "warning",
-        `Leave request ${pendingAction.action}d successfully.`
+        `Leave request ${pendingAction.action}d successfully.`,
+        pendingAction.action === "approve" ? "success" : "warning"
       );
       await fetchLeave();
-    } else if (submitState.status === "error") {
+    } catch {
       // Fallback: optimistically update local state
       setRequests((rs) =>
         rs.map((r) =>
           r.id === pendingAction.id
-            ? {
-              ...r,
-              status: pendingAction.action === "approve" ? "APPROVED" : "REJECTED",
-            }
+            ? { ...r, status: pendingAction.action === "approve" ? "APPROVED" : "REJECTED" }
             : r
         )
       );
       addToast(
-        pendingAction.action === "approve" ? "success" : "warning",
-        `Leave request ${pendingAction.action}d.`
+        `Leave request ${pendingAction.action}d.`,
+        pendingAction.action === "approve" ? "success" : "warning"
       );
+    } finally {
+      setSubmitting(false);
     }
 
     setConfirmOpen(false);
@@ -266,7 +262,7 @@ export default function HRLeavePage() {
                 rows={4}
                 value={rejectForm.reason}
                 onChange={(e) => setFieldValue("reason", e.target.value)}
-                onBlur={() => setTouched({ ...touched, reason: true })}
+                onBlur={() => setFieldTouched("reason")}
                 error={touched.reason ? errors.reason : undefined}
               />
             )}
@@ -281,8 +277,8 @@ export default function HRLeavePage() {
               </button>
               <FormButton
                 type="submit"
-                disabled={submitState.status === "loading" || (pendingAction?.action === "reject" && Object.keys(errors).length > 0)}
-                isLoading={submitState.status === "loading"}
+                disabled={submitting || (pendingAction?.action === "reject" && Object.keys(errors).length > 0)}
+                isLoading={submitting}
                 icon={
                   pendingAction?.action === "approve" ? (
                     <CheckCircle2 size={14} />

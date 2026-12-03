@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { Menu, Bell, Search, LogOut, User, ChevronDown, Sun, Moon, Languages, UserCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
-import { languages, t } from "@/lib/i18n";
+import { languages, translations } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
 
 interface Props {
   pageTitle: string;
@@ -17,7 +18,7 @@ interface Props {
 export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMenuClick }: Props) {
   const router = useRouter();
   const { dark, toggleDark, lang, setLang } = useTheme();
-  const tr = t[lang];
+  const tr = translations[lang];
   const [profileOpen, setProfileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
 
@@ -97,7 +98,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
                   {languages.map((l) => (
                     <button
                       key={l.code}
-                      onClick={() => { setLang(l.code); setLangOpen(false); }}
+                      onClick={() => { setLang(l.code as Lang); setLangOpen(false); }}
                       className={`flex items-center justify-between w-full px-4 py-2.5 text-sm transition-colors
                       ${lang === l.code
                           ? "bg-[var(--green-light)] text-[var(--green-dark)] font-semibold"

@@ -64,7 +64,7 @@ export default function HRPayrollPage() {
           payYear: 2024,
         },
       ]);
-      addToast("info", "Showing cached data.");
+      addToast("Showing cached data.", "info");
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export default function HRPayrollPage() {
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `payroll_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
-    addToast("success", "Payroll exported as CSV.");
+    addToast("Payroll exported as CSV.", "success");
   }
 
   return (
@@ -201,10 +201,10 @@ export default function HRPayrollPage() {
                       <td className="px-5 py-4">
                         <span
                           className={`badge ${pay.status === "PAID"
-                              ? "badge-green"
-                              : pay.status === "PENDING"
-                                ? "badge-yellow"
-                                : "badge-gray"
+                            ? "badge-green"
+                            : pay.status === "PENDING"
+                              ? "badge-yellow"
+                              : "badge-gray"
                             }`}
                         >
                           {pay.status}

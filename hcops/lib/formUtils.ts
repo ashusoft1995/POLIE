@@ -40,7 +40,7 @@ export const ValidationPresets = {
     phone: [validateRequired, validateEthiopianPhone],
     email: [(val: string) => validateEmail(val) || null],
     badge: [validateRequired, validateBadge],
-    idNumber: [validateRequired, (val: string) => validateMinLength(val, 5)],
+    idNumber: [validateRequired, validateMinLength(5)],
   },
 
   /**
@@ -57,7 +57,7 @@ export const ValidationPresets = {
    * Includes: address, city
    */
   addressFields: {
-    address: [validateRequired, (val: string) => validateMinLength(val, 4)],
+    address: [validateRequired, validateMinLength(4)],
   },
 
   /**

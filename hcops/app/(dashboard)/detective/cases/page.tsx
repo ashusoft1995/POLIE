@@ -45,7 +45,7 @@ export default function DetectiveCasesPage() {
       setCases(data);
     } catch {
       setCases(mockCases);
-      addToast("info", "Showing cached data.");
+      addToast("Showing cached data.", "info");
     } finally {
       setLoading(false);
     }

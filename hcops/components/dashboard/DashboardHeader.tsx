@@ -8,7 +8,8 @@ import {
   X, Settings, FileText, Calendar, Scale, AlertTriangle,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
-import { languages, t } from "@/lib/i18n";
+import { languages, translations } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
 import { crimeReportApi, leaveApi, courtReferralApi, casesApi } from "@/lib/api-client";
 import { clearSession } from "@/lib/session";
 
@@ -57,7 +58,7 @@ export default function DashboardHeader({
 }: Props) {
   const router = useRouter();
   const { dark, toggleDark, lang, setLang } = useTheme();
-  const tr = t[lang];
+  const tr = translations[lang];
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -242,7 +243,7 @@ export default function DashboardHeader({
                   transition={{ duration: 0.15 }}
                   className="absolute right-0 top-full mt-2 w-44 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50">
                   {languages.map(l => (
-                    <button key={l.code} onClick={() => { setLang(l.code); setLangOpen(false); }}
+                    <button key={l.code} onClick={() => { setLang(l.code as Lang); setLangOpen(false); }}
                       className={`flex items-center justify-between w-full px-4 py-2.5 text-sm transition-colors
                         ${lang === l.code ? "bg-[var(--green-light)] text-[var(--green-dark)] font-semibold" : "text-[var(--charcoal)] hover:bg-[var(--surface2)]"}`}>
                       <span>{l.native}</span>
