@@ -274,7 +274,7 @@ export default function DashboardHeader({
                   <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setNotifOpen(false)} aria-hidden="true" />
                   <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-4 right-4 sm:left-auto sm:right-0 top-full mt-2 sm:w-80 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
+                    className="absolute right-0 sm:right-0 top-full mt-2 w-96 max-w-[calc(100vw-16px)] bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
 
                     <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
                       <div>
@@ -349,7 +349,7 @@ export default function DashboardHeader({
                   <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setProfileOpen(false)} aria-hidden="true" />
                   <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-4 right-4 sm:left-auto sm:right-0 top-full mt-2 sm:w-72 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
+                    className="absolute right-0 sm:right-0 top-full mt-2 w-80 max-w-[calc(100vw-16px)] bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
 
                     {/* Header with close button */}
                     <div className="px-4 py-3 border-b border-[var(--border)] bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)]">
