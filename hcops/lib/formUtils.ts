@@ -65,7 +65,7 @@ export const ValidationPresets = {
    * Includes: description with 20+ character minimum
    */
   description20: {
-    description: [validateRequired, (val: string) => validateMinLength(val, 20, "Description must be at least 20 characters")],
+    description: [validateRequired, validateMinLength(20)],
   },
 
   /**
@@ -73,7 +73,7 @@ export const ValidationPresets = {
    * Includes: description with 30+ character minimum
    */
   description30: {
-    description: [validateRequired, (val: string) => validateMinLength(val, 30, "Description must be at least 30 characters")],
+    description: [validateRequired, validateMinLength(30)],
   },
 
   /**
@@ -81,7 +81,7 @@ export const ValidationPresets = {
    * Includes: reason with 10+ character minimum
    */
   reason10: {
-    reason: [validateRequired, (val: string) => validateMinLength(val, 10, "Reason must be at least 10 characters")],
+    reason: [validateRequired, validateMinLength(10)],
   },
 };
 
@@ -187,7 +187,7 @@ export const FieldCatalog: Record<string, FormFieldConfig> = {
  * Utility to combine multiple validation presets
  * Usage: combinePresets("personalInfo", "addressFields")
  */
-export function combinePresets(...presets: (ValidationRules<any> | undefined)[]): ValidationRules<any> {
+export function combinePresets(...presets: (ValidationRules | undefined)[]): ValidationRules {
   return Object.assign({}, ...presets.filter(Boolean));
 }
 

@@ -42,6 +42,24 @@ export const validateMinLength = (min: number) => (value: string) => {
   return null;
 };
 
+export const validateMaxLength = (max: number) => (value: string) => {
+  if (!value) return null;
+  if (value.length > max) return `Maximum ${max} characters allowed`;
+  return null;
+};
+
+export const validatePassword = (value: string) => {
+  if (!value) return "Password is required";
+  if (value.length < 6) return "Password must be at least 6 characters";
+  return null;
+};
+
+export const validateMatch = (value: string, matchValue: string, errorMessage: string = "Values do not match") => {
+  if (!value) return "Required";
+  if (value !== matchValue) return errorMessage;
+  return null;
+};
+
 export const validateBadge = (value: string) => {
   if (!value) return "Badge number is required";
   if (value.length < 5) return "Badge must be at least 5 characters";

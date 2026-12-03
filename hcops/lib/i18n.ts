@@ -7,6 +7,9 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
+// Language type for type-safe language switching
+export type Lang = 'en' | 'am';
+
 // ============================================================================
 // AMHARIC TRANSLATIONS
 // ============================================================================
@@ -112,7 +115,6 @@ const amharicTranslations = {
   age: 'ዕድሜ',
   gender: 'ፆታ',
   lastSeen: 'ተወስደ ኋላ',
-  description: 'መግለጫ',
   photo: 'ፎቶ',
   rewardInfo: 'ሪዋርድ መረጃ',
 
@@ -291,7 +293,6 @@ const englishTranslations = {
   age: 'Age',
   gender: 'Gender',
   lastSeen: 'Last Seen',
-  description: 'Description',
   photo: 'Photo',
   rewardInfo: 'Reward Info',
 
