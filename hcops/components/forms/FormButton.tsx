@@ -1,6 +1,5 @@
 "use client";
 import { ButtonHTMLAttributes, forwardRef } from "react";
-import { motion } from "framer-motion";
 import { Loader2, Check, AlertCircle } from "lucide-react";
 
 type Variant = "primary" | "secondary" | "danger" | "success";
@@ -52,33 +51,32 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   // isLoading prop overrides state when true
   const resolvedState: State = isLoading ? "loading" : state;
   const loading = resolvedState === "loading";
-  const success = resolvedState === "success";
-  const error = resolvedState === "error";
+  const isSuccess = resolvedState === "success";
+  const isError = resolvedState === "error";
 
   return (
-    <motion.button
+    <button
       ref={ref}
       type="button"
-      disabled={disabled || loading || success}
-      whileTap={{ scale: loading ? 1 : 0.98 }}
-      className={`flex items-center justify-center gap-2 transition-all
+      disabled={disabled || loading || isSuccess}
+      className={`flex items-center justify-center gap-2 transition-all active:scale-[0.98]
         ${variantClass[variant]}
         ${sizeClass[size]}
         ${fullWidth ? "w-full" : ""}
         ${(disabled || loading) ? "opacity-60 cursor-not-allowed" : ""}
-        focus:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page-bg)]
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page-bg)]
         ${className}`}
       {...props}
     >
       {loading && <Loader2 size={16} className="animate-spin" />}
-      {success && <Check size={16} />}
-      {error && <AlertCircle size={16} />}
-      {!loading && !success && !error && icon}
+      {isSuccess && <Check size={16} />}
+      {isError && <AlertCircle size={16} />}
+      {!loading && !isSuccess && !isError && icon}
 
       <span>
-        {loading ? loadingText : success ? "Success!" : error ? "Error" : children}
+        {loading ? loadingText : isSuccess ? "Success!" : isError ? "Error" : children}
       </span>
-    </motion.button>
+    </button>
   );
 });
 

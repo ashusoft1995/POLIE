@@ -15,7 +15,7 @@ const emptyRejectForm = { reason: "" };
 type RejectFormData = typeof emptyRejectForm;
 
 const rejectValidationRules = {
-  reason: [validateRequired, (val: string) => validateMinLength(val, 10)],
+  reason: [validateRequired, validateMinLength(10)],
 };
 
 export default function HRLeavePage() {

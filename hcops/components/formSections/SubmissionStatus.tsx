@@ -9,7 +9,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-export interface SubmissionStatus {
+export interface SubmissionStatusData {
   caseNumber: string;
   title: string;
   status: "submitted" | "under_review" | "approved" | "rejected" | "action_required";
@@ -20,8 +20,11 @@ export interface SubmissionStatus {
   estimatedCompletion?: string;
 }
 
+// Keep old name as alias for backward compatibility
+export type SubmissionStatus = SubmissionStatusData;
+
 interface SubmissionStatusProps {
-  submissions: SubmissionStatus[];
+  submissions: SubmissionStatusData[];
   onViewDetails?: (caseNumber: string) => void;
 }
 

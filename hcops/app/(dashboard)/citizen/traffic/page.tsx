@@ -5,7 +5,7 @@ import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatus as SubmissionStatusType } from "@/components/formSections";
+import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 
@@ -27,7 +27,7 @@ const initialValues = {
 const validationRules = {
   reporterName: (v: string) => validators.name(v),
   reporterPhone: (v: string) => validators.phone(v),
-  reporterEmail: (v: string) => !v || validators.email(v) || null,
+  reporterEmail: (v: string) => !v ? null : validators.email(v),
   incidentType: (v: string) => !v ? "Incident type is required" : null,
   vehicleType: (v: string) => !v ? "Vehicle type is required" : null,
   licensePlate: (v: string) => !v ? "License plate is required" : null,

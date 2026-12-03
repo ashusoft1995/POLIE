@@ -38,10 +38,10 @@ type FormData = typeof emptyForm;
 const validationRules = {
   fullName: [validateRequired, validateName],
   dob: [validateRequired],
-  idNumber: [validateRequired, (val: string) => validateMinLength(val, 5)],
+  idNumber: [validateRequired, validateMinLength(5)],
   phone: [validateRequired, validateEthiopianPhone],
-  email: [(val: string) => validateEmail(val) || null],
-  address: [validateRequired, (val: string) => validateMinLength(val, 4)],
+  email: [(val: string) => validateEmail(val)],
+  address: [validateRequired, validateMinLength(4)],
   badge: [validateRequired, validateBadge],
   rank: [validateRequired],
   department: [validateRequired],

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Toaster } from '@/components/ui/toast';
 import { Providers } from './providers';
 import '@/styles/globals.css';
 import '@/styles/variables.css';
@@ -74,7 +73,6 @@ export default function RootLayout({
           <div className="flex flex-col min-h-screen">
             {children}
           </div>
-          <Toaster />
         </Providers>
       </body>
     </html>

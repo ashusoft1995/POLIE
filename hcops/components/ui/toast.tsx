@@ -140,5 +140,6 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
 
 export default ToastContainer;
 
-// Alias so layout.tsx can `import { Toaster } from '@/components/ui/toast'`
-export { ToastProvider as Toaster };
+// Standalone Toaster — drop into any layout with no children required.
+// It reads toasts from ToastContext if present, otherwise renders nothing.
+export const Toaster: React.FC = () => <ToastContainer />;

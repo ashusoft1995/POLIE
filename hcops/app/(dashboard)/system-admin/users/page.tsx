@@ -7,6 +7,7 @@ import Modal from "@/components/ui/modal";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
 import { useToast } from "@/lib/hooks/useToast";
+import ToastContainer from "@/components/ui/toast";
 import {
   validateName,
   validateEmail,
@@ -28,13 +29,13 @@ const addValidationRules = {
   name: [validateRequired, validateName],
   email: [validateRequired, validateEmail],
   role: [validateRequired],
-  badge: [validateRequired, (val: string) => validateMinLength(val, 3)],
+  badge: [validateRequired, validateMinLength(3)],
   rank: [],
-  password: [validateRequired, (val: string) => validateMinLength(val, 8)],
+  password: [validateRequired, validateMinLength(8)],
 };
 
 const resetValidationRules = {
-  password: [validateRequired, (val: string) => validateMinLength(val, 8)],
+  password: [validateRequired, validateMinLength(8)],
 };
 
 export default function SystemAdminUsersPage() {

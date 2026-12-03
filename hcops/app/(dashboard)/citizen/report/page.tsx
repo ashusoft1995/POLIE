@@ -13,7 +13,7 @@ import {
   FormButton,
 } from "@/components/forms";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatus as SubmissionStatusType } from "@/components/formSections";
+import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 
@@ -28,7 +28,7 @@ const initialValues = {
 const validationRules = {
   reporterName: (v: string) => validators.name(v),
   reporterPhone: (v: string) => validators.phone(v),
-  reporterEmail: (v: string) => !v || validators.email(v) || null,
+  reporterEmail: (v: string) => !v ? null : validators.email(v),
   reporterAddress: (v: string) => !v || v.trim().length < 4 ? "Address is required" : null,
   crimeType: (v: string) => !v ? "Please select a crime type" : null,
   description: (v: string) => v.length < 20 ? "Minimum 20 characters required" : null,
@@ -416,10 +416,10 @@ export default function CrimeReportPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             className={`fixed top-4 right-4 p-3 rounded-xl text-sm font-medium text-white ${toast.type === "success"
-                ? "bg-green-500"
-                : toast.type === "error"
-                  ? "bg-red-500"
-                  : "bg-blue-500"
+              ? "bg-green-500"
+              : toast.type === "error"
+                ? "bg-red-500"
+                : "bg-blue-500"
               }`}
           >
             {toast.message}
