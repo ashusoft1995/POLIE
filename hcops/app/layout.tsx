@@ -1,49 +1,78 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { ThemeProvider } from "@/lib/theme-context";
-import { ToastProvider } from "@/components/ui/toast";
-import { AuthProvider } from "@/contexts/AuthContext";
-import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
+import type { Metadata } from 'next';
+import { Toaster } from '@/components/ui/toast';
+import '@/styles/globals.css';
+import '@/styles/variables.css';
 
 export const metadata: Metadata = {
-  title: "Hossana City Police Station",
-  description: "Official Police Station Management System — Hossana City, Hadiya Zone",
-  icons: { icon: "/images/hossana-logo.svg" },
+  title: 'HCOPS Police Hub - Police Management System',
+  description: 'Comprehensive police management system with crime reporting, case tracking, and HR management',
+  keywords: 'police, management, crime, case tracking, HR',
+  authors: [{ name: 'HCOPS Team' }],
+  viewport: {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 5,
+    minimumScale: 1,
+    userScalable: true,
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'HCOPS Police Hub',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
+  },
+  manifest: '/manifest.json',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
-    >
+    <html lang="en">
       <head>
-        {/* Prevent dark mode flash on load */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("hcops-theme")||"light";var p=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=(t==="dark"||(t==="system"&&p))?"dark":"light";if(r==="dark")document.documentElement.classList.add("dark");}catch(e){}})();`,
-          }}
+        {/* Viewport meta tag for mobile responsiveness */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover"
         />
+
+        {/* Chrome mobile address bar color */}
+        <meta name="theme-color" content="#0f172a" />
+
+        {/* iOS specific meta tags */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="HCOPS" />
+
+        {/* Android specific */}
+        <meta name="mobile-web-app-capable" content="yes" />
+
+        {/* Preload fonts */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+
+        {/* Prevent zoom on input focus (iOS) */}
+        <style>{`
+          @media (max-width: 768px) {
+            input, select, textarea {
+              font-size: 16px !important;
+            }
+          }
+        `}</style>
       </head>
-      <body className="min-h-full flex flex-col font-sans">
-        <AuthProvider>
-          <ToastProvider>
-            <ThemeProvider>{children}</ThemeProvider>
-          </ToastProvider>
-        </AuthProvider>
+      <body className="bg-surface text-text-primary antialiased">
+        <div className="flex flex-col min-h-screen">
+          {children}
+        </div>
+        <Toaster />
       </body>
     </html>
   );

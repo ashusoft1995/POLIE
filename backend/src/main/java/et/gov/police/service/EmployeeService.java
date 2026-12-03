@@ -1,124 +1,188 @@
 package et.gov.police.service;
 
-import et.gov.police.dto.EmployeeRegistrationRequest;
+import et.gov.police.dto.EmployeeRequest;
 import et.gov.police.model.Employee;
-import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.EmployeeRepository;
-import et.gov.police.repository.UserRepository;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Service for Employee management
+ */
+@Slf4j
 @Service
+@Transactional
 public class EmployeeService {
 
-    private final UserRepository     userRepository;
-    private final EmployeeRepository employeeRepository;
-    private final PasswordEncoder    passwordEncoder;
+    @Autowired
+    private EmployeeRepository employeeRepository;
 
-    public EmployeeService(UserRepository userRepository,
-                           EmployeeRepository employeeRepository,
-                           PasswordEncoder passwordEncoder) {
-        this.userRepository     = userRepository;
-        this.employeeRepository = employeeRepository;
-        this.passwordEncoder    = passwordEncoder;
+    /**
+     * Get all employees with pagination
+     */
+    public Page<Employee> getAllEmployees(int page, int limit, Optional<String> department) {
+        log.info("Fetching employees - page: {}, limit: {}", page, limit);
+        
+        Sort sort = Sort.by("fullName").ascending();
+        Pageable pageable = PageRequest.of(page, limit, sort);
+        
+        if (department.isPresent()) {
+            return employeeRepository.findByDepartment(department.get(), pageable);
+        }
+        
+        return employeeRepository.findAll(pageable);
     }
 
     /**
-     * Registers a new employee:
-     *  1. Creates a User account (login credentials).
-     *  2. Creates an Employee record (HR details) linked to the User.
+     * Get single employee
      */
-    @Transactional
-    public User registerEmployee(EmployeeRegistrationRequest request) {
-        if (userRepository.findByUsername(request.getUsername()).isPresent())
-            throw new RuntimeException("Username already exists");
-        if (userRepository.findByEmail(request.getEmail()).isPresent())
-            throw new RuntimeException("Email already exists");
-
-        // 1 — Create User account
-        User user = User.builder()
-                .username(request.getUsername())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .fullName(request.getFullName())
-                .role(Role.valueOf(request.getRole()))
-                .badge(request.getBadge())
-                .rank(request.getRank())
-                .enabled(true)
-                .accountLocked(false)
-                .build();
-        user = userRepository.save(user);
-
-        // 2 — Create Employee HR record
-        Employee emp = new Employee();
-        emp.setUser(user);
-        emp.setFullName(request.getFullName());
-        emp.setBadgeNumber(request.getBadge() != null ? request.getBadge() : "");
-        emp.setRank(request.getRank());
-        emp.setEmail(request.getEmail());
-        emp.setEmploymentStatus(Employee.EmploymentStatus.ACTIVE);
-        employeeRepository.save(emp);
-
-        return user;
+    public Employee getEmployeeById(Long id) {
+        log.info("Fetching employee - id: {}", id);
+        return employeeRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Employee not found with ID: " + id
+            ));
     }
 
-    public List<User>     getAllEmployees()             { return userRepository.findAll(); }
-    public List<User>     getEmployeesByRole(Role role) { return userRepository.findByRole(role); }
-    public User           getEmployeeById(Long id)      { return userRepository.findById(id).orElseThrow(() -> new RuntimeException("Employee not found")); }
-    public Long           countAll()                    { return userRepository.count(); }
-    public Long           countByRole(Role role)        { return (long) userRepository.findByRole(role).size(); }
+    /**
+     * Get employee by badge number
+     */
+    public Employee getEmployeeByBadge(String badge) {
+        log.info("Fetching employee - badge: {}", badge);
+        return employeeRepository.findByBadgeNumber(badge)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Employee not found with badge: " + badge
+            ));
+    }
 
-    @Transactional
-    public User updateEmployee(Long id, EmployeeRegistrationRequest request) {
-        User employee = getEmployeeById(id);
-        if (request.getFullName() != null) employee.setFullName(request.getFullName());
-        if (request.getEmail() != null && !request.getEmail().equals(employee.getEmail())) {
-            if (userRepository.findByEmail(request.getEmail()).isPresent())
-                throw new RuntimeException("Email already in use");
+    /**
+     * Create employee
+     */
+    public Employee createEmployee(EmployeeRequest request) {
+        log.info("Creating employee - fullName: {}", request.getFullName());
+        
+        validateEmployeeRequest(request);
+        
+        // Check for duplicate badge
+        if (employeeRepository.findByBadgeNumber(request.getBadgeNumber()).isPresent()) {
+            throw new ValidationException("Employee with badge " + request.getBadgeNumber() + " already exists");
+        }
+        
+        // Check for duplicate email if provided
+        if (request.getEmail() != null && !request.getEmail().isEmpty()) {
+            if (employeeRepository.findByEmail(request.getEmail()).isPresent()) {
+                throw new ValidationException("Employee with email " + request.getEmail() + " already exists");
+            }
+        }
+        
+        Employee employee = new Employee();
+        employee.setFullName(request.getFullName());
+        employee.setBadgeNumber(request.getBadgeNumber());
+        employee.setRank(request.getRank());
+        employee.setDepartment(request.getDepartment());
+        employee.setPhone(request.getPhone());
+        employee.setEmail(request.getEmail());
+        employee.setStatus(Employee.EmploymentStatus.ACTIVE);
+        employee.setCreatedAt(LocalDateTime.now());
+        employee.setUpdatedAt(LocalDateTime.now());
+        
+        Employee saved = employeeRepository.save(employee);
+        log.info("Employee created successfully - id: {}", saved.getId());
+        return saved;
+    }
+
+    /**
+     * Update employee
+     */
+    public Employee updateEmployee(Long id, EmployeeRequest request) {
+        log.info("Updating employee - id: {}", id);
+        
+        validateEmployeeRequest(request);
+        
+        Employee employee = getEmployeeById(id);
+        
+        employee.setFullName(request.getFullName());
+        employee.setRank(request.getRank());
+        employee.setDepartment(request.getDepartment());
+        employee.setPhone(request.getPhone());
+        if (request.getEmail() != null) {
             employee.setEmail(request.getEmail());
         }
-        if (request.getRole()     != null) employee.setRole(Role.valueOf(request.getRole()));
-        if (request.getBadge()    != null) employee.setBadge(request.getBadge());
-        if (request.getRank()     != null) employee.setRank(request.getRank());
-        if (request.getPassword() != null && !request.getPassword().isEmpty())
-            employee.setPassword(passwordEncoder.encode(request.getPassword()));
-
-        // Also sync Employee HR record if it exists
-        employeeRepository.findByUserId(employee.getId()).ifPresent(emp -> {
-            if (request.getFullName() != null) emp.setFullName(request.getFullName());
-            if (request.getBadge()    != null) emp.setBadgeNumber(request.getBadge());
-            if (request.getRank()     != null) emp.setRank(request.getRank());
-            if (request.getEmail()    != null) emp.setEmail(request.getEmail());
-            employeeRepository.save(emp);
-        });
-
-        return userRepository.save(employee);
+        employee.setUpdatedAt(LocalDateTime.now());
+        
+        Employee updated = employeeRepository.save(employee);
+        log.info("Employee updated successfully - id: {}", updated.getId());
+        return updated;
     }
 
-    @Transactional
-    public void toggleEmployeeStatus(Long id) {
-        User employee = getEmployeeById(id);
-        employee.setEnabled(!employee.isEnabled());
-        userRepository.save(employee);
-
-        // Also update Employee HR status
-        employeeRepository.findByUserId(id).ifPresent(emp -> {
-            emp.setEmploymentStatus(employee.isEnabled()
-                ? Employee.EmploymentStatus.ACTIVE
-                : Employee.EmploymentStatus.SUSPENDED);
-            employeeRepository.save(emp);
-        });
-    }
-
-    @Transactional
+    /**
+     * Delete employee
+     */
     public void deleteEmployee(Long id) {
-        // Remove HR record first (FK constraint)
-        employeeRepository.findByUserId(id).ifPresent(employeeRepository::delete);
-        userRepository.delete(getEmployeeById(id));
+        log.info("Deleting employee - id: {}", id);
+        
+        Employee employee = getEmployeeById(id);
+        employee.setStatus(Employee.EmploymentStatus.INACTIVE);
+        employeeRepository.save(employee);
+        
+        log.info("Employee deactivated - id: {}", id);
+    }
+
+    /**
+     * Get employees by department
+     */
+    public List<Employee> getEmployeesByDepartment(String department) {
+        log.info("Fetching employees by department - department: {}", department);
+        return employeeRepository.findByDepartment(department);
+    }
+
+    /**
+     * Get active employees
+     */
+    public List<Employee> getActiveEmployees() {
+        log.info("Fetching active employees");
+        return employeeRepository.findByStatus(Employee.EmploymentStatus.ACTIVE);
+    }
+
+    /**
+     * Validate employee request
+     */
+    private void validateEmployeeRequest(EmployeeRequest request) {
+        if (request.getFullName() == null || request.getFullName().trim().isEmpty()) {
+            throw new ValidationException("Full name is required");
+        }
+        
+        if (request.getFullName().length() < 4) {
+            throw new ValidationException("Full name must be at least 4 characters");
+        }
+        
+        if (request.getBadgeNumber() == null || request.getBadgeNumber().trim().isEmpty()) {
+            throw new ValidationException("Badge number is required");
+        }
+        
+        if (request.getBadgeNumber().length() < 5) {
+            throw new ValidationException("Badge number must be at least 5 characters");
+        }
+        
+        if (request.getPhone() != null && !request.getPhone().matches("^(09|07)\\d{8}$")) {
+            throw new ValidationException("Phone must be 09/07 followed by 8 digits");
+        }
+        
+        if (request.getDepartment() == null || request.getDepartment().trim().isEmpty()) {
+            throw new ValidationException("Department is required");
+        }
     }
 }

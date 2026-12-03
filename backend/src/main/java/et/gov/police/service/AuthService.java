@@ -1,141 +1,147 @@
 package et.gov.police.service;
 
-import et.gov.police.dto.*;
+import et.gov.police.dto.LoginRequest;
+import et.gov.police.dto.LoginResponse;
+import et.gov.police.dto.EmployeeRegistrationRequest;
 import et.gov.police.model.User;
+import et.gov.police.model.Role;
 import et.gov.police.repository.UserRepository;
-import et.gov.police.security.JwtUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.authentication.*;
-import org.springframework.security.core.AuthenticationException;
+import et.gov.police.security.JwtTokenProvider;
+import et.gov.police.exception.ValidationException;
+import et.gov.police.exception.ResourceNotFoundException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
+/**
+ * Service for Authentication
+ */
+@Slf4j
 @Service
+@Transactional
 public class AuthService {
 
-    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    @Autowired
+    private UserRepository userRepository;
 
-    private static final int MAX_FAILED_ATTEMPTS = 5;
-    private static final int OTP_VALID_MINUTES   = 15;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
-    private final UserRepository       userRepository;
-    private final PasswordEncoder      passwordEncoder;
-    private final JwtUtil              jwtUtil;
-    private final AuthenticationManager authManager;
-    private final EmailService         emailService;
+    @Autowired
+    private JwtTokenProvider tokenProvider;
 
-    public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil,
-                       AuthenticationManager authenticationManager,
-                       EmailService emailService) {
-        this.userRepository  = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtUtil         = jwtUtil;
-        this.authManager     = authenticationManager;
-        this.emailService    = emailService;
-    }
-
-    @Transactional
-    public ApiResponse<LoginResponse> login(LoginRequest req) {
-        User user = userRepository.findByUsernameOrEmail(req.getIdentifier()).orElse(null);
-
-        if (user == null)
-            return ApiResponse.fail("Invalid credentials. Please try again.");
-        if (!user.isEnabled())
-            return ApiResponse.fail("Account disabled. Contact the administrator.");
-        if (user.isAccountLocked())
-            return ApiResponse.fail("Account locked. Contact the administrator.");
-
-        try {
-            authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(user.getUsername(), req.getPassword())
-            );
-        } catch (AuthenticationException e) {
-            user.setFailedLoginAttempts(user.getFailedLoginAttempts() + 1);
-            if (user.getFailedLoginAttempts() >= MAX_FAILED_ATTEMPTS) {
-                user.setAccountLocked(true);
-                userRepository.save(user);
-                return ApiResponse.fail("Account locked after " + MAX_FAILED_ATTEMPTS + " failed attempts.");
-            }
-            userRepository.save(user);
-            int remaining = MAX_FAILED_ATTEMPTS - user.getFailedLoginAttempts();
-            return ApiResponse.fail("Invalid credentials. " + remaining + " attempt(s) remaining.");
+    /**
+     * Login user
+     */
+    public LoginResponse login(LoginRequest request) {
+        log.info("Attempting login for email: {}", request.getEmail());
+        
+        validateLoginRequest(request);
+        
+        User user = userRepository.findByEmail(request.getEmail())
+            .orElseThrow(() -> {
+                log.warn("Login failed - user not found: {}", request.getEmail());
+                return new ValidationException("Invalid email or password");
+            });
+        
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            log.warn("Login failed - invalid password for: {}", request.getEmail());
+            throw new ValidationException("Invalid email or password");
         }
-
-        user.setFailedLoginAttempts(0);
-        user.setLastLoginAt(LocalDateTime.now());
-        userRepository.save(user);
-
-        String accessToken  = jwtUtil.generateAccessToken(user.getUsername(), user.getRole().name());
-        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername());
-
-        LoginResponse response = LoginResponse.builder()
-            .accessToken(accessToken)
-            .refreshToken(refreshToken)
-            .tokenType("Bearer")
-            .expiresIn(jwtUtil.getExpirationMs())
-            .user(LoginResponse.UserInfo.builder()
-                .id(user.getId())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .fullName(user.getFullName())
-                .role(user.getRole().name())
-                .badge(user.getBadge())
-                .rank(user.getRank())
-                .build())
+        
+        if (!user.isActive()) {
+            log.warn("Login failed - user inactive: {}", request.getEmail());
+            throw new ValidationException("User account is inactive");
+        }
+        
+        // Generate JWT token
+        String token = tokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole());
+        LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
+        
+        log.info("Login successful for: {}", request.getEmail());
+        
+        return LoginResponse.builder()
+            .token(token)
+            .email(user.getEmail())
+            .role(user.getRole().toString())
+            .userId(user.getId())
+            .expiresAt(expiresAt)
             .build();
-
-        return ApiResponse.ok("Login successful", response);
     }
 
-    @Transactional
-    public ApiResponse<Void> forgotPassword(ForgotPasswordRequest req) {
-        User user = userRepository.findByEmail(req.getEmail()).orElse(null);
-        if (user == null)
-            return ApiResponse.ok("If that email is registered, an OTP has been sent.");
-
-        String otp = generateOtp();
-        user.setResetOtp(otp);
-        user.setResetOtpExpiry(LocalDateTime.now().plusMinutes(OTP_VALID_MINUTES));
-        userRepository.save(user);
-
-        String name = user.getFullName() != null ? user.getFullName() : user.getUsername();
-        emailService.sendOtpEmail(user.getEmail(), name, otp);
-        log.info("OTP generated for user: {}", user.getUsername());
-        return ApiResponse.ok("OTP has been sent to your email address.");
+    /**
+     * Register new user
+     */
+    public User register(EmployeeRegistrationRequest request) {
+        log.info("Registering new user: {}", request.getEmail());
+        
+        validateRegistrationRequest(request);
+        
+        // Check if email already exists
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            log.warn("Registration failed - email already exists: {}", request.getEmail());
+            throw new ValidationException("Email already registered");
+        }
+        
+        User user = new User();
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(Role.valueOf(request.getRole()));
+        user.setActive(true);
+        user.setCreatedAt(LocalDateTime.now());
+        
+        User saved = userRepository.save(user);
+        log.info("User registered successfully: {}", request.getEmail());
+        return saved;
     }
 
-    @Transactional(readOnly = true)
-    public ApiResponse<Void> verifyOtp(VerifyOtpRequest req) {
-        User user = userRepository.findByEmail(req.getEmail()).orElse(null);
-        if (user == null || !user.isResetOtpValid(req.getOtp()))
-            return ApiResponse.fail("Invalid or expired OTP.");
-        return ApiResponse.ok("OTP verified successfully.");
+    /**
+     * Validate login request
+     */
+    private void validateLoginRequest(LoginRequest request) {
+        if (request.getEmail() == null || request.getEmail().isEmpty()) {
+            throw new ValidationException("Email is required");
+        }
+        
+        if (request.getPassword() == null || request.getPassword().isEmpty()) {
+            throw new ValidationException("Password is required");
+        }
     }
 
-    @Transactional
-    public ApiResponse<Void> resetPassword(ResetPasswordRequest req) {
-        User user = userRepository.findByEmail(req.getEmail()).orElse(null);
-        if (user == null || !user.isResetOtpValid(req.getOtp()))
-            return ApiResponse.fail("Invalid or expired OTP. Please request a new one.");
-
-        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
-        user.clearResetOtp();
-        user.setFailedLoginAttempts(0);
-        user.setAccountLocked(false);
-        userRepository.save(user);
-
-        log.info("Password reset for user: {}", user.getUsername());
-        return ApiResponse.ok("Password reset successfully. You may now log in.");
-    }
-
-    private String generateOtp() {
-        return String.valueOf(100000 + new SecureRandom().nextInt(900000));
+    /**
+     * Validate registration request
+     */
+    private void validateRegistrationRequest(EmployeeRegistrationRequest request) {
+        if (request.getEmail() == null || request.getEmail().isEmpty()) {
+            throw new ValidationException("Email is required");
+        }
+        
+        if (!request.getEmail().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new ValidationException("Invalid email format");
+        }
+        
+        if (request.getPassword() == null || request.getPassword().length() < 8) {
+            throw new ValidationException("Password must be at least 8 characters");
+        }
+        
+        if (!request.getPassword().matches(".*[A-Z].*")) {
+            throw new ValidationException("Password must contain uppercase letter");
+        }
+        
+        if (!request.getPassword().matches(".*[a-z].*")) {
+            throw new ValidationException("Password must contain lowercase letter");
+        }
+        
+        if (!request.getPassword().matches(".*[0-9].*")) {
+            throw new ValidationException("Password must contain number");
+        }
+        
+        if (request.getRole() == null || request.getRole().isEmpty()) {
+            throw new ValidationException("Role is required");
+        }
     }
 }

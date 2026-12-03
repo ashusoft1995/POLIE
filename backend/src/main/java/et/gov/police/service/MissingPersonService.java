@@ -2,99 +2,98 @@ package et.gov.police.service;
 
 import et.gov.police.dto.MissingPersonRequest;
 import et.gov.police.model.MissingPerson;
-import et.gov.police.model.User;
 import et.gov.police.repository.MissingPersonRepository;
-import et.gov.police.repository.UserRepository;
+import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Service for Missing Person management
+ */
+@Slf4j
 @Service
+@Transactional
 public class MissingPersonService {
-    
-    private final MissingPersonRepository missingPersonRepository;
-    private final UserRepository userRepository;
-    
-    public MissingPersonService(MissingPersonRepository missingPersonRepository, UserRepository userRepository) {
-        this.missingPersonRepository = missingPersonRepository;
-        this.userRepository = userRepository;
+
+    @Autowired
+    private MissingPersonRepository missingPersonRepository;
+
+    public Page<MissingPerson> getAllReports(int page, int limit, Optional<String> status) {
+        log.info("Fetching missing person reports");
+        Sort sort = Sort.by("reportedAt").descending();
+        Pageable pageable = PageRequest.of(page, limit, sort);
+        return missingPersonRepository.findAll(pageable);
     }
-    
-    @Transactional
-    public MissingPerson submitReport(MissingPersonRequest request) {
-        MissingPerson report = new MissingPerson();
-        report.setReporterName(request.getReporterName());
-        report.setReporterPhone(request.getReporterPhone());
-        report.setReporterEmail(request.getReporterEmail());
-        report.setReporterRelationship(request.getReporterRelationship());
-        report.setMissingPersonName(request.getMissingPersonName());
-        report.setMissingPersonAge(request.getMissingPersonAge());
-        report.setGender(request.getGender());
-        report.setHeight(request.getHeight());
-        report.setWeight(request.getWeight());
-        report.setPhysicalDescription(request.getPhysicalDescription());
-        report.setLastSeenWearing(request.getLastSeenWearing());
-        report.setLastSeenLocation(request.getLastSeenLocation());
-        report.setLastSeenDate(request.getLastSeenDate());
-        report.setCircumstances(request.getCircumstances());
-        report.setMedicalConditions(request.getMedicalConditions());
-        report.setIsCritical(request.getIsCritical() != null ? request.getIsCritical() : false);
-        report.setStatus(MissingPerson.ReportStatus.ACTIVE);
-        report.setReportedAt(LocalDateTime.now());
-        
-        // Generate case number
-        String caseNumber = "MP-" + LocalDateTime.now().getYear() + "-" + 
-                           String.format("%06d", missingPersonRepository.count() + 1);
-        report.setCaseNumber(caseNumber);
-        
-        return missingPersonRepository.save(report);
+
+    public MissingPerson getReportById(Long id) {
+        log.info("Fetching missing person - id: {}", id);
+        return missingPersonRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Missing person report not found"));
     }
-    
-    public List<MissingPerson> getAllReports() {
-        return missingPersonRepository.findAllByOrderByReportedAtDesc();
+
+    public MissingPerson createReport(MissingPersonRequest request) {
+        log.info("Creating missing person report - name: {}", request.getFullName());
+        validateMissingPersonRequest(request);
+
+        MissingPerson person = new MissingPerson();
+        person.setFullName(request.getFullName());
+        person.setAge(request.getAge());
+        person.setGender(request.getGender());
+        person.setPhysicalDescription(request.getPhysicalDescription());
+        person.setLastSeenLocation(request.getLastSeenLocation());
+        person.setLastSeenDate(request.getLastSeenDate());
+        person.setClothingDescription(request.getClothingDescription());
+        person.setReporterName(request.getReporterName());
+        person.setReporterPhone(request.getReporterPhone());
+        person.setStatus(MissingPerson.ReportStatus.MISSING);
+        person.setReportedAt(LocalDateTime.now());
+
+        MissingPerson saved = missingPersonRepository.save(person);
+        log.info("Missing person report created - id: {}", saved.getId());
+        return saved;
     }
-    
+
+    public MissingPerson updateStatus(Long id, MissingPerson.ReportStatus status) {
+        log.info("Updating missing person status - id: {}", id);
+        MissingPerson person = getReportById(id);
+        person.setStatus(status);
+        person.setUpdatedAt(LocalDateTime.now());
+        return missingPersonRepository.save(person);
+    }
+
+    public void deleteReport(Long id) {
+        log.info("Deleting missing person report - id: {}", id);
+        MissingPerson person = getReportById(id);
+        missingPersonRepository.delete(person);
+    }
+
     public List<MissingPerson> getReportsByStatus(MissingPerson.ReportStatus status) {
+        log.info("Fetching missing persons by status");
         return missingPersonRepository.findByStatusOrderByReportedAtDesc(status);
     }
-    
-    public MissingPerson getReportById(Long id) {
-        return missingPersonRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Report not found"));
-    }
-    
-    @Transactional
-    public MissingPerson assignOfficer(Long reportId, Long officerId) {
-        MissingPerson report = getReportById(reportId);
-        User officer = userRepository.findById(officerId)
-                .orElseThrow(() -> new RuntimeException("Officer not found"));
-        
-        report.setAssignedOfficer(officer);
-        report.setAssignedAt(LocalDateTime.now());
-        report.setStatus(MissingPerson.ReportStatus.UNDER_INVESTIGATION);
-        
-        return missingPersonRepository.save(report);
-    }
-    
-    @Transactional
-    public MissingPerson updateStatus(Long reportId, MissingPerson.ReportStatus status, String notes) {
-        MissingPerson report = getReportById(reportId);
-        report.setStatus(status);
-        if (notes != null) {
-            report.setInvestigationNotes(notes);
+
+    private void validateMissingPersonRequest(MissingPersonRequest request) {
+        if (request.getFullName() == null || request.getFullName().trim().isEmpty()) {
+            throw new ValidationException("Full name is required");
         }
-        return missingPersonRepository.save(report);
-    }
-    
-    public List<MissingPerson> getOfficerReports(Long officerId) {
-        User officer = userRepository.findById(officerId)
-                .orElseThrow(() -> new RuntimeException("Officer not found"));
-        return missingPersonRepository.findByAssignedOfficerOrderByReportedAtDesc(officer);
-    }
-    
-    public Long countByStatus(MissingPerson.ReportStatus status) {
-        return missingPersonRepository.countByStatus(status);
+        
+        if (request.getAge() == null || request.getAge() < 1 || request.getAge() > 150) {
+            throw new ValidationException("Age must be between 1 and 150");
+        }
+        
+        if (request.getPhysicalDescription() == null || request.getPhysicalDescription().length() < 10) {
+            throw new ValidationException("Physical description must be at least 10 characters");
+        }
     }
 }

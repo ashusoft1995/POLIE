@@ -4,94 +4,100 @@ import et.gov.police.dto.TrafficReportRequest;
 import et.gov.police.model.TrafficReport;
 import et.gov.police.model.User;
 import et.gov.police.repository.TrafficReportRepository;
-import et.gov.police.repository.UserRepository;
+import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Service for Traffic Report management
+ */
+@Slf4j
 @Service
+@Transactional
 public class TrafficReportService {
-    
-    private final TrafficReportRepository trafficReportRepository;
-    private final UserRepository userRepository;
-    
-    public TrafficReportService(TrafficReportRepository trafficReportRepository, UserRepository userRepository) {
-        this.trafficReportRepository = trafficReportRepository;
-        this.userRepository = userRepository;
+
+    @Autowired
+    private TrafficReportRepository trafficReportRepository;
+
+    public Page<TrafficReport> getAllReports(int page, int limit, Optional<String> status) {
+        log.info("Fetching traffic reports - page: {}, limit: {}", page, limit);
+        Sort sort = Sort.by("createdAt").descending();
+        Pageable pageable = PageRequest.of(page, limit, sort);
+        return trafficReportRepository.findAll(pageable);
     }
-    
-    @Transactional
-    public TrafficReport submitReport(TrafficReportRequest request) {
+
+    public TrafficReport getReportById(Long id) {
+        log.info("Fetching traffic report - id: {}", id);
+        return trafficReportRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Traffic report not found with ID: " + id));
+    }
+
+    public TrafficReport createReport(TrafficReportRequest request) {
+        log.info("Creating traffic report - reporter: {}", request.getReporterName());
+        validateTrafficRequest(request);
+
         TrafficReport report = new TrafficReport();
         report.setReporterName(request.getReporterName());
         report.setReporterPhone(request.getReporterPhone());
-        report.setReporterEmail(request.getReporterEmail());
+        report.setLicensePlate(request.getLicensePlate());
+        report.setVehicleType(request.getVehicleType());
         report.setIncidentType(request.getIncidentType());
-        report.setDescription(request.getDescription());
+        report.setSeverity(request.getSeverity());
         report.setLocation(request.getLocation());
         report.setIncidentDate(request.getIncidentDate());
-        report.setVehiclePlateNumber(request.getVehiclePlateNumber());
-        report.setVehicleType(request.getVehicleType());
-        report.setVehicleColor(request.getVehicleColor());
-        report.setInjuredCount(request.getInjuredCount() != null ? request.getInjuredCount() : 0);
-        report.setFatalitiesCount(request.getFatalitiesCount() != null ? request.getFatalitiesCount() : 0);
-        report.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
-        report.setStatus(TrafficReport.ReportStatus.PENDING);
-        report.setSubmittedAt(LocalDateTime.now());
+        report.setDescription(request.getDescription());
+        report.setStatus(TrafficReport.ReportStatus.DRAFT);
+        report.setCreatedAt(LocalDateTime.now());
+
+        TrafficReport saved = trafficReportRepository.save(report);
+        log.info("Traffic report created - id: {}", saved.getId());
+        return saved;
+    }
+
+    public TrafficReport updateReport(Long id, TrafficReportRequest request) {
+        log.info("Updating traffic report - id: {}", id);
+        validateTrafficRequest(request);
         
-        // Generate report number
-        String reportNumber = "TR-" + LocalDateTime.now().getYear() + "-" + 
-                             String.format("%06d", trafficReportRepository.count() + 1);
-        report.setReportNumber(reportNumber);
+        TrafficReport report = getReportById(id);
+        report.setReporterName(request.getReporterName());
+        report.setReporterPhone(request.getReporterPhone());
+        report.setLicensePlate(request.getLicensePlate());
+        report.setSeverity(request.getSeverity());
+        report.setDescription(request.getDescription());
+        report.setUpdatedAt(LocalDateTime.now());
         
         return trafficReportRepository.save(report);
     }
-    
-    public List<TrafficReport> getAllReports() {
-        return trafficReportRepository.findAllByOrderBySubmittedAtDesc();
+
+    public void deleteReport(Long id) {
+        log.info("Deleting traffic report - id: {}", id);
+        TrafficReport report = getReportById(id);
+        trafficReportRepository.delete(report);
     }
-    
+
     public List<TrafficReport> getReportsByStatus(TrafficReport.ReportStatus status) {
+        log.info("Fetching traffic reports by status - status: {}", status);
         return trafficReportRepository.findByStatusOrderBySubmittedAtDesc(status);
     }
-    
-    public TrafficReport getReportById(Long id) {
-        return trafficReportRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Report not found"));
-    }
-    
-    @Transactional
-    public TrafficReport assignOfficer(Long reportId, Long officerId) {
-        TrafficReport report = getReportById(reportId);
-        User officer = userRepository.findById(officerId)
-                .orElseThrow(() -> new RuntimeException("Officer not found"));
-        
-        report.setAssignedOfficer(officer);
-        report.setAssignedAt(LocalDateTime.now());
-        report.setStatus(TrafficReport.ReportStatus.ASSIGNED);
-        
-        return trafficReportRepository.save(report);
-    }
-    
-    @Transactional
-    public TrafficReport updateStatus(Long reportId, TrafficReport.ReportStatus status, String notes) {
-        TrafficReport report = getReportById(reportId);
-        report.setStatus(status);
-        if (notes != null) {
-            report.setOfficerNotes(notes);
+
+    private void validateTrafficRequest(TrafficReportRequest request) {
+        if (request.getReporterName() == null || request.getReporterName().trim().isEmpty()) {
+            throw new ValidationException("Reporter name is required");
         }
-        return trafficReportRepository.save(report);
-    }
-    
-    public List<TrafficReport> getOfficerReports(Long officerId) {
-        User officer = userRepository.findById(officerId)
-                .orElseThrow(() -> new RuntimeException("Officer not found"));
-        return trafficReportRepository.findByAssignedOfficerOrderBySubmittedAtDesc(officer);
-    }
-    
-    public Long countByStatus(TrafficReport.ReportStatus status) {
-        return trafficReportRepository.countByStatus(status);
+        
+        if (request.getReporterPhone() == null || !request.getReporterPhone().matches("^(09|07)\\d{8}$")) {
+            throw new ValidationException("Phone must be 09/07 followed by 8 digits");
+        }
     }
 }
