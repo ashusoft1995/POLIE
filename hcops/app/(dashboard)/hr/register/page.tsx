@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { UserPlus, Camera, RefreshCw, CheckCircle2, AlertCircle, FileText } from "lucide-react";
+import { UserPlus, Camera, RefreshCw, CheckCircle2, AlertCircle, FileText, Plus } from "lucide-react";
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
@@ -49,6 +49,37 @@ const validationRules = {
   joiningDate: [validateRequired],
   role: [validateRequired],
 };
+
+const mockSubmissions: Submission[] = [
+  {
+    id: "1",
+    title: "Officer Kebede Alemu Registered",
+    caseNumber: "REG-2024-001",
+    status: "approved",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    description: "Detective assigned to CID department",
+  },
+  {
+    id: "2",
+    title: "Officer Almaz Worku Registered",
+    caseNumber: "REG-2024-002",
+    status: "submitted",
+    createdAt: new Date(Date.now() - 172800000).toISOString(),
+    description: "HR Inspector assigned to HR department",
+  },
+];
+
+const mockDrafts: Draft[] = [
+  {
+    id: "draft-1",
+    title: "New Officer Registration - In Progress",
+    formType: "officer_registration",
+    savedAt: new Date(Date.now() - 3600000).toISOString(),
+    progress: 55,
+    fieldsFilled: 6,
+    totalFields: 11,
+  },
+];
 
 export default function HRRegisterPage() {
   const [officers, setOfficers] = useState<any[]>([]);
@@ -119,7 +150,7 @@ export default function HRRegisterPage() {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="max-w-5xl mx-auto pb-8 space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Officer Registration</h2>
@@ -138,11 +169,40 @@ export default function HRRegisterPage() {
               onClick={handleOpenModal}
               className="btn-primary"
             >
-              <UserPlus size={15} /> Register Officer
+              <Plus size={15} /> Register Officer
             </motion.button>
           </div>
         </div>
 
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-4">
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-[var(--navy)]">{officers.length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Total Officers</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-blue-600">{officers.filter((o) => o.role === "DETECTIVE").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Detectives</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-green-600">{officers.filter((o) => o.role === "HR").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">HR Staff</p>
+          </motion.div>
+        </div>
+
+        {/* Recent Registrations */}
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--navy)]">Recent Registrations</h2>
+          <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
+        </motion.section>
+
+        {/* Draft Registrations */}
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--navy)]">In Progress</h2>
+          <DraftManager drafts={mockDrafts} maxItems={3} />
+        </motion.section>
+
+        {/* Officers Table */}
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -187,20 +247,9 @@ export default function HRRegisterPage() {
         </div>
       </div>
 
+      {/* Modal */}
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Register New Officer" size="sm" accent="blue">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--surface2)] border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center shrink-0">
-              <Camera size={18} className="text-[var(--muted)]" />
-              <span className="text-[9px] text-[var(--muted)] mt-1">Photo</span>
-            </div>
-            <p className="text-xs text-[var(--slate)]">
-              Passport-style photo. JPG/PNG, max 2 MB.
-              <br />
-              <span className="text-[var(--muted)]">Default password: Police@{"{badge}"}</span>
-            </p>
-          </div>
-
           <Form>
             <FormGroup title="Personal Information">
               <FormInput
@@ -248,7 +297,6 @@ export default function HRRegisterPage() {
                   onChange={(e) => setFieldValue("phone", e.target.value)}
                   onBlur={() => setTouched({ ...touched, phone: true })}
                   error={touched.phone ? errors.phone : undefined}
-                  hint="09... or 07..., 10 digits"
                 />
                 <FormInput
                   id="email"
@@ -286,7 +334,6 @@ export default function HRRegisterPage() {
                   onChange={(e) => setFieldValue("badge", e.target.value)}
                   onBlur={() => setTouched({ ...touched, badge: true })}
                   error={touched.badge ? errors.badge : undefined}
-                  hint="Min 5 chars"
                 />
                 <FormInput
                   id="joiningDate"
@@ -371,6 +418,7 @@ export default function HRRegisterPage() {
           </Form>
         </form>
       </Modal>
+
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </>
   );

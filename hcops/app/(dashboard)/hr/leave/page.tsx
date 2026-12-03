@@ -120,6 +120,26 @@ export default function HRLeavePage() {
           </button>
         </div>
 
+        {/* Show recent leave statistics */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
+            <p className="text-xl font-extrabold text-[var(--navy)]">{requests.length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Total Requests</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
+            <p className="text-xl font-extrabold text-yellow-600">{requests.filter(r => r.status === "PENDING").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Pending</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
+            <p className="text-xl font-extrabold text-green-600">{requests.filter(r => r.status === "APPROVED").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
+            <p className="text-xl font-extrabold text-blue-600">{requests.reduce((s, r) => s + (r.numberOfDays || 0), 0)}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Total Days</p>
+          </motion.div>
+        </div>
+
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { label: "Pending", value: pending, icon: Clock, color: "yellow" },
@@ -161,10 +181,10 @@ export default function HRLeavePage() {
                     </div>
                     <span
                       className={`badge ${req.status === "PENDING"
-                          ? "badge-yellow"
-                          : req.status === "APPROVED"
-                            ? "badge-green"
-                            : "badge-red"
+                        ? "badge-yellow"
+                        : req.status === "APPROVED"
+                          ? "badge-green"
+                          : "badge-red"
                         }`}
                     >
                       {req.status}
