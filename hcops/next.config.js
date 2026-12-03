@@ -1,6 +1,7 @@
 /**
  * Next.js Configuration
  * PWA support, image optimization, and production settings
+ * Turbopack compatible (Next.js 16+)
  */
 
 const withPWA = require('next-pwa')({
@@ -76,38 +77,14 @@ const nextConfig = {
     return [];
   },
 
-  // Webpack configuration
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.optimization.splitChunks.cacheGroups = {
-        ...config.optimization.splitChunks.cacheGroups,
-        vendor: {
-          test: /[\\/]node_modules[\\/]/,
-          name: 'vendors',
-          priority: 10,
-          reuseExistingChunk: true,
-        },
-      };
-    }
-
-    return config;
-  },
-
-  // SWC minification
-  swcMinify: true,
-
   // Production source maps disabled for smaller bundle
   productionBrowserSourceMaps: false,
 
   // Trailing slash configuration
   trailingSlash: false,
 
-  // Internationalization (optional)
-  i18n: {
-    locales: ['en', 'am'],
-    defaultLocale: 'en',
-    localeDetection: false,
-  },
+  // Turbopack configuration (Next.js 16+ uses Turbopack by default)
+  turbopack: {},
 };
 
 module.exports = withPWA(nextConfig);

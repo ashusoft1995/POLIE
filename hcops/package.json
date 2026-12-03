@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
-    "lint": "eslint"
+    "lint": "eslint",
+    "audit-fix": "npm audit fix --legacy-peer-deps"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",
@@ -32,6 +33,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@jridgewell/sourcemap-codec": "^1.5.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
