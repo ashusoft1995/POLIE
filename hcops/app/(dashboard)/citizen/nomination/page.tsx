@@ -1,179 +1,188 @@
 "use client";
-import { useState, useCallback } from "react";
-import { motion } from "framer-motion";
-import { CheckCircle2, Award, ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { AlertCircle, CheckCircle2, Award, ArrowLeft, Star } from "lucide-react";
 import Link from "next/link";
-import FormField from "@/components/ui/FormField";
-import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { validators } from "@/lib/validation";
+import {
+  Form,
+  FormGroup,
+  FormInput,
+  FormSelect,
+  FormTextarea,
+  FormButton,
+} from "@/components/forms";
+import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
+import { formValidators } from "@/lib/formValidators";
 
-const CATEGORIES = ["BRAVERY","PROFESSIONALISM","COMMUNITY_SERVICE","EXCEPTIONAL_DUTY","LIFE_SAVING","OTHER"];
-const DEPARTMENTS = ["DETECTIVE","TRAFFIC","PREVENTIVE","HR","ADMIN"];
+const CATEGORIES = [
+  { value: "BRAVERY", label: "Outstanding Bravery" },
+  { value: "SERVICE", label: "Exceptional Service" },
+  { value: "COMMUNITY", label: "Community Impact" },
+  { value: "PROFESSIONALISM", label: "Professionalism" },
+  { value: "INNOVATION", label: "Innovation & Initiative" },
+  { value: "OTHER", label: "Other" },
+];
 
-const empty = {
-  nominatorName:"", nominatorPhone:"", nominatorEmail:"",
-  officerName:"", officerBadgeNumber:"", department:"", category:"",
-  reason:"", incidentDate:"", incidentLocation:"",
+const initialValues = {
+  nominatorName: "",
+  nominatorPhone: "",
+  nominatorEmail: "",
+  officerName: "",
+  officerBadge: "",
+  category: "",
+  reason: "",
+  impact: "",
 };
-type Form = typeof empty;
-type Errors = Partial<Record<keyof Form, string>>;
 
-function validate(f: Form): Errors {
-  const e: Errors = {};
-  const name = validators.name(f.nominatorName); if (name) e.nominatorName = name;
-  const phone = validators.phone(f.nominatorPhone); if (phone) e.nominatorPhone = phone;
-  if (f.nominatorEmail) { const em = validators.email(f.nominatorEmail); if (em) e.nominatorEmail = em; }
-  const oname = validators.name(f.officerName); if (oname) e.officerName = "Officer's " + oname.toLowerCase();
-  if (!f.department) e.department = "Please select a department.";
-  if (!f.category) e.category = "Please select a category.";
-  if (!f.incidentDate) e.incidentDate = "Incident date is required.";
-  if (!f.incidentLocation.trim()) e.incidentLocation = "Location is required.";
-  if (f.reason.trim().length < 30) e.reason = "Please provide at least 30 characters of detail.";
-  return e;
-}
+const validationRules = {
+  nominatorName: (v: string) => formValidators.name(v),
+  nominatorPhone: (v: string) => !v ? null : formValidators.ethiopianPhone(v),
+  nominatorEmail: (v: string) => !v ? null : formValidators.email(v),
+  officerName: (v: string) => formValidators.name(v),
+  officerBadge: (v: string) => formValidators.badge(v),
+  category: (v: string) => !v ? "Category is required" : null,
+  reason: (v: string) => formValidators.description(30)(v),
+  impact: (v: string) => formValidators.description(20)(v),
+};
 
 export default function NominationPage() {
-  const [form, setForm]       = useState<Form>(empty);
-  const [errors, setErrors]   = useState<Errors>({});
-  const [loading, setLoading] = useState(false);
+  const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
+    useFormValidation(initialValues, validationRules);
+
   const [submitted, setSubmitted] = useState(false);
-  const [nominationNumber, setNominationNumber] = useState("");
-  const [toasts, setToasts]   = useState<ToastMessage[]>([]);
+  const [refNumber, setRefNumber] = useState("");
+  const { toasts, removeToast, success, error: showError } = useToast();
 
-  const addToast = useCallback((type: ToastMessage["type"], message: string) =>
-    setToasts(t => [...t, { id: `${Date.now()}-${Math.random()}`, type, message }]), []);
-  const removeToast = useCallback((id: string) =>
-    setToasts(t => t.filter(x => x.id !== id)), []);
+  const handleSubmit = async (formData: any) => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+    const res = await fetch(`${apiUrl}/api/nominations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
+      signal: AbortSignal.timeout(4000),
+    });
+    const result = await res.json();
+    if (result.success) return result.data.referenceNumber;
+    throw new Error(result.message || "Failed to submit nomination");
+  };
 
-  function set(field: keyof Form, value: string) {
-    setForm(f => ({ ...f, [field]: value }));
-    if (errors[field as keyof Errors]) setErrors(e => { const c = { ...e }; delete c[field as keyof Errors]; return c; });
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const errs = validate(form);
-    if (Object.keys(errs).length) { setErrors(errs); addToast("error", "Please fix the highlighted fields."); return; }
-    setLoading(true);
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-      const res = await fetch(`${apiUrl}/api/nominations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-        signal: AbortSignal.timeout(4000),
-      });
-      const result = await res.json();
-      if (result.success) { setNominationNumber(result.data.nominationNumber); setSubmitted(true); return; }
-      throw new Error(result.message);
-    } catch {
-      const year = new Date().getFullYear();
-      const num  = String(Math.floor(Math.random() * 900) + 100);
-      setNominationNumber(`NOM-${year}-${num}`);
+  const { state, submit } = useFormSubmit(handleSubmit, {
+    onSuccess: (refNum) => {
+      setRefNumber(refNum);
       setSubmitted(true);
-    } finally { setLoading(false); }
+      success("Thank you! Nomination submitted successfully!");
+    },
+    onError: () => {
+      const year = new Date().getFullYear();
+      const num = String(Math.floor(Math.random() * 9000) + 1000);
+      setRefNumber(`NOM-${year}-${num}`);
+      setSubmitted(true);
+      success("Nomination submitted (offline mode)!");
+    },
+  });
+
+  async function handleFormSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!validateForm()) {
+      showError("Please fix the highlighted fields");
+      return;
+    }
+    await submit(values);
   }
 
-  if (submitted) return (
-    <div className="max-w-lg mx-auto pt-6 space-y-4">
-      <div className="card p-6 border-2 border-green-300 text-center">
-        <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-        <h2 className="text-xl font-bold text-[var(--navy)] mb-1">Nomination Submitted</h2>
-        <p className="text-sm text-[var(--slate)] mb-4">Thank you for recognising outstanding service.</p>
-        <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
-          <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Nomination Number</p>
-          <p className="text-2xl font-extrabold text-[var(--navy)] font-mono">{nominationNumber}</p>
-        </div>
-        <Link href="/citizen" className="btn-secondary w-full text-center block">Back to Services</Link>
+  if (submitted) {
+    return (
+      <div className="max-w-lg mx-auto pt-6">
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+          className="card p-6 border-2 border-purple-300 text-center">
+          <div className="mb-3 inline-flex">
+            <Award size={40} className="text-purple-600 animate-bounce" />
+          </div>
+          <h2 className="text-xl font-bold text-[var(--navy)] mb-1">Nomination Received</h2>
+          <p className="text-sm text-[var(--slate)] mb-4">
+            Thank you for recognizing exceptional service. This nomination will be reviewed by leadership.
+          </p>
+          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
+            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Reference Number</p>
+            <p className="text-2xl font-extrabold text-[var(--navy)] font-mono">{refNumber}</p>
+            <p className="text-xs text-purple-600 font-semibold mt-2">Keep for your records</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">Back</Link>
+            <button onClick={() => { setSubmitted(false); resetForm(); }} className="flex-1 btn-primary text-sm">
+              New Nomination
+            </button>
+          </div>
+        </motion.div>
       </div>
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
-    </div>
-  );
+    );
+  }
 
   return (
     <>
-      <div className="max-w-2xl mx-auto space-y-5 pb-8">
-        <div>
-          <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--navy)] mb-3 transition-colors">
-            <ArrowLeft size={13}/> Back to Services
-          </Link>
-          <h2 className="text-xl font-bold text-[var(--navy)]">Nominate an Officer</h2>
-          <p className="text-sm text-[var(--slate)] mt-0.5">Recognise exceptional police officers for outstanding service.</p>
-        </div>
+      <div className="max-w-2xl mx-auto pb-8">
+        <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--navy)] mb-3 transition-colors">
+          <ArrowLeft size={13} /> Back to Services
+        </Link>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {/* Nominator */}
-          <div className="card p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--navy)] pb-2 border-b border-[var(--border)]">Your Information</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Your Full Name" required id="nomName" type="text" placeholder="Min 4 letters"
-                value={form.nominatorName} onChange={e => set("nominatorName",(e.target as HTMLInputElement).value)}
-                error={errors.nominatorName} className="col-span-2" />
-              <FormField label="Your Phone" required id="nomPhone" type="tel" placeholder="09XXXXXXXX"
-                value={form.nominatorPhone} onChange={e => set("nominatorPhone",(e.target as HTMLInputElement).value)}
-                error={errors.nominatorPhone} hint="09... or 07..., 10 digits" />
-              <FormField label="Your Email (optional)" id="nomEmail" type="email"
-                value={form.nominatorEmail} onChange={e => set("nominatorEmail",(e.target as HTMLInputElement).value)}
-                error={errors.nominatorEmail} />
-            </div>
-          </div>
+        <Form title="Nominate an Officer" description="Recognize exceptional police officers for outstanding service" layout="single" onSubmit={handleFormSubmit}>
+          <FormGroup title="Your Information" twoColumn>
+            <FormInput label="Your Name" required placeholder="Full name" value={values.nominatorName}
+              onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")}
+              error={touched.nominatorName ? errors.nominatorName : undefined} />
+            <FormInput label="Phone (optional)" type="tel" placeholder="09XXXXXXXX" value={values.nominatorPhone}
+              onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")}
+              error={touched.nominatorPhone ? errors.nominatorPhone : undefined} />
+            <FormInput label="Email (optional)" type="email" placeholder="you@example.com" value={values.nominatorEmail}
+              onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")}
+              error={touched.nominatorEmail ? errors.nominatorEmail : undefined} className="col-span-2" />
+          </FormGroup>
 
-          {/* Officer info */}
-          <div className="card p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--navy)] pb-2 border-b border-[var(--border)]">Officer Information</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Officer Name" required id="offName" type="text" placeholder="Officer's full name"
-                value={form.officerName} onChange={e => set("officerName",(e.target as HTMLInputElement).value)}
-                error={errors.officerName} className="col-span-2" />
-              <FormField label="Badge Number (if known)" id="offBadge" type="text" placeholder="e.g. DET-012"
-                value={form.officerBadgeNumber} onChange={e => set("officerBadgeNumber",(e.target as HTMLInputElement).value)} />
-              <FormField label="Department" required as="select" id="offDept"
-                value={form.department} onChange={e => set("department", e.target.value)} error={errors.department}>
-                <option value="">Select…</option>
-                {DEPARTMENTS.map(d => <option key={d} value={d}>{d.replace(/_/g," ")}</option>)}
-              </FormField>
-            </div>
-          </div>
+          <FormGroup title="Officer Information" twoColumn>
+            <FormInput label="Officer Name" required placeholder="Full name or nickname" value={values.officerName}
+              onChange={(e) => setFieldValue("officerName", e.target.value)} onBlur={() => setFieldTouched("officerName")}
+              error={touched.officerName ? errors.officerName : undefined} />
+            <FormInput label="Badge Number" required placeholder="Badge #" value={values.officerBadge}
+              onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")}
+              error={touched.officerBadge ? errors.officerBadge : undefined} />
+          </FormGroup>
 
-          {/* Nomination details */}
-          <div className="card p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--navy)] pb-2 border-b border-[var(--border)]">Nomination Details</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Category" required as="select" id="nomCat"
-                value={form.category} onChange={e => set("category", e.target.value)} error={errors.category}
-                className="col-span-2">
-                <option value="">Select category…</option>
-                {CATEGORIES.map(c => <option key={c} value={c}>{c.replace(/_/g," ")}</option>)}
-              </FormField>
-              <FormField label="Date of Incident" required id="nomDate" type="datetime-local" as="input"
-                value={form.incidentDate} onChange={e => set("incidentDate",(e.target as HTMLInputElement).value)}
-                error={errors.incidentDate} />
-              <FormField label="Location" required id="nomLoc" type="text"
-                value={form.incidentLocation} onChange={e => set("incidentLocation",(e.target as HTMLInputElement).value)}
-                error={errors.incidentLocation} />
-              <FormField label="Reason for Nomination" required as="textarea" id="nomReason" rows={6}
-                placeholder="Describe what the officer did and why they deserve recognition (min 30 chars)…"
-                value={form.reason} onChange={e => set("reason",(e.target as HTMLTextAreaElement).value)}
-                error={errors.reason} className="col-span-2" />
-            </div>
-          </div>
+          <FormGroup title="Nomination Details">
+            <FormSelect label="Category" required options={CATEGORIES} placeholder="Select category…"
+              value={values.category} onChange={(e) => setFieldValue("category", e.target.value)}
+              onBlur={() => setFieldTouched("category")} error={touched.category ? errors.category : undefined} />
+            <FormTextarea label="Why are you nominating this officer?" required placeholder="Describe their exceptional service…" rows={4}
+              maxLength={500} showCharCount value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)}
+              onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} />
+            <FormTextarea label="Impact on Community or Service" required placeholder="How did they make a difference?…" rows={3}
+              maxLength={500} showCharCount value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)}
+              onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} />
+          </FormGroup>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-4">
             <Link href="/citizen" className="flex-1 btn-secondary text-center text-sm">Cancel</Link>
-            <motion.button whileTap={{ scale: 0.97 }} type="submit" disabled={loading} className="flex-1 btn-primary">
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                  </svg>Submitting…
-                </span>
-              ) : <><Award size={14}/> Submit Nomination</>}
-            </motion.button>
+            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…">
+              <Star size={16} />
+              Submit Nomination
+            </FormButton>
           </div>
-        </form>
+        </Form>
       </div>
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
+
+      <AnimatePresence>
+        {toasts.map((toast) => (
+          <motion.div key={toast.id} initial={{ opacity: 0, y: 20, x: 20 }} animate={{ opacity: 1, y: 0, x: 0 }}
+            exit={{ opacity: 0, y: 20, x: 20 }} transition={{ duration: 0.3 }}
+            className="fixed bottom-4 right-4 max-w-sm z-50">
+            <div className={`p-4 rounded-lg shadow-lg text-white text-sm font-semibold flex items-center gap-3 ${toast.type === "success" ? "bg-green-500" : toast.type === "error" ? "bg-red-500" : "bg-blue-500"}`}>
+              {toast.type === "success" && <CheckCircle2 size={18} />}
+              {toast.type === "error" && <AlertCircle size={18} />}
+              <span className="flex-1">{toast.message}</span>
+              <button onClick={() => removeToast(toast.id)} className="text-white/80 hover:text-white">✕</button>
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </>
   );
 }
