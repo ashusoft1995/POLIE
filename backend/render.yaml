@@ -2,13 +2,13 @@ services:
   - type: web
     name: hossana-police-backend
     env: docker
-    repo: https://github.com/YOUR_USERNAME/Hossana-Police-Hub
+    repo: https://github.com/ashusoft1995/POLIE
     dockerfilePath: backend/Dockerfile
     envVars:
       - key: SPRING_DATASOURCE_URL
-        value: jdbc:postgresql://ep-withered-hat-bdxdo3n4-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+        sync: false
       - key: SPRING_DATASOURCE_USERNAME
-        value: neondb_owner
+        sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
       - key: JWT_SECRET
@@ -25,7 +25,11 @@ services:
         value: https://hcops.vercel.app
       - key: SPRING_PROFILES_ACTIVE
         value: production
-      - key: JAVA_TOOL_OPTIONS
-        value: "-Xmx512m"
+      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
+        value: validate
+      - key: SERVER_PORT
+        value: "8080"
+      - key: LOG_LEVEL
+        value: INFO
     healthCheckPath: /health
     autoDeploy: true
