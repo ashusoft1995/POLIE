@@ -20,9 +20,6 @@ export interface SubmissionStatusData {
   estimatedCompletion?: string;
 }
 
-// Keep old name as alias for backward compatibility
-export type SubmissionStatus = SubmissionStatusData;
-
 interface SubmissionStatusProps {
   submissions: SubmissionStatusData[];
   onViewDetails?: (caseNumber: string) => void;
