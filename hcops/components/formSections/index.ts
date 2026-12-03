@@ -10,4 +10,4 @@ export { default as DraftManager } from "./DraftManager";
 export type { Draft } from "./DraftManager";
 
 export { default as SubmissionStatus } from "./SubmissionStatus";
-export type { SubmissionStatus } from "./SubmissionStatus";
+export type { SubmissionStatus as SubmissionStatusType } from "./SubmissionStatus";
