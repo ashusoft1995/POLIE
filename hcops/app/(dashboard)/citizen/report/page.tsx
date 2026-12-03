@@ -1,7 +1,7 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertCircle, CheckCircle2, FileText, ArrowLeft } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import {
   Form,
@@ -12,6 +12,8 @@ import {
   FormCheckbox,
   FormButton,
 } from "@/components/forms";
+import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
+import type { Submission, Draft, SubmissionStatus as SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 
@@ -36,12 +38,85 @@ const validationRules = {
   isUrgent: () => null,
 };
 
+// Mock data for recent submissions
+const mockSubmissions: Submission[] = [
+  {
+    id: "1",
+    title: "Bicycle Theft",
+    caseNumber: "RPT-2024-001",
+    status: "approved",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    description: "Bicycle stolen from home garage",
+  },
+  {
+    id: "2",
+    title: "Mobile Phone Theft",
+    caseNumber: "RPT-2024-002",
+    status: "pending",
+    createdAt: new Date(Date.now() - 172800000).toISOString(),
+    description: "iPhone 15 stolen at market",
+  },
+  {
+    id: "3",
+    title: "House Burglary",
+    caseNumber: "RPT-2024-003",
+    status: "submitted",
+    createdAt: new Date(Date.now() - 259200000).toISOString(),
+    description: "Attempted break-in at rear door",
+  },
+];
+
+// Mock drafts
+const mockDrafts: Draft[] = [
+  {
+    id: "draft-1",
+    title: "Assault Incident - In Progress",
+    formType: "crime_report",
+    savedAt: new Date(Date.now() - 3600000).toISOString(),
+    progress: 65,
+    fieldsFilled: 7,
+    totalFields: 10,
+  },
+  {
+    id: "draft-2",
+    title: "Fraud Report - Started",
+    formType: "crime_report",
+    savedAt: new Date(Date.now() - 7200000).toISOString(),
+    progress: 30,
+    fieldsFilled: 3,
+    totalFields: 10,
+  },
+];
+
+// Mock submission status
+const mockStatuses: SubmissionStatusType[] = [
+  {
+    caseNumber: "RPT-2024-001",
+    title: "Bicycle Theft",
+    status: "approved",
+    submittedDate: new Date(Date.now() - 86400000).toISOString(),
+    lastUpdated: new Date().toISOString(),
+    notes: "Report approved and filed",
+  },
+  {
+    caseNumber: "RPT-2024-002",
+    title: "Mobile Phone Theft",
+    status: "under_review",
+    submittedDate: new Date(Date.now() - 172800000).toISOString(),
+    lastUpdated: new Date(Date.now() - 3600000).toISOString(),
+    notes: "Investigating CCTV footage from market",
+    nextSteps: "Waiting for market management cooperation",
+    estimatedCompletion: new Date(Date.now() + 604800000).toISOString(),
+  },
+];
+
 export default function CrimeReportPage() {
   const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
+  const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
 
@@ -68,15 +143,16 @@ export default function CrimeReportPage() {
       setCaseNumber(caseNum);
       setSubmitted(true);
       success("Crime report submitted successfully!");
+      setShowForm(false);
     },
     onError: (err) => {
       showError(err.message || "Failed to submit report. Please try again.");
-      // Mock fallback
       const year = new Date().getFullYear();
       const num = String(Math.floor(Math.random() * 900) + 100);
       const generated = `RPT-${year}-${num}`;
       setCaseNumber(generated);
       setSubmitted(true);
+      setShowForm(false);
     },
   });
 
@@ -115,6 +191,7 @@ export default function CrimeReportPage() {
               onClick={() => {
                 setSubmitted(false);
                 resetForm();
+                setShowForm(true);
               }}
               className="flex-1 btn-primary text-sm"
             >
@@ -128,122 +205,206 @@ export default function CrimeReportPage() {
 
   return (
     <>
-      <div className="max-w-2xl mx-auto pb-8">
+      <div className="max-w-5xl mx-auto pb-8 space-y-8">
         <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--navy)] mb-3 transition-colors">
           <ArrowLeft size={13} /> Back to Services
         </Link>
 
-        <Form title="Report a Crime" description="Submit a detailed report to Hossana Police Department" layout="single" onSubmit={handleFormSubmit}>
-          <FormGroup title="Your Information" twoColumn>
-            <FormInput
-              label="Full Name"
-              required
-              placeholder="Min 4 letters"
-              value={values.reporterName}
-              onChange={(e) => setFieldValue("reporterName", e.target.value)}
-              onBlur={() => setFieldTouched("reporterName")}
-              error={touched.reporterName ? errors.reporterName : undefined}
-            />
-            <FormInput
-              label="Phone"
-              required
-              type="tel"
-              placeholder="09XXXXXXXX"
-              value={values.reporterPhone}
-              onChange={(e) => setFieldValue("reporterPhone", e.target.value)}
-              onBlur={() => setFieldTouched("reporterPhone")}
-              error={touched.reporterPhone ? errors.reporterPhone : undefined}
-              hint="Ethiopian mobile: 09... or 07..."
-            />
-            <FormInput
-              label="Email (optional)"
-              type="email"
-              placeholder="you@example.com"
-              value={values.reporterEmail}
-              onChange={(e) => setFieldValue("reporterEmail", e.target.value)}
-              onBlur={() => setFieldTouched("reporterEmail")}
-              error={touched.reporterEmail ? errors.reporterEmail : undefined}
-            />
-            <FormInput
-              label="Your Address"
-              required
-              placeholder="Hossana City"
-              value={values.reporterAddress}
-              onChange={(e) => setFieldValue("reporterAddress", e.target.value)}
-              onBlur={() => setFieldTouched("reporterAddress")}
-              error={touched.reporterAddress ? errors.reporterAddress : undefined}
-            />
-          </FormGroup>
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-4">
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-[var(--navy)]">{mockSubmissions.length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-green-600">
+              {mockSubmissions.filter((s) => s.status === "approved").length}
+            </p>
+            <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
+          </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-yellow-600">
+              {mockSubmissions.filter((s) => s.status === "pending").length}
+            </p>
+            <p className="text-xs text-[var(--slate)] mt-1">Pending Review</p>
+          </motion.div>
+        </div>
 
-          <FormGroup title="Incident Details" twoColumn>
-            <FormSelect
-              label="Crime Type"
-              required
-              options={CRIME_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") }))}
-              placeholder="Select type…"
-              value={values.crimeType}
-              onChange={(e) => setFieldValue("crimeType", e.target.value)}
-              onBlur={() => setFieldTouched("crimeType")}
-              error={touched.crimeType ? errors.crimeType : undefined}
-            />
-            <FormInput
-              label="Date & Time"
-              required
-              type="datetime-local"
-              value={values.incidentDate}
-              onChange={(e) => setFieldValue("incidentDate", e.target.value)}
-              onBlur={() => setFieldTouched("incidentDate")}
-              error={touched.incidentDate ? errors.incidentDate : undefined}
-            />
-            <FormInput
-              label="Location"
-              required
-              placeholder="Where did it happen?"
-              value={values.incidentLocation}
-              onChange={(e) => setFieldValue("incidentLocation", e.target.value)}
-              onBlur={() => setFieldTouched("incidentLocation")}
-              error={touched.incidentLocation ? errors.incidentLocation : undefined}
-              className="col-span-2"
-            />
-            <FormTextarea
-              label="Description"
-              required
-              placeholder="Describe what happened in detail (min 20 characters)…"
-              rows={5}
-              maxLength={500}
-              showCharCount
-              value={values.description}
-              onChange={(e) => setFieldValue("description", e.target.value)}
-              onBlur={() => setFieldTouched("description")}
-              error={touched.description ? errors.description : undefined}
-              className="col-span-2"
-            />
-            <FormTextarea
-              label="Suspect Description (optional)"
-              placeholder="Physical description, clothing, vehicle…"
-              rows={3}
-              value={values.suspectDescription}
-              onChange={(e) => setFieldValue("suspectDescription", e.target.value)}
-              className="col-span-2"
-            />
-          </FormGroup>
-
-          <FormCheckbox
-            label="Mark as urgent — requires immediate attention"
-            checked={values.isUrgent}
-            onChange={(e) => setFieldValue("isUrgent", e.target.checked)}
+        {/* Case Status Section */}
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--navy)]">Your Case Status</h2>
+          <SubmissionStatus
+            submissions={mockStatuses}
+            onViewDetails={(caseNum) => console.log("View case:", caseNum)}
           />
+        </motion.section>
 
-          <div className="flex gap-2 pt-4">
-            <Link href="/citizen" className="flex-1 btn-secondary text-center text-sm">
-              Cancel
-            </Link>
-            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…">
-              <FileText size={16} />
-              Submit Report
-            </FormButton>
+        {/* Recent Submissions Section */}
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--navy)]">Your Reports</h2>
+          <RecentSubmissions
+            submissions={mockSubmissions}
+            onView={(s) => console.log("View:", s)}
+            onDelete={(id) => console.log("Delete:", id)}
+            onDownload={(s) => console.log("Download:", s)}
+            maxItems={5}
+          />
+        </motion.section>
+
+        {/* Draft Section */}
+        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--navy)]">Continue Working</h2>
+          <DraftManager
+            drafts={mockDrafts}
+            onEdit={(d) => console.log("Resume draft:", d)}
+            onDelete={(id) => console.log("Delete draft:", id)}
+            maxItems={3}
+          />
+        </motion.section>
+
+        {/* Form Section */}
+        {showForm && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="card p-6"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-[var(--navy)]">Report a New Crime</h2>
+              <button
+                onClick={() => setShowForm(false)}
+                className="text-xs text-[var(--slate)] hover:text-[var(--navy)]"
+              >
+                Hide Form
+              </button>
+            </div>
+
+            <Form onSubmit={handleFormSubmit} layout="single">
+              <FormGroup title="Your Information" twoColumn>
+                <FormInput
+                  label="Full Name"
+                  required
+                  placeholder="Min 4 letters"
+                  value={values.reporterName}
+                  onChange={(e) => setFieldValue("reporterName", e.target.value)}
+                  onBlur={() => setFieldTouched("reporterName")}
+                  error={touched.reporterName ? errors.reporterName : undefined}
+                />
+                <FormInput
+                  label="Phone"
+                  required
+                  type="tel"
+                  placeholder="09XXXXXXXX"
+                  value={values.reporterPhone}
+                  onChange={(e) => setFieldValue("reporterPhone", e.target.value)}
+                  onBlur={() => setFieldTouched("reporterPhone")}
+                  error={touched.reporterPhone ? errors.reporterPhone : undefined}
+                  hint="Ethiopian mobile: 09... or 07..."
+                />
+                <FormInput
+                  label="Email (optional)"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={values.reporterEmail}
+                  onChange={(e) => setFieldValue("reporterEmail", e.target.value)}
+                  onBlur={() => setFieldTouched("reporterEmail")}
+                  error={touched.reporterEmail ? errors.reporterEmail : undefined}
+                />
+                <FormInput
+                  label="Your Address"
+                  required
+                  placeholder="Hossana City"
+                  value={values.reporterAddress}
+                  onChange={(e) => setFieldValue("reporterAddress", e.target.value)}
+                  onBlur={() => setFieldTouched("reporterAddress")}
+                  error={touched.reporterAddress ? errors.reporterAddress : undefined}
+                />
+              </FormGroup>
+
+              <FormGroup title="Incident Details" twoColumn>
+                <FormSelect
+                  label="Crime Type"
+                  required
+                  options={CRIME_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") }))}
+                  placeholder="Select type…"
+                  value={values.crimeType}
+                  onChange={(e) => setFieldValue("crimeType", e.target.value)}
+                  onBlur={() => setFieldTouched("crimeType")}
+                  error={touched.crimeType ? errors.crimeType : undefined}
+                />
+                <FormInput
+                  label="Date & Time"
+                  required
+                  type="datetime-local"
+                  value={values.incidentDate}
+                  onChange={(e) => setFieldValue("incidentDate", e.target.value)}
+                  onBlur={() => setFieldTouched("incidentDate")}
+                  error={touched.incidentDate ? errors.incidentDate : undefined}
+                />
+                <FormInput
+                  label="Location"
+                  required
+                  placeholder="Where did it happen?"
+                  value={values.incidentLocation}
+                  onChange={(e) => setFieldValue("incidentLocation", e.target.value)}
+                  onBlur={() => setFieldTouched("incidentLocation")}
+                  error={touched.incidentLocation ? errors.incidentLocation : undefined}
+                  className="col-span-2"
+                />
+                <FormTextarea
+                  label="Description"
+                  required
+                  placeholder="Describe what happened in detail (min 20 characters)…"
+                  rows={5}
+                  value={values.description}
+                  onChange={(e) => setFieldValue("description", e.target.value)}
+                  onBlur={() => setFieldTouched("description")}
+                  error={touched.description ? errors.description : undefined}
+                  className="col-span-2"
+                />
+                <FormTextarea
+                  label="Suspect Description (optional)"
+                  placeholder="Physical description, clothing, vehicle…"
+                  rows={3}
+                  value={values.suspectDescription}
+                  onChange={(e) => setFieldValue("suspectDescription", e.target.value)}
+                  className="col-span-2"
+                />
+              </FormGroup>
+
+              <FormCheckbox
+                label="Mark as urgent — requires immediate attention"
+                checked={values.isUrgent}
+                onChange={(e) => setFieldValue("isUrgent", e.target.checked)}
+              />
+
+              <div className="flex gap-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="flex-1 btn-secondary text-center text-sm"
+                >
+                  Cancel
+                </button>
+                <FormButton fullWidth size="lg" state={state} loadingText="Submitting…">
+                  <FileText size={16} />
+                  Submit Report
+                </FormButton>
+              </div>
+            </Form>
+          </motion.div>
+        )}
+
+        {!showForm && (
+          <div className="flex justify-center">
+            <button
+              onClick={() => setShowForm(true)}
+              className="btn-primary"
+            >
+              <Plus size={16} /> New Crime Report
+            </button>
           </div>
-        </Form>
+        )}
       </div>
 
       {/* Toast notifications */}
@@ -251,31 +412,17 @@ export default function CrimeReportPage() {
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 20, x: 20 }}
-            animate={{ opacity: 1, y: 0, x: 0 }}
-            exit={{ opacity: 0, y: 20, x: 20 }}
-            transition={{ duration: 0.3 }}
-            className="fixed bottom-4 right-4 max-w-sm z-50"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className={`fixed top-4 right-4 p-3 rounded-xl text-sm font-medium text-white ${toast.type === "success"
+                ? "bg-green-500"
+                : toast.type === "error"
+                  ? "bg-red-500"
+                  : "bg-blue-500"
+              }`}
           >
-            <div
-              className={`p-4 rounded-lg shadow-lg text-white text-sm font-semibold flex items-center gap-3 ${toast.type === "success"
-                  ? "bg-green-500"
-                  : toast.type === "error"
-                    ? "bg-red-500"
-                    : "bg-blue-500"
-                }`}
-            >
-              {toast.type === "success" && <CheckCircle2 size={18} />}
-              {toast.type === "error" && <AlertCircle size={18} />}
-              {toast.type === "info" && <FileText size={18} />}
-              <span className="flex-1">{toast.message}</span>
-              <button
-                onClick={() => removeToast(toast.id)}
-                className="text-white/80 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
+            {toast.message}
           </motion.div>
         ))}
       </AnimatePresence>

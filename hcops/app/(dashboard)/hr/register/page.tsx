@@ -5,6 +5,8 @@ import { UserPlus, Camera, RefreshCw, CheckCircle2, AlertCircle, FileText } from
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
+import { RecentSubmissions, DraftManager } from "@/components/formSections";
+import type { Submission, Draft } from "@/components/formSections";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
 import { useFormSubmit } from "@/lib/hooks/useFormSubmit";
 import { useToast } from "@/lib/hooks/useToast";
