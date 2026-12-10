@@ -146,9 +146,16 @@ export default function MissingPersonPage() {
 
   return (
     <div className="max-w-5xl mx-auto pb-8 space-y-8">
-      <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--slate)]">
-        <ArrowLeft size={13} /> Back to Services
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--green)] transition-colors">
+          <ArrowLeft size={13} /> Back to Services
+        </Link>
+        {!showForm && (
+          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+            <Plus size={15} /> Report Missing Person
+          </button>
+        )}
+      </div>
 
       <div className="grid grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
@@ -182,44 +189,42 @@ export default function MissingPersonPage() {
 
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Missing Person" size="lg" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single">
-            <FormGroup title="Your Information" twoColumn>
-              <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
-              <FormInput label="Your Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
-              <FormSelect label="Your Relation" required value={values.reporterRelation} onChange={(e) => setFieldValue("reporterRelation", e.target.value)} onBlur={() => setFieldTouched("reporterRelation")} error={touched.reporterRelation ? errors.reporterRelation : undefined} className="col-span-2">
-                <option value="">Select…</option>
-                <option>Family Member</option>
-                <option>Friend</option>
-                <option>Colleague</option>
-                <option>Concerned Citizen</option>
-              </FormSelect>
-            </FormGroup>
+          <FormGroup title="Your Information" twoColumn>
+            <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
+            <FormInput label="Your Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
+            <FormSelect label="Your Relation" required value={values.reporterRelation} onChange={(e) => setFieldValue("reporterRelation", e.target.value)} onBlur={() => setFieldTouched("reporterRelation")} error={touched.reporterRelation ? errors.reporterRelation : undefined} className="col-span-2">
+              <option value="">Select…</option>
+              <option>Family Member</option>
+              <option>Friend</option>
+              <option>Colleague</option>
+              <option>Concerned Citizen</option>
+            </FormSelect>
+          </FormGroup>
 
-            <FormGroup title="Missing Person Details" twoColumn>
-              <FormInput label="Missing Person Name" required value={values.missingName} onChange={(e) => setFieldValue("missingName", e.target.value)} onBlur={() => setFieldTouched("missingName")} error={touched.missingName ? errors.missingName : undefined} />
-              <FormInput label="Age" required type="number" value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
-              <FormSelect label="Gender" required value={values.gender} onChange={(e) => setFieldValue("gender", e.target.value)} onBlur={() => setFieldTouched("gender")} error={touched.gender ? errors.gender : undefined}>
-                <option value="">Select…</option>
-                <option>Male</option>
-                <option>Female</option>
-                <option>Other</option>
-              </FormSelect>
-              <FormInput label="Last Seen Date" required type="date" value={values.lastSeenDate} onChange={(e) => setFieldValue("lastSeenDate", e.target.value)} onBlur={() => setFieldTouched("lastSeenDate")} error={touched.lastSeenDate ? errors.lastSeenDate : undefined} />
-              <FormInput label="Last Seen Location" required value={values.lastSeenLocation} onChange={(e) => setFieldValue("lastSeenLocation", e.target.value)} onBlur={() => setFieldTouched("lastSeenLocation")} error={touched.lastSeenLocation ? errors.lastSeenLocation : undefined} className="col-span-2" />
-              <FormTextarea label="Physical Description (min 20 chars)" required rows={4} value={values.physicalDescription} onChange={(e) => setFieldValue("physicalDescription", e.target.value)} onBlur={() => setFieldTouched("physicalDescription")} error={touched.physicalDescription ? errors.physicalDescription : undefined} className="col-span-2" />
-              <FormTextarea label="Distinguishing Features" required rows={3} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
-            </FormGroup>
+          <FormGroup title="Missing Person Details" twoColumn>
+            <FormInput label="Missing Person Name" required value={values.missingName} onChange={(e) => setFieldValue("missingName", e.target.value)} onBlur={() => setFieldTouched("missingName")} error={touched.missingName ? errors.missingName : undefined} />
+            <FormInput label="Age" required type="number" value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
+            <FormSelect label="Gender" required value={values.gender} onChange={(e) => setFieldValue("gender", e.target.value)} onBlur={() => setFieldTouched("gender")} error={touched.gender ? errors.gender : undefined}>
+              <option value="">Select…</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </FormSelect>
+            <FormInput label="Last Seen Date" required type="date" value={values.lastSeenDate} onChange={(e) => setFieldValue("lastSeenDate", e.target.value)} onBlur={() => setFieldTouched("lastSeenDate")} error={touched.lastSeenDate ? errors.lastSeenDate : undefined} />
+            <FormInput label="Last Seen Location" required value={values.lastSeenLocation} onChange={(e) => setFieldValue("lastSeenLocation", e.target.value)} onBlur={() => setFieldTouched("lastSeenLocation")} error={touched.lastSeenLocation ? errors.lastSeenLocation : undefined} className="col-span-2" />
+            <FormTextarea label="Physical Description (min 20 chars)" required rows={4} value={values.physicalDescription} onChange={(e) => setFieldValue("physicalDescription", e.target.value)} onBlur={() => setFieldTouched("physicalDescription")} error={touched.physicalDescription ? errors.physicalDescription : undefined} className="col-span-2" />
+            <FormTextarea label="Distinguishing Features" required rows={3} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
+          </FormGroup>
 
-            <div className="flex gap-2 pt-4">
-              <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
-              <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
-            </div>
-          </Form>
+          <div className="flex gap-2 pt-4">
+            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
+          </div>
+        </Form>
       </Modal>
 
       {!showForm && (
-        <div className="flex justify-center">
-          <button onClick={() => setShowForm(true)} className="btn-primary"><Plus size={16} />Report Missing Person</button>
-        </div>
+        <div className="hidden" />
       )}
     </div>
   );

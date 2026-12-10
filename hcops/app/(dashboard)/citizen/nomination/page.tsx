@@ -131,9 +131,16 @@ export default function NominationPage() {
 
   return (
     <div className="max-w-5xl mx-auto pb-8 space-y-8">
-      <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--slate)]">
-        <ArrowLeft size={13} /> Back to Services
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--green)] transition-colors">
+          <ArrowLeft size={13} /> Back to Services
+        </Link>
+        {!showForm && (
+          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+            <Plus size={15} /> Nominate an Officer
+          </button>
+        )}
+      </div>
 
       <div className="grid grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
@@ -195,9 +202,7 @@ export default function NominationPage() {
       </Modal>
 
       {!showForm && (
-        <div className="flex justify-center">
-          <button onClick={() => setShowForm(true)} className="btn-primary"><Plus size={16} />Nominate an Officer</button>
-        </div>
+        <div className="hidden" />
       )}
     </div>
   );
