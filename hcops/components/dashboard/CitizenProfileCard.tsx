@@ -22,9 +22,9 @@ type Errors = Partial<Record<keyof CitizenProfile, string>>;
 
 function validate(d: CitizenProfile): Errors {
   const e: Errors = {};
-  if (!d.name || d.name.trim().length < 4)   e.name  = "Name must be at least 4 characters.";
-  if (!d.email || !d.email.includes("@"))    e.email = "Enter a valid email.";
-  if (!d.phone || !/^(09|07)\d{8}$/.test(d.phone.replace(/\s/g,""))) e.phone = "Phone must start with 09 or 07, 10 digits.";
+  if (!d.name || d.name.trim().length < 4) e.name = "Name must be at least 4 characters.";
+  if (!d.email || !d.email.includes("@")) e.email = "Enter a valid email.";
+  if (!d.phone || !/^(09|07)\d{8}$/.test(d.phone.replace(/\s/g, ""))) e.phone = "Phone must start with 09 or 07, 10 digits.";
   if (!d.address || d.address.trim().length < 4) e.address = "Address is required.";
   return e;
 }
@@ -36,15 +36,15 @@ interface Props {
 export default function CitizenProfileCard({ initial }: Props) {
   const router = useRouter();
   const [profile, setProfile] = useState<CitizenProfile>(initial);
-  const [draft,   setDraft]   = useState<CitizenProfile>(initial);
-  const [avatar,  setAvatar]  = useState<string | null>(() => {
+  const [draft, setDraft] = useState<CitizenProfile>(initial);
+  const [avatar, setAvatar] = useState<string | null>(() => {
     if (typeof window !== "undefined") return localStorage.getItem("hcops_citizen_avatar");
     return null;
   });
   const [modalOpen, setModalOpen] = useState(false);
-  const [errors,    setErrors]    = useState<Errors>({});
-  const [saving,    setSaving]    = useState(false);
-  const [toasts,    setToasts]    = useState<ToastMessage[]>([]);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -90,14 +90,14 @@ export default function CitizenProfileCard({ initial }: Props) {
   const initials = profile.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
 
   const infoFields: { label: string; key: keyof CitizenProfile; Icon: typeof User }[] = [
-    { label: "Full Name",      key: "name",        Icon: User      },
-    { label: "Email",          key: "email",       Icon: Mail      },
-    { label: "Phone",          key: "phone",       Icon: Phone     },
-    { label: "National ID",    key: "idNumber",    Icon: CreditCard},
-    { label: "Date of Birth",  key: "dateOfBirth", Icon: Calendar  },
-    { label: "Gender",         key: "gender",      Icon: User      },
-    { label: "Address",        key: "address",     Icon: MapPin    },
-    { label: "City",           key: "city",        Icon: MapPin    },
+    { label: "Full Name", key: "name", Icon: User },
+    { label: "Email", key: "email", Icon: Mail },
+    { label: "Phone", key: "phone", Icon: Phone },
+    { label: "National ID", key: "idNumber", Icon: CreditCard },
+    { label: "Date of Birth", key: "dateOfBirth", Icon: Calendar },
+    { label: "Gender", key: "gender", Icon: User },
+    { label: "Address", key: "address", Icon: MapPin },
+    { label: "City", key: "city", Icon: MapPin },
   ];
 
   return (
@@ -135,10 +135,9 @@ export default function CitizenProfileCard({ initial }: Props) {
             {/* Avatar */}
             <div className="relative shrink-0">
               <div
-                className="w-20 h-20 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden ring-4"
+                className="w-20 h-20 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden ring-4 ring-[var(--green-light)]"
                 style={{
                   background: avatar ? undefined : "linear-gradient(135deg, var(--green), var(--green-dark))",
-                  ringColor: "var(--green-light)",
                 }}
               >
                 {avatar ? (
@@ -190,7 +189,7 @@ export default function CitizenProfileCard({ initial }: Props) {
                   <Icon size={11} /> {label}
                 </p>
                 <p className="h-9 flex items-center px-3 rounded-xl text-sm font-medium truncate"
-                   style={{ backgroundColor: "var(--surface2)", color: "var(--navy)" }}>
+                  style={{ backgroundColor: "var(--surface2)", color: "var(--navy)" }}>
                   {profile[key] || "—"}
                 </p>
               </div>
@@ -303,8 +302,8 @@ export default function CitizenProfileCard({ initial }: Props) {
               {saving ? (
                 <span className="flex items-center gap-2">
                   <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                   </svg>
                   Saving…
                 </span>
