@@ -75,7 +75,10 @@ export default function CitizenProfileCard({ initial, storageKey = "hcops_citize
     reader.onloadend = () => {
       const result = reader.result as string;
       setAvatar(result);
-      try { localStorage.setItem("hcops_citizen_avatar", result); } catch { }
+      try {
+        localStorage.setItem("hcops_citizen_avatar", result);
+        window.dispatchEvent(new Event("storage")); // update header instantly
+      } catch { }
       addToast("success", "Profile photo updated.");
     };
     reader.readAsDataURL(file);
@@ -95,7 +98,10 @@ export default function CitizenProfileCard({ initial, storageKey = "hcops_citize
     setSaving(true);
     await new Promise(r => setTimeout(r, 600));
     setProfile({ ...draft });
-    try { localStorage.setItem(storageKey, JSON.stringify(draft)); } catch { }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+      window.dispatchEvent(new Event("storage")); // tell header to refresh avatar
+    } catch { }
     setSaving(false);
     setModalOpen(false);
     addToast("success", "Profile updated successfully.");

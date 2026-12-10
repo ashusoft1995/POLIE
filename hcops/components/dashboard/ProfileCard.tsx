@@ -77,8 +77,11 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
     const reader = new FileReader();
     reader.onloadend = () => {
       const result = reader.result as string;
-      setAvatar(result); // ← updates BOTH the main card and modal instantly
-      try { localStorage.setItem(storageKey, result); } catch { }
+      setAvatar(result);
+      try {
+        localStorage.setItem(storageKey, result);
+        window.dispatchEvent(new Event("storage")); // update header avatar instantly
+      } catch { }
       addToast("success", "Profile photo updated.");
     };
     reader.readAsDataURL(file);
@@ -106,6 +109,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
     setProfile({ ...draft });
     setSaving(false);
     setModalOpen(false);
+    try { window.dispatchEvent(new Event("storage")); } catch { }
     addToast("success", "Profile updated successfully.");
   }
 

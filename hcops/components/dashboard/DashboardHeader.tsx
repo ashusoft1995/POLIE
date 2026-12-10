@@ -121,6 +121,29 @@ export default function DashboardHeader({
 
   const initials = userName.split(" ").map(w => w[0]).slice(0, 2).join("");
 
+  // Read avatar from localStorage — works for all roles
+  const [headerAvatar, setHeaderAvatar] = useState<string | null>(null);
+  useEffect(() => {
+    const keys = ["hcops_citizen_avatar", "hcops_profile_avatar"];
+    for (const key of keys) {
+      try {
+        const v = localStorage.getItem(key);
+        if (v) { setHeaderAvatar(v); break; }
+      } catch { }
+    }
+    // Listen for storage changes (when profile page saves)
+    const onStorage = () => {
+      for (const key of keys) {
+        try {
+          const v = localStorage.getItem(key);
+          if (v) { setHeaderAvatar(v); return; }
+        } catch { }
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   return (
     <>
       <div className="bg-gradient-to-r from-[var(--green)] to-[var(--green-dark)] h-1 w-full" />
@@ -293,8 +316,11 @@ export default function DashboardHeader({
             <button onClick={() => { closeAll(); setProfileOpen(o => !o); }}
               aria-label="Profile menu" aria-expanded={profileOpen}
               className="flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-[var(--surface2)] transition-colors">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-white text-[11px] font-bold shrink-0 ring-2 ring-[var(--green-light)]">
-                {initials}
+              <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[11px] font-bold shrink-0 ring-2 ring-[var(--green-light)]"
+                style={{ background: headerAvatar ? undefined : "linear-gradient(135deg,var(--green),var(--green-dark))" }}>
+                {headerAvatar
+                  ? <img src={headerAvatar} alt="avatar" className="w-full h-full object-cover" />
+                  : initials}
               </div>
               {/* Name only on desktop */}
               <div className="hidden lg:block text-left max-w-[90px]">
@@ -318,7 +344,11 @@ export default function DashboardHeader({
                     {/* Compact header */}
                     <div className="px-3 py-2.5 bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-xs shrink-0">{initials}</div>
+                        <div className="w-7 h-7 rounded-full overflow-hidden bg-white/20 flex items-center justify-center text-white font-bold text-xs shrink-0">
+                          {headerAvatar
+                            ? <img src={headerAvatar} alt="avatar" className="w-full h-full object-cover" />
+                            : initials}
+                        </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate leading-tight">{userName}</p>
                           <p className="text-[10px] text-green-200 truncate leading-tight">{userRole}</p>
