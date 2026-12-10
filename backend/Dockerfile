@@ -5,11 +5,11 @@ FROM maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /app
 
 # Copy pom.xml and download dependencies (for better caching)
-COPY backend/pom.xml .
+COPY pom.xml .
 RUN mvn dependency:resolve
 
 # Copy source code
-COPY backend/src ./src
+COPY src ./src
 
 # Build the application
 RUN mvn clean package -DskipTests
