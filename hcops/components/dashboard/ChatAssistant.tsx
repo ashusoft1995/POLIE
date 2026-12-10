@@ -107,30 +107,13 @@ export default function ChatAssistant() {
             style={{
               backgroundColor: "var(--card-bg)",
               borderColor: "var(--border)",
-              /* Mobile: 8px from right, 8px from left, sits above button */
+              /* Mobile: fixed width 260px, anchored bottom-right, taller */
               bottom: "64px",
               right: "8px",
-              left: "8px",
-              maxHeight: isMinimized ? "52px" : "55vh",
+              width: "260px",
+              maxHeight: isMinimized ? "52px" : "70vh",
             }}
           >
-            {/* Responsive override — sm breakpoint via media query class is not available
-                so we use a scoped style tag for the width override at ≥480px */}
-            <style>{`
-              @media(min-width:480px){
-                #hcops-chat {
-                  left: auto !important;
-                  width: 300px !important;
-                  right: 16px !important;
-                  bottom: 68px !important;
-                  max-height: ${isMinimized ? "52px" : "440px"} !important;
-                }
-              }
-            `}</style>
-
-            {/* We apply the id to the outer div via a wrapper */}
-            <div id="hcops-chat" className="hidden" aria-hidden />
-
             {/* ── Header ───────────────────────────────── */}
             <div
               className="flex items-center justify-between px-3 py-2.5 shrink-0"
@@ -190,8 +173,8 @@ export default function ChatAssistant() {
                       <div className={`flex-1 ${msg.sender === "user" ? "text-right" : ""}`}>
                         <div
                           className={`inline-block px-2.5 py-1.5 rounded-xl text-[11px] leading-relaxed max-w-[85%] ${msg.sender === "bot"
-                              ? "text-[var(--charcoal)]"
-                              : "bg-blue-500 text-white"
+                            ? "text-[var(--charcoal)]"
+                            : "bg-blue-500 text-white"
                             }`}
                           style={msg.sender === "bot" ? { backgroundColor: "var(--card-bg)" } : {}}
                         >
