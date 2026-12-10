@@ -1,10 +1,10 @@
 "use client";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Camera, Save, Edit3, X, User, Mail, Phone, MapPin, Calendar, CreditCard, ArrowLeft } from "lucide-react";
-import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
+import Modal from "@/components/ui/modal";
 
 export interface CitizenProfile {
   name: string;
@@ -46,6 +46,15 @@ export default function CitizenProfileCard({ initial }: Props) {
   const [saving, setSaving] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const fileRefModal = useRef<HTMLInputElement>(null);
+
+  // Load avatar from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("hcops_citizen_avatar");
+      if (saved) setAvatar(saved);
+    } catch { }
+  }, []);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
     setToasts(t => [...t, { id: `${Date.now()}-${Math.random()}`, type, message }]), []);
@@ -62,7 +71,7 @@ export default function CitizenProfileCard({ initial }: Props) {
     reader.onloadend = () => {
       const result = reader.result as string;
       setAvatar(result);
-      localStorage.setItem("hcops_citizen_avatar", result);
+      try { localStorage.setItem("hcops_citizen_avatar", result); } catch { }
       addToast("success", "Profile photo updated.");
     };
     reader.readAsDataURL(file);
@@ -209,7 +218,30 @@ export default function CitizenProfileCard({ initial }: Props) {
       {/* Edit Modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Edit Profile" size="sm" accent="green">
         <form onSubmit={handleSave} noValidate className="space-y-3">
-          {/* Close / back button inside modal */}
+
+          {/* Photo upload in modal */}
+          <div className="flex items-center gap-4 p-3 rounded-2xl" style={{ backgroundColor: "var(--surface2)" }}>
+            <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 ring-2 ring-[var(--green-light)]">
+              {avatar
+                ? <img src={avatar} alt="Profile" className="w-full h-full object-cover block" />
+                : <div className="w-full h-full flex items-center justify-center"
+                  style={{ background: "linear-gradient(135deg, var(--green), var(--green-dark))" }}>
+                  <span className="text-lg font-extrabold text-white">{initials}</span>
+                </div>
+              }
+            </div>
+            <div>
+              <p className="text-xs font-semibold mb-1" style={{ color: "var(--navy)" }}>Profile Photo</p>
+              <button type="button" onClick={() => fileRefModal.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white"
+                style={{ backgroundColor: "var(--green)" }}>
+                <Camera size={12} /> Upload from Gallery
+              </button>
+              <p className="text-[10px] mt-1" style={{ color: "var(--muted)" }}>JPG, PNG or WebP · max 2 MB</p>
+              <input ref={fileRefModal} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             {/* Name */}
             <div className="col-span-2">

@@ -9,6 +9,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
+import { missingPersonApi } from "@/lib/api-client";
 
 const initialValues = {
   reporterName: "",
@@ -98,9 +99,33 @@ export default function MissingPersonPage() {
   const { toasts, removeToast, success, error: showError } = useToast();
 
   const { state, submit } = useFormSubmit(async (data) => {
-    const year = new Date().getFullYear();
-    const num = String(Math.floor(Math.random() * 900) + 100);
-    return `MIS-${year}-${num}`;
+    try {
+      const result = await missingPersonApi.submit({
+        reporterName: data.reporterName,
+        reporterPhone: data.reporterPhone,
+        reporterRelation: data.reporterRelation,
+        missingPersonName: data.missingName,
+        age: data.age,
+        gender: data.gender,
+        lastSeenLocation: data.lastSeenLocation,
+        lastSeenDate: data.lastSeenDate,
+        physicalDescription: data.physicalDescription,
+        distinguishingFeatures: data.distinguishingFeatures,
+        status: "PENDING",
+        submittedAt: new Date().toISOString(),
+      });
+      return result?.caseNumber || result?.referenceNumber ||
+        `MIS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+    } catch {
+      // Backend unavailable — save locally and return generated case number
+      const caseNum = `MIS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+      try {
+        const saved = JSON.parse(localStorage.getItem("hcops_missing") || "[]");
+        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
+        localStorage.setItem("hcops_missing", JSON.stringify(saved));
+      } catch { }
+      return caseNum;
+    }
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);

@@ -9,6 +9,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
+import { trafficApi } from "@/lib/api-client";
 
 const initialValues = {
   reporterName: "",
@@ -93,9 +94,34 @@ export default function TrafficPage() {
   const { toasts, removeToast, success, error: showError } = useToast();
 
   const { state, submit } = useFormSubmit(async (data) => {
-    const year = new Date().getFullYear();
-    const num = String(Math.floor(Math.random() * 900) + 100);
-    return `TRF-${year}-${num}`;
+    try {
+      const result = await trafficApi.submit({
+        reporterName: data.reporterName,
+        reporterPhone: data.reporterPhone,
+        reporterEmail: data.reporterEmail,
+        incidentType: data.incidentType,
+        vehicleType: data.vehicleType,
+        licensePlate: data.licensePlate,
+        driverDescription: data.driverDescription,
+        witnessInfo: data.witnessInfo,
+        injuriesReported: data.injuriesFlag,
+        description: data.description,
+        incidentLocation: data.incidentLocation,
+        incidentDate: data.incidentDate,
+        status: "PENDING",
+        submittedAt: new Date().toISOString(),
+      });
+      return result?.reportNumber || result?.caseNumber ||
+        `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+    } catch {
+      const caseNum = `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+      try {
+        const saved = JSON.parse(localStorage.getItem("hcops_traffic") || "[]");
+        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
+        localStorage.setItem("hcops_traffic", JSON.stringify(saved));
+      } catch { }
+      return caseNum;
+    }
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
