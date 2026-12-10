@@ -152,71 +152,120 @@ table {
 
 /* ============================================================
    REUSABLE COMPONENT UTILITY CLASSES
-   Used across dashboard pages via className="card", "badge-green" etc.
+   Plain CSS — @apply is NOT supported in globals.css with Tailwind v4
    ============================================================ */
 
-@layer components {
-
-  /* Card */
-  .card {
-    @apply bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm;
-  }
-
-  /* Hover lift animation */
-  .hover-lift {
-    @apply transition-transform duration-200 hover:-translate-y-1;
-  }
-
-  /* Primary button */
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
-           bg-green-600 hover:bg-green-700 text-white text-sm font-semibold
-           transition-colors shadow-sm hover:shadow-md focus:outline-none
-           focus:ring-2 focus:ring-green-500/40 disabled:opacity-60 disabled:cursor-not-allowed;
-  }
-
-  /* Secondary button */
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
-           bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600
-           text-slate-700 dark:text-slate-200 text-sm font-semibold border border-slate-200
-           dark:border-slate-600 transition-colors focus:outline-none
-           focus:ring-2 focus:ring-green-500/40 disabled:opacity-60;
-  }
-
-  /* Base input */
-  .input {
-    @apply w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
-           bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm
-           focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500
-           placeholder-slate-400 transition-all;
-  }
-
-  /* Badge base */
-  .badge {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold;
-  }
-
-  .badge-green {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400;
-  }
-
-  .badge-yellow {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400;
-  }
-
-  .badge-red {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400;
-  }
-
-  .badge-blue {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400;
-  }
-
-  .badge-gray {
-    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300;
-  }
+/* Card */
+.card {
+  background-color: var(--card-bg);
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.07);
 }
+
+/* Hover lift */
+.hover-lift {
+  transition: transform 0.2s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Primary button */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--green);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.btn-primary:hover {
+  background-color: var(--green-dark);
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.15);
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Secondary button */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--surface2);
+  color: var(--charcoal);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.btn-secondary:hover {
+  background-color: var(--surface);
+}
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Input */
+.input {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background-color: var(--input-bg);
+  color: var(--navy);
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+}
+.input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 0.2);
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:disabled {
+  background-color: var(--input-disabled);
+  cursor: not-allowed;
+  color: var(--muted);
+}
+
+/* Badge base */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge-green  { background-color: #dcfce7; color: #15803d; }
+.badge-yellow { background-color: #fef9c3; color: #a16207; }
+.badge-red    { background-color: #fee2e2; color: #b91c1c; }
+.badge-blue   { background-color: #dbeafe; color: #1d4ed8; }
+.badge-gray   { background-color: #f1f5f9; color: #475569; }
+
+.dark .badge-green  { background-color: #14532d; color: #86efac; }
+.dark .badge-yellow { background-color: #713f12; color: #fde047; }
+.dark .badge-red    { background-color: #7f1d1d; color: #fca5a5; }
+.dark .badge-blue   { background-color: #1e3a8a; color: #93c5fd; }
+.dark .badge-gray   { background-color: #1e293b; color: #94a3b8; }
 
 /* ============================================================
    SCROLLBAR
