@@ -96,8 +96,8 @@ export default function CitizenDashboard() {
   };
 
   const dashboardContent = (
-    <div className="space-y-2">
-      {/* Hero banner - Card styled */}
+    <div className="space-y-6">
+      {/* Hero banner */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -120,54 +120,84 @@ export default function CitizenDashboard() {
         </div>
       </motion.div>
 
-      {/* Status tracking */}
-      <div className="-mt-2">
-        <DataTable
-          data={mockStatuses}
-          columns={[
-            { key: "caseNumber", header: "Case Number", sortable: true },
-            { key: "title", header: "Title", sortable: true },
-            { key: "status", header: "Status", sortable: true, render: (row) => (
-              <span className="badge badge-blue text-[11px]">{String(row.status).replace("_", " ")}</span>
-            )},
-            { key: "submittedDate", header: "Submitted", sortable: true, render: (row) => new Date(row.submittedDate).toLocaleDateString() },
-            { key: "lastUpdated", header: "Last Updated", sortable: true, render: (row) => new Date(row.lastUpdated).toLocaleDateString() },
-          ]}
-          pageSize={5}
-          emptyMessage="No submissions yet"
-        />
+      {/* ── My Submissions Status ─────────────────── */}
+      <div>
+        <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
+          style={{ color: "var(--slate)" }}>
+          <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
+          My Submissions
+        </h3>
+        <div className="card overflow-hidden">
+          <DataTable
+            data={mockStatuses}
+            columns={[
+              { key: "caseNumber", header: "Case #", sortable: true },
+              { key: "title", header: "Title", sortable: true },
+              {
+                key: "status", header: "Status", sortable: true,
+                render: (row) => (
+                  <span className={`badge text-[11px] ${row.status === "approved" ? "badge-green" :
+                      row.status === "rejected" ? "badge-red" :
+                        row.status === "action_required" ? "badge-yellow" :
+                          "badge-blue"
+                    }`}>
+                    {String(row.status).replace(/_/g, " ")}
+                  </span>
+                ),
+              },
+              {
+                key: "submittedDate", header: "Submitted", sortable: true,
+                render: (row) => new Date(row.submittedDate).toLocaleDateString(),
+              },
+              {
+                key: "lastUpdated", header: "Updated", sortable: true,
+                render: (row) => new Date(row.lastUpdated).toLocaleDateString(),
+              },
+            ]}
+            pageSize={5}
+            emptyMessage="No submissions yet"
+          />
+        </div>
       </div>
 
-      {/* Service cards - Wrapped in card containers */}
+      {/* ── Available Services ───────────────────── */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--slate)] mb-4 uppercase tracking-wide px-1">
-          📋 Available Services
+        <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
+          style={{ color: "var(--slate)" }}>
+          <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
+          Available Services
         </h3>
         <StaggerParent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {services.map((s) => (
             <StaggerChild key={s.href}>
               <motion.div
-                whileHover={{ y: -5, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.15)" }}
-                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce border-l-4 border-blue-500 bg-white"
+                whileHover={{ y: -4, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.12)" }}
+                className="card p-5 flex flex-col h-full"
               >
                 {/* Icon + badge */}
                 <div className="flex items-start justify-between mb-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${s.iconBg}`}>
-                    <s.icon size={22} />
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${s.iconBg}`}>
+                    <s.icon size={20} />
                   </div>
                   <span className={`badge ${s.badge} text-[11px]`}>{s.badgeText}</span>
                 </div>
 
                 {/* Text */}
-                <h4 className="text-sm font-bold text-[var(--slate)] mb-1.5">{s.title}</h4>
-                <p className="text-xs text-[var(--slate)] leading-relaxed flex-1">{s.description}</p>
+                <h4 className="text-sm font-bold mb-1.5" style={{ color: "var(--navy)" }}>{s.title}</h4>
+                <p className="text-xs leading-relaxed flex-1" style={{ color: "var(--slate)" }}>{s.description}</p>
 
                 {/* CTA */}
                 <Link
                   href={s.href}
-                  className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border-2 border-[var(--green)] text-[var(--green)] text-sm font-semibold hover:bg-[var(--green)] hover:text-white transition-all"
+                  className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border-2 text-sm font-semibold transition-all hover:text-white"
+                  style={{
+                    borderColor: "var(--green)",
+                    color: "var(--green)",
+                  }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = "var(--green)"; (e.currentTarget as HTMLElement).style.color = "white"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = ""; (e.currentTarget as HTMLElement).style.color = "var(--green)"; }}
                 >
-                  Access Service <ArrowRight size={15} />
+                  Access Service <ArrowRight size={14} />
                 </Link>
               </motion.div>
             </StaggerChild>
@@ -175,60 +205,56 @@ export default function CitizenDashboard() {
         </StaggerParent>
       </div>
 
-      {/* How it works - Card container */}
+      {/* ── How It Works ─────────────────────────── */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--slate)] mb-4 uppercase tracking-wide px-1">
-          ⚙️ How It Works
+        <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
+          style={{ color: "var(--slate)" }}>
+          <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
+          How It Works
         </h3>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="card p-6"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="card p-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {steps.map((step, i) => (
               <motion.div
                 key={step.title}
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1 }}
-                className="flex flex-col items-center text-center p-4 rounded-2xl bg-white hover:bg-[var(--green)]/10 transition-colors hover-lift"
+                className="flex flex-col items-center text-center p-3 rounded-2xl transition-colors hover-lift"
+                style={{ backgroundColor: "var(--surface2)" }}
               >
                 <div className="relative mb-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[var(--green-light)] flex items-center justify-center">
-                    <step.icon size={20} className="text-[var(--green)]" />
+                  <div className="w-11 h-11 rounded-2xl flex items-center justify-center"
+                    style={{ backgroundColor: "var(--green-light)" }}>
+                    <step.icon size={19} style={{ color: "var(--green)" }} />
                   </div>
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--green)] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center"
+                    style={{ backgroundColor: "var(--green)" }}>
                     {i + 1}
                   </span>
                 </div>
-                <p className="text-sm font-bold text-[var(--slate)] mb-1">{step.title}</p>
-                <p className="text-xs text-[var(--slate)] leading-relaxed">{step.desc}</p>
+                <p className="text-xs font-bold mb-1" style={{ color: "var(--navy)" }}>{step.title}</p>
+                <p className="text-[11px] leading-relaxed" style={{ color: "var(--slate)" }}>{step.desc}</p>
               </motion.div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Privacy notice - Card container */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="card p-5 border-l-4 border-[var(--green)] bg-white"
+      {/* ── Privacy notice ───────────────────────── */}
+      <div
+        className="card p-4 flex items-start gap-3 border-l-4"
+        style={{ borderLeftColor: "var(--green)" }}
       >
-        <div className="flex items-start gap-3">
-          <Shield size={20} className="text-[var(--green)] shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-bold text-[var(--slate)]">🔒 Your Privacy is Protected</p>
-            <p className="text-xs text-[var(--slate)] mt-0.5 leading-relaxed">
-              You may submit reports anonymously. Personal details are only shared with authorised officers.
-              Investigation details, evidence, and officer information are never shown in public tracking.
-            </p>
-          </div>
+        <Shield size={18} className="shrink-0 mt-0.5" style={{ color: "var(--green)" }} />
+        <div>
+          <p className="text-sm font-bold" style={{ color: "var(--navy)" }}>🔒 Your Privacy is Protected</p>
+          <p className="text-xs mt-0.5 leading-relaxed" style={{ color: "var(--slate)" }}>
+            You may submit reports anonymously. Personal details are only shared with authorised officers.
+            Investigation details, evidence, and officer information are never shown in public tracking.
+          </p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 
