@@ -9,6 +9,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
+import { nominationApi } from "@/lib/api-client";
 
 const initialValues = {
   nominatorName: "",
@@ -83,9 +84,30 @@ export default function NominationPage() {
   const { toasts, removeToast, success, error: showError } = useToast();
 
   const { state, submit } = useFormSubmit(async (data) => {
-    const year = new Date().getFullYear();
-    const num = String(Math.floor(Math.random() * 900) + 100);
-    return `NOM-${year}-${num}`;
+    try {
+      const result = await nominationApi.submit({
+        nominatorName: data.nominatorName,
+        nominatorPhone: data.nominatorPhone,
+        nominatorEmail: data.nominatorEmail,
+        officerBadge: data.officerBadge,
+        category: data.category,
+        reason: data.reason,
+        impact: data.impact,
+        status: "PENDING",
+        submittedAt: new Date().toISOString(),
+      });
+      return result?.referenceNumber || result?.caseNumber ||
+        `NOM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+    } catch {
+      // Backend unavailable — save locally
+      const caseNum = `NOM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
+      try {
+        const saved = JSON.parse(localStorage.getItem("hcops_nominations") || "[]");
+        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
+        localStorage.setItem("hcops_nominations", JSON.stringify(saved));
+      } catch { }
+      return caseNum;
+    }
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
