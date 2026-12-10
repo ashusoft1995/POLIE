@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import {
   LayoutDashboard, AlertCircle, Car,
@@ -6,6 +7,21 @@ import {
 } from "lucide-react";
 
 export default function CitizenLayout({ children }: { children: React.ReactNode }) {
+  // Read saved citizen name from localStorage so header shows real name not "WC"
+  const [userName, setUserName] = useState("Citizen");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("hcops_citizen_profile");
+      if (saved) {
+        const profile = JSON.parse(saved);
+        if (profile?.name?.trim()) {
+          setUserName(profile.name.trim());
+        }
+      }
+    } catch { }
+  }, []);
+
   const navItems = [
     { labelKey: "dashboard", label: "Citizen Services", href: "/citizen", icon: LayoutDashboard },
     { labelKey: "report", label: "Report Crime", href: "/citizen/report", icon: AlertCircle },
@@ -30,7 +46,7 @@ export default function CitizenLayout({ children }: { children: React.ReactNode 
     <DashboardShell
       navItems={navItems}
       roleLabel="Citizen"
-      userName="Welcome, Citizen"
+      userName={userName}
       userRole="Public Services"
       profileHref="/citizen/profile"
       metaMap={metaMap}
