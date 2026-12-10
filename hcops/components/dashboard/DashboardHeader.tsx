@@ -229,10 +229,10 @@ export default function DashboardHeader({
                     className={[
                       /* shared */
                       "bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden",
-                      /* mobile: fixed, centered horizontally with safe margins */
-                      "fixed left-2 right-2 top-16",
-                      /* tablet+: absolute, right-aligned, fixed width */
-                      "sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 sm:fixed-none",
+                      /* mobile: fixed, small width, anchored to right side */
+                      "fixed right-2 top-16 w-72",
+                      /* tablet+: absolute right-aligned, slightly wider */
+                      "sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-80",
                     ].join(" ")}
                     style={{ maxHeight: "calc(100vh - 80px)" }}
                   >
