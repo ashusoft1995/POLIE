@@ -31,9 +31,10 @@ function validate(d: CitizenProfile): Errors {
 
 interface Props {
   initial: CitizenProfile;
+  storageKey?: string;
 }
 
-export default function CitizenProfileCard({ initial }: Props) {
+export default function CitizenProfileCard({ initial, storageKey = "hcops_citizen_profile" }: Props) {
   const router = useRouter();
   const [profile, setProfile] = useState<CitizenProfile>(initial);
   const [draft, setDraft] = useState<CitizenProfile>(initial);
@@ -91,12 +92,15 @@ export default function CitizenProfileCard({ initial }: Props) {
     setSaving(true);
     await new Promise(r => setTimeout(r, 600));
     setProfile({ ...draft });
+    try { localStorage.setItem(storageKey, JSON.stringify(draft)); } catch { }
     setSaving(false);
     setModalOpen(false);
     addToast("success", "Profile updated successfully.");
   }
 
-  const initials = profile.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+  const initials = profile.name.trim()
+    ? profile.name.trim().split(" ").filter(Boolean).map(n => n[0]).slice(0, 2).join("").toUpperCase()
+    : "?";
 
   const infoFields: { label: string; key: keyof CitizenProfile; Icon: typeof User }[] = [
     { label: "Full Name", key: "name", Icon: User },
