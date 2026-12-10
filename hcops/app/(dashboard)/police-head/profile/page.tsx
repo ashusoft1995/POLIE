@@ -15,6 +15,7 @@ export default function PoliceHeadProfilePage() {
         bio:        "Head of Police with over 20 years of service in the Hossana City Police Force. Committed to community safety and professional law enforcement.",
       }}
       badgeVariant="yellow"
+      storageKey="hcops_profile_policehead"
     />
   );
 }

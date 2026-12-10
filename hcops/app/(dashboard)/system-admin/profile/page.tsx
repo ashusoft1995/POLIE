@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 
 export default function SystemAdminProfilePage() {
@@ -15,6 +15,7 @@ export default function SystemAdminProfilePage() {
         bio:        "System Administrator responsible for user accounts, system security, access control, and IT infrastructure.",
       }}
       badgeVariant="yellow"
+      storageKey="hcops_profile_sysadmin"
     />
   );
 }

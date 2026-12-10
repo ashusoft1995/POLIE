@@ -76,6 +76,11 @@ export default function DashboardHeader({
 
   function markAllRead() {
     setNotifs(ns => ns.map(n => ({ ...n, read: true })));
+    // Persist seen IDs so they stay read after refresh
+    try {
+      const ids = notifs.map(n => n.id);
+      localStorage.setItem("hcops_seen_notifs", JSON.stringify(ids));
+    } catch { }
   }
 
   const fetchNotifications = useCallback(async () => {
@@ -110,7 +115,14 @@ export default function DashboardHeader({
 
     const seen = new Set<string>();
     const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 8);
-    setNotifs(prev => { const m = new Map(prev.map(n => [n.id, n.read])); return unique.map(n => ({ ...n, read: m.get(n.id) ?? false })); });
+    setNotifs(prev => {
+      const readMap = new Map(prev.map(n => [n.id, n.read]));
+      // Also check persisted seen IDs
+      let seenIds: string[] = [];
+      try { seenIds = JSON.parse(localStorage.getItem("hcops_seen_notifs") || "[]"); } catch { }
+      const seenSet = new Set(seenIds);
+      return unique.map(n => ({ ...n, read: readMap.get(n.id) ?? seenSet.has(n.id) ?? false }));
+    });
   }, []);
 
   useEffect(() => {
@@ -124,24 +136,28 @@ export default function DashboardHeader({
   // Read avatar from localStorage — works for all roles
   const [headerAvatar, setHeaderAvatar] = useState<string | null>(null);
   useEffect(() => {
-    const keys = ["hcops_citizen_avatar", "hcops_profile_avatar"];
-    for (const key of keys) {
-      try {
-        const v = localStorage.getItem(key);
-        if (v) { setHeaderAvatar(v); break; }
-      } catch { }
-    }
-    // Listen for storage changes (when profile page saves)
-    const onStorage = () => {
-      for (const key of keys) {
+    const ALL_KEYS = [
+      "hcops_citizen_avatar",
+      "hcops_profile_detective",
+      "hcops_profile_hr",
+      "hcops_profile_traffic",
+      "hcops_profile_preventive",
+      "hcops_profile_policehead",
+      "hcops_profile_sysadmin",
+      "hcops_profile_avatar",
+    ];
+    function loadAvatar() {
+      for (const key of ALL_KEYS) {
         try {
           const v = localStorage.getItem(key);
-          if (v) { setHeaderAvatar(v); return; }
+          if (v && v.startsWith("data:image")) { setHeaderAvatar(v); return; }
         } catch { }
       }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+      setHeaderAvatar(null);
+    }
+    loadAvatar();
+    window.addEventListener("storage", loadAvatar);
+    return () => window.removeEventListener("storage", loadAvatar);
   }, []);
 
   return (
@@ -221,7 +237,7 @@ export default function DashboardHeader({
 
           {/* ── Notifications Bell ───────────────────────── */}
           <div className="relative shrink-0">
-            <button onClick={() => { closeAll(); setNotifOpen(o => !o); if (!notifOpen) setNotifs(ns => ns.map(n => ({ ...n, read: true }))); }}
+            <button onClick={() => { closeAll(); setNotifOpen(o => !o); if (!notifOpen) setNotifs(ns => { const updated = ns.map(n => ({ ...n, read: true })); try { localStorage.setItem("hcops_seen_notifs", JSON.stringify(updated.map(n => n.id))); } catch { } return updated; }); }}
               aria-label="Notifications" aria-expanded={notifOpen}
               className="relative p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <Bell size={17} />

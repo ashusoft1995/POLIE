@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 
 export default function DetectiveProfilePage() {
@@ -15,6 +15,7 @@ export default function DetectiveProfilePage() {
         bio:        "Detective Sergeant with 6 years in CID. Specialises in armed robbery and assault investigations.",
       }}
       badgeVariant="blue"
+      storageKey="hcops_profile_detective"
     />
   );
 }

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 
 export default function TrafficProfilePage() {
@@ -14,6 +14,7 @@ export default function TrafficProfilePage() {
         location:   "Hossana City, Hadiya Zone",
         bio:        "Traffic Officer responsible for accident reporting, vehicle registration, and road safety enforcement across Hossana City.",
       }}
+      storageKey="hcops_profile_traffic"
     />
   );
 }

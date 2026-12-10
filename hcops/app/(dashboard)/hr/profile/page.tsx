@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 
 export default function HRProfilePage() {
@@ -14,6 +14,7 @@ export default function HRProfilePage() {
         location:   "Hossana City, Hadiya Zone",
         bio:        "HR Inspector responsible for managing officer records, payroll, and leave management across all departments.",
       }}
+      storageKey="hcops_profile_hr"
     />
   );
 }

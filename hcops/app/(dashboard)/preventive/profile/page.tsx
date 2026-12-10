@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import ProfileCard from "@/components/dashboard/ProfileCard";
 
 export default function PreventiveProfilePage() {
@@ -14,6 +14,7 @@ export default function PreventiveProfilePage() {
         location:   "Hossana City, Hadiya Zone",
         bio:        "Police Officer specialising in crime prevention, criminal registration, and community outreach programs.",
       }}
+      storageKey="hcops_profile_preventive"
     />
   );
 }
