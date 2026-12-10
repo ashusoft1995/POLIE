@@ -242,6 +242,10 @@ export default function DashboardHeader({
                 <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
                   transition={{ duration: 0.15 }}
                   className="absolute right-0 top-full mt-2 w-44 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl py-1 z-50">
+                  <button onClick={() => setLangOpen(false)} aria-label="Close language menu"
+                    className="absolute top-1 right-1 p-1 text-[var(--muted)] hover:text-[var(--navy)] rounded-lg">
+                    <X size={13} />
+                  </button>
                   {languages.map(l => (
                     <button key={l.code} onClick={() => { setLang(l.code as Lang); setLangOpen(false); }}
                       className={`flex items-center justify-between w-full px-4 py-2.5 text-sm transition-colors
@@ -285,6 +289,9 @@ export default function DashboardHeader({
                       <div className="flex items-center gap-2">
                         <button onClick={fetchNotifications} className="text-[11px] text-[var(--muted)] hover:text-[var(--green)] transition-colors">Refresh</button>
                         <button onClick={markAllRead} className="text-xs font-semibold text-[var(--green)] hover:underline">Mark all read</button>
+                        <button onClick={() => setNotifOpen(false)} aria-label="Close notifications" className="p-1 text-[var(--muted)] hover:text-[var(--navy)] rounded-lg">
+                          <X size={13} />
+                        </button>
                       </div>
                     </div>
 
@@ -350,7 +357,7 @@ export default function DashboardHeader({
                   <div className="fixed inset-0 z-40 sm:hidden" onClick={() => setProfileOpen(false)} aria-hidden="true" />
                   <motion.div initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 sm:right-0 top-full mt-2 w-80 max-w-[calc(100vw-16px)] bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
+                    className="absolute right-0 sm:right-0 top-full mt-2 w-64 max-w-[calc(100vw-16px)] bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-2xl z-50 overflow-hidden">
 
                     {/* Header with close button */}
                     <div className="px-4 py-3 border-b border-[var(--border)] bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)]">
@@ -372,7 +379,7 @@ export default function DashboardHeader({
                     <div className="py-1">
                       <button onClick={() => { setProfileOpen(false); router.push(profileHref); }}
                         className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
-                        <UserCircle size={15} className="text-[var(--slate)]" /> My Profile
+                        <UserCircle size={15} className="text-[var(--slate)]" />My Profile
                       </button>
                       {settingsHref && (
                         <button onClick={() => { setProfileOpen(false); router.push(settingsHref); }}

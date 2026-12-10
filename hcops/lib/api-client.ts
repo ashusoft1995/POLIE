@@ -49,8 +49,11 @@ async function request<T>(
     // Don't log 403/401 auth errors - they're expected when user doesn't have permission
     const status = err?.status;
     const isAuthError = status === 403 || status === 401;
-    if (!isAuthError) {
+    const isNetworkError = !status && (err?.message === "Failed to fetch" || err?.name === "TypeError");
+    if (!isAuthError && !isNetworkError) {
       console.error(`[API Error] ${method} ${BASE}${path}:`, err?.message || err);
+    } else if (isNetworkError) {
+      console.debug(`[API] ${method} ${BASE}${path}: backend unavailable`);
     }
     throw err;
   }

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
+import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
@@ -164,41 +165,34 @@ export default function NominationPage() {
         <DraftManager drafts={mockDrafts} maxItems={3} />
       </motion.section>
 
-      {showForm && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-[var(--navy)]">Nominate an Officer</h2>
-            <button onClick={() => setShowForm(false)} className="text-xs text-[var(--slate)] hover:text-[var(--navy)]">Hide Form</button>
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Nominate an Officer" size="lg" accent="blue">
+        <Form onSubmit={handleFormSubmit} layout="single">
+          <FormGroup title="Your Information" twoColumn>
+            <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
+            <FormInput label="Your Phone" type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} hint="Optional" />
+            <FormInput label="Your Email" type="email" value={values.nominatorEmail} onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")} error={touched.nominatorEmail ? errors.nominatorEmail : undefined} hint="Optional" className="col-span-2" />
+          </FormGroup>
+
+          <FormGroup title="Officer Details" twoColumn>
+            <FormInput label="Officer Badge" required value={values.officerBadge} onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")} error={touched.officerBadge ? errors.officerBadge : undefined} placeholder="e.g., DET-001" />
+            <FormSelect label="Category" required value={values.category} onChange={(e) => setFieldValue("category", e.target.value)} onBlur={() => setFieldTouched("category")} error={touched.category ? errors.category : undefined}>
+              <option value="">Select…</option>
+              <option>Outstanding Service</option>
+              <option>Professional Conduct</option>
+              <option>Community Relations</option>
+              <option>Bravery</option>
+              <option>Innovation</option>
+            </FormSelect>
+            <FormTextarea label="Reason (min 30 chars)" required rows={4} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
+            <FormTextarea label="Impact (min 20 chars)" required rows={3} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
+          </FormGroup>
+
+          <div className="flex gap-2 pt-4">
+            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Nomination</FormButton>
           </div>
-
-          <Form onSubmit={handleFormSubmit} layout="single">
-            <FormGroup title="Your Information" twoColumn>
-              <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
-              <FormInput label="Your Phone" type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} hint="Optional" />
-              <FormInput label="Your Email" type="email" value={values.nominatorEmail} onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")} error={touched.nominatorEmail ? errors.nominatorEmail : undefined} hint="Optional" className="col-span-2" />
-            </FormGroup>
-
-            <FormGroup title="Officer Details" twoColumn>
-              <FormInput label="Officer Badge" required value={values.officerBadge} onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")} error={touched.officerBadge ? errors.officerBadge : undefined} placeholder="e.g., DET-001" />
-              <FormSelect label="Category" required value={values.category} onChange={(e) => setFieldValue("category", e.target.value)} onBlur={() => setFieldTouched("category")} error={touched.category ? errors.category : undefined}>
-                <option value="">Select…</option>
-                <option>Outstanding Service</option>
-                <option>Professional Conduct</option>
-                <option>Community Relations</option>
-                <option>Bravery</option>
-                <option>Innovation</option>
-              </FormSelect>
-              <FormTextarea label="Reason (min 30 chars)" required rows={4} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
-              <FormTextarea label="Impact (min 20 chars)" required rows={3} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
-            </FormGroup>
-
-            <div className="flex gap-2 pt-4">
-              <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
-              <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Nomination</FormButton>
-            </div>
-          </Form>
-        </motion.div>
-      )}
+        </Form>
+      </Modal>
 
       {!showForm && (
         <div className="flex justify-center">

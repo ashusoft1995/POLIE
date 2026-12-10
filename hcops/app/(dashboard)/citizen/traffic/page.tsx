@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
+import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
@@ -182,14 +183,8 @@ export default function TrafficPage() {
         <DraftManager drafts={mockDrafts} maxItems={3} />
       </motion.section>
 
-      {showForm && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-[var(--navy)]">Report Traffic Incident</h2>
-            <button onClick={() => setShowForm(false)} className="text-xs text-[var(--slate)] hover:text-[var(--navy)]">Hide Form</button>
-          </div>
-
-          <Form onSubmit={handleFormSubmit} layout="single">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="lg" accent="blue">
+        <Form onSubmit={handleFormSubmit} layout="single">
             <FormGroup title="Your Information" twoColumn>
               <FormInput label="Full Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
               <FormInput label="Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
@@ -223,8 +218,7 @@ export default function TrafficPage() {
               <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
             </div>
           </Form>
-        </motion.div>
-      )}
+      </Modal>
 
       {!showForm && (
         <div className="flex justify-center">

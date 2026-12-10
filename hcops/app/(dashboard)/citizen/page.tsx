@@ -9,6 +9,28 @@ import {
   ArrowRight, Phone, Shield, FileText, Clock,
 } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
+import { SubmissionStatus } from "@/components/formSections";
+import type { SubmissionStatusType } from "@/components/formSections";
+import DataTable from "@/components/ui/DataTable";
+
+const mockStatuses: SubmissionStatusType[] = [
+  {
+    caseNumber: "RPT-2024-247",
+    title: "Crime Report - Theft",
+    status: "under_review",
+    submittedDate: new Date(Date.now() - 86400000).toISOString(),
+    lastUpdated: new Date().toISOString(),
+    notes: "Report is being reviewed by the assigned officer.",
+  },
+  {
+    caseNumber: "TRF-2024-101",
+    title: "Traffic Incident - Minor Collision",
+    status: "approved",
+    submittedDate: new Date(Date.now() - 172800000).toISOString(),
+    lastUpdated: new Date().toISOString(),
+    notes: "Report documented and filed.",
+  },
+];
 
 const services = [
   {
@@ -74,7 +96,7 @@ export default function CitizenDashboard() {
   };
 
   const dashboardContent = (
-    <div className="space-y-6">
+    <div className="space-y-2">
       {/* Hero banner - Card styled */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
@@ -98,6 +120,24 @@ export default function CitizenDashboard() {
         </div>
       </motion.div>
 
+      {/* Status tracking */}
+      <div className="-mt-2">
+        <DataTable
+          data={mockStatuses}
+          columns={[
+            { key: "caseNumber", header: "Case Number", sortable: true },
+            { key: "title", header: "Title", sortable: true },
+            { key: "status", header: "Status", sortable: true, render: (row) => (
+              <span className="badge badge-blue text-[11px]">{String(row.status).replace("_", " ")}</span>
+            )},
+            { key: "submittedDate", header: "Submitted", sortable: true, render: (row) => new Date(row.submittedDate).toLocaleDateString() },
+            { key: "lastUpdated", header: "Last Updated", sortable: true, render: (row) => new Date(row.lastUpdated).toLocaleDateString() },
+          ]}
+          pageSize={5}
+          emptyMessage="No submissions yet"
+        />
+      </div>
+
       {/* Service cards - Wrapped in card containers */}
       <div>
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">
@@ -108,7 +148,7 @@ export default function CitizenDashboard() {
             <StaggerChild key={s.href}>
               <motion.div
                 whileHover={{ y: -5, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.15)" }}
-                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce border-l-4 border-[var(--green)]"
+                className="card p-5 flex flex-col h-full card-hover-glow hover-bounce border-l-4 border-blue-500 bg-white"
               >
                 {/* Icon + badge */}
                 <div className="flex items-start justify-between mb-4">
@@ -153,7 +193,7 @@ export default function CitizenDashboard() {
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1 }}
-                className="flex flex-col items-center text-center p-4 rounded-2xl bg-[var(--surface2)] hover:bg-[var(--green)]/10 transition-colors hover-lift"
+                className="flex flex-col items-center text-center p-4 rounded-2xl bg-white hover:bg-[var(--green)]/10 transition-colors hover-lift"
               >
                 <div className="relative mb-3">
                   <div className="w-12 h-12 rounded-2xl bg-[var(--green-light)] flex items-center justify-center">
@@ -176,7 +216,7 @@ export default function CitizenDashboard() {
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="card p-5 border-l-4 border-[var(--green)] bg-gradient-to-r from-[var(--green-light)]/30 to-transparent"
+        className="card p-5 border-l-4 border-[var(--green)] bg-white"
       >
         <div className="flex items-start gap-3">
           <Shield size={20} className="text-[var(--green)] shrink-0 mt-0.5" />

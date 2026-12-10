@@ -56,17 +56,17 @@ function NavLink({
         relative flex items-center gap-3 rounded-xl text-sm font-medium
         transition-all duration-200 group select-none overflow-hidden
         ${collapsed ? "justify-center px-2 py-2.5 md:px-2.5 md:py-3" : "px-3 py-2.5 md:px-4 md:py-3"}
-        ${active
-          ? "text-white bg-white/15"
-          : "text-white/70 hover:text-white hover:bg-white/8 active:bg-white/10"
-        }
+          ${active
+            ? "text-[#102A43] bg-[var(--sidebar-active)]"
+            : "text-[var(--sidebar-muted)] hover:text-[#102A43] hover:bg-[var(--sidebar-hover)] active:bg-[var(--sidebar-hover)]"
+          }
       `}
     >
       {/* Filled background pill for active */}
       {active && (
         <motion.span
           layoutId="sidebar-active"
-          className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-500/20 to-blue-400/20"
+          className="absolute inset-0 rounded-xl bg-[var(--sidebar-active)]/20"
           style={{ zIndex: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
@@ -76,7 +76,7 @@ function NavLink({
       {active && !collapsed && (
         <motion.span
           layoutId="sidebar-bar"
-          className="absolute left-0 top-1 bottom-1 w-[4px] rounded-r-full bg-gradient-to-b from-blue-400 to-blue-500"
+          className="absolute left-0 top-1 bottom-1 w-[4px] rounded-r-full bg-[var(--sidebar-accent)]"
           style={{ zIndex: 1 }}
           transition={{ type: "spring", stiffness: 420, damping: 36 }}
         />
@@ -93,7 +93,7 @@ function NavLink({
 
       <Icon
         size={18}
-        className={`shrink-0 relative z-[2] transition-all duration-150 ${active ? "text-white scale-105" : "text-white/50 group-hover:text-white group-hover:scale-105 group-active:scale-95"
+        className={`shrink-0 relative z-[2] transition-all duration-150 ${active ? "text-[#102A43] scale-105" : "text-[var(--sidebar-icon)] group-hover:text-[#102A43] group-hover:scale-105 group-active:scale-95"
           }`}
       />
       {!collapsed && (
@@ -105,14 +105,14 @@ function NavLink({
       {/* Hover bg (non-active) */}
       {!active && (
         <motion.span
-          className="absolute inset-0 rounded-xl bg-white/0 group-hover:bg-white/8 group-active:bg-white/12 transition-all duration-150"
+          className="absolute inset-0 rounded-xl bg-white/0 group-hover:bg-slate-50 group-active:bg-slate-50 transition-all duration-150"
           style={{ zIndex: 0 }}
         />
       )}
 
       {/* Tooltip on collapsed */}
       {collapsed && (
-        <span className="pointer-events-none absolute left-full ml-2 px-2.5 py-1.5 rounded-lg bg-blue-900/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 z-50 shadow-xl border border-blue-700/50 translate-x-1 group-hover:translate-x-0 backdrop-blur-sm">
+        <span className="pointer-events-none absolute left-full ml-2 px-2.5 py-1.5 rounded-lg bg-blue-900/90 text-[#102A43] text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 z-50 shadow-xl border border-blue-700/50 translate-x-1 group-hover:translate-x-0 backdrop-blur-sm">
           {item.label}
         </span>
       )}
@@ -145,13 +145,13 @@ function SidebarInner({
     .join("");
 
   return (
-    <div className="flex flex-col h-full bg-[var(--sidebar-bg)] transition-colors duration-300">
+    <div className="flex flex-col h-full bg-white transition-colors duration-300">
       {/* ── Brand ───────────────────────────────── */}
       <div
-        className={`flex items-center border-b border-white/10 transition-all duration-300
+        className={`flex items-center border-b border-slate-200 transition-all duration-300
           ${collapsed ? "justify-center px-2 py-4" : "gap-3 px-4 py-4"}`}
       >
-        <div className="relative shrink-0 w-10 h-10 rounded-2xl overflow-hidden shadow-lg bg-white/10">
+        <div className="relative shrink-0 w-10 h-10 rounded-2xl overflow-hidden shadow-lg bg-slate-100">
           <img
             src="/images/hossana-logo.svg"
             alt="Hossana Police"
@@ -162,10 +162,10 @@ function SidebarInner({
 
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-extrabold text-white leading-tight tracking-tight truncate">
+            <p className="text-[13px] font-extrabold text-[#102A43] leading-tight tracking-tight truncate">
               Hossana City
             </p>
-            <p className="text-[10px] text-blue-200 leading-tight font-medium uppercase tracking-widest">
+            <p className="text-[10px] text-blue-600 leading-tight font-medium uppercase tracking-widest">
               Police Station
             </p>
           </div>
@@ -175,7 +175,7 @@ function SidebarInner({
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="lg:hidden p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors ml-auto"
+            className="lg:hidden p-1.5 rounded-lg text-[#102A43]/60 hover:text-[#102A43] hover:bg-slate-100 transition-colors ml-auto"
           >
             <X size={17} />
           </button>
@@ -185,7 +185,7 @@ function SidebarInner({
       {/* ── Role badge ──────────────────────────── */}
       {!collapsed && (
         <div className="px-4 pt-3 pb-1">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-blue-200">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[10px] font-bold uppercase tracking-widest text-blue-600">
             <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] animate-pulse" />
             {roleLabel}
           </span>
@@ -217,7 +217,7 @@ function SidebarInner({
           <button
             onClick={onToggleCollapse}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={`flex items-center gap-2 w-full rounded-xl px-3 py-2 text-xs font-medium text-[var(--sidebar-muted)] hover:text-white hover:bg-white/10 transition-colors
+            className={`flex items-center gap-2 w-full rounded-xl px-3 py-2 text-xs font-medium text-[var(--sidebar-muted)] hover:text-[#102A43] hover:bg-slate-100 transition-colors
               ${collapsed ? "justify-center" : ""}`}
           >
             {collapsed ? (
@@ -240,7 +240,7 @@ function SidebarInner({
               title={`${userName} — ${userRole}`}
               className="flex justify-center py-1.5"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-white text-xs font-bold shadow">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-[#102A43] text-xs font-bold shadow">
                 {initials}
               </div>
             </div>
@@ -258,12 +258,12 @@ function SidebarInner({
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/10 transition-colors">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow">
+            <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-[#102A43] text-xs font-bold shrink-0 shadow">
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-white truncate">
+                <p className="text-xs font-semibold text-[#102A43] truncate">
                   {userName}
                 </p>
                 <p className="text-[10px] text-[var(--sidebar-muted)] truncate">
@@ -303,7 +303,7 @@ export default function Sidebar({
     <>
       {/* Desktop — sticky, full height */}
       <aside
-        className={`hidden lg:flex flex-col h-full border-r border-[var(--border)] shadow-sm transition-all duration-300
+        className={`hidden lg:flex flex-col h-full border-r border-[#293956] shadow-sm transition-all duration-300 bg-white
           ${collapsed ? "w-16" : "w-64"}`}
       >
         <SidebarInner
