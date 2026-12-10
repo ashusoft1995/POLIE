@@ -12,6 +12,7 @@ import {
   FormCheckbox,
   FormButton,
 } from "@/components/forms";
+import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
@@ -116,6 +117,7 @@ export default function CrimeReportPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
+  const [pin, setPin] = useState("");
   const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
@@ -141,19 +143,36 @@ export default function CrimeReportPage() {
   const { state, submit } = useFormSubmit(handleSubmit, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      const phone = (values.reporterPhone || "").replace(/\D/g, "");
+      const pin = phone.slice(-4) || "0000";
+      setPin(pin);
+      // Save to localStorage for tracking
+      try {
+        const reports = JSON.parse(localStorage.getItem("hcops_reports") || "[]");
+        reports.push({ caseNumber: caseNum, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
+        localStorage.setItem("hcops_reports", JSON.stringify(reports));
+      } catch {}
       setSubmitted(true);
       success("Crime report submitted successfully!");
       setShowForm(false);
     },
-    onError: (err) => {
-      showError(err.message || "Failed to submit report. Please try again.");
-      const year = new Date().getFullYear();
-      const num = String(Math.floor(Math.random() * 900) + 100);
-      const generated = `RPT-${year}-${num}`;
-      setCaseNumber(generated);
-      setSubmitted(true);
-      setShowForm(false);
-    },
+      onError: (err) => {
+        showError(err.message || "Failed to submit report. Please try again.");
+        const year = new Date().getFullYear();
+        const num = String(Math.floor(Math.random() * 900) + 100);
+        const generated = `RPT-${year}-${num}`;
+        setCaseNumber(generated);
+        const phone = (values.reporterPhone || "").replace(/\D/g, "");
+        const pin = phone.slice(-4) || "0000";
+        setPin(pin);
+        try {
+          const reports = JSON.parse(localStorage.getItem("hcops_reports") || "[]");
+          reports.push({ caseNumber: generated, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
+          localStorage.setItem("hcops_reports", JSON.stringify(reports));
+        } catch {}
+        setSubmitted(true);
+        setShowForm(false);
+      },
   });
 
   async function handleFormSubmit(e: React.FormEvent) {
@@ -174,14 +193,19 @@ export default function CrimeReportPage() {
           className="card p-6 border-2 border-green-300 text-center"
         >
           <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-          <h2 className="text-xl font-bold text-[var(--navy)] mb-1">Report Submitted</h2>
+          <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
           <p className="text-sm text-[var(--slate)] mb-4">
             Your crime report has been received by Hossana Police.
           </p>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
+          <div className="p-3 bg-white rounded-xl mb-4 border border-[var(--border)]">
             <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Case Number</p>
-            <p className="text-2xl font-extrabold text-[var(--navy)] font-mono">{caseNumber}</p>
+            <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
             <p className="text-xs text-[var(--slate)] mt-1">Save this for your records.</p>
+            <div className="mt-3 pt-3 border-t border-[var(--border)]">
+              <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Your PIN</p>
+              <p className="text-2xl font-extrabold text-[var(--slate)] font-mono tracking-[0.3em]">{pin}</p>
+              <p className="text-xs text-[var(--slate)] mt-1">Use this PIN to track your report.</p>
+            </div>
           </div>
           <div className="flex gap-2">
             <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">
@@ -206,14 +230,21 @@ export default function CrimeReportPage() {
   return (
     <>
       <div className="max-w-5xl mx-auto pb-8 space-y-8">
-        <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--navy)] mb-3 transition-colors">
+      <div className="flex items-center justify-between mb-3">
+        <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--slate)] transition-colors">
           <ArrowLeft size={13} /> Back to Services
         </Link>
+        {!showForm && (
+          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+            <Plus size={16} /> New Crime Report
+          </button>
+        )}
+      </div>
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-4">
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-[var(--navy)]">{mockSubmissions.length}</p>
+            <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
@@ -232,7 +263,7 @@ export default function CrimeReportPage() {
 
         {/* Case Status Section */}
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--navy)]">Your Case Status</h2>
+          <h2 className="text-lg font-bold text-[var(--slate)]">Your Case Status</h2>
           <SubmissionStatus
             submissions={mockStatuses}
             onViewDetails={(caseNum) => console.log("View case:", caseNum)}
@@ -241,7 +272,7 @@ export default function CrimeReportPage() {
 
         {/* Recent Submissions Section */}
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--navy)]">Your Reports</h2>
+          <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
           <RecentSubmissions
             submissions={mockSubmissions}
             onView={(s) => console.log("View:", s)}
@@ -253,7 +284,7 @@ export default function CrimeReportPage() {
 
         {/* Draft Section */}
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--navy)]">Continue Working</h2>
+          <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
           <DraftManager
             drafts={mockDrafts}
             onEdit={(d) => console.log("Resume draft:", d)}
@@ -263,23 +294,8 @@ export default function CrimeReportPage() {
         </motion.section>
 
         {/* Form Section */}
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="card p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-[var(--navy)]">Report a New Crime</h2>
-              <button
-                onClick={() => setShowForm(false)}
-                className="text-xs text-[var(--slate)] hover:text-[var(--navy)]"
-              >
-                Hide Form
-              </button>
-            </div>
-
-            <Form onSubmit={handleFormSubmit} layout="single">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report a New Crime" size="lg" accent="blue">
+        <Form onSubmit={handleFormSubmit} layout="single">
               <FormGroup title="Your Information" twoColumn>
                 <FormInput
                   label="Full Name"
@@ -392,23 +408,11 @@ export default function CrimeReportPage() {
                 </FormButton>
               </div>
             </Form>
-          </motion.div>
-        )}
-
-        {!showForm && (
-          <div className="flex justify-center">
-            <button
-              onClick={() => setShowForm(true)}
-              className="btn-primary"
-            >
-              <Plus size={16} /> New Crime Report
-            </button>
-          </div>
-        )}
+      </Modal>
       </div>
 
-      {/* Toast notifications */}
-      <AnimatePresence>
+  {/* Toast notifications */}
+  <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}

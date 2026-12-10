@@ -57,7 +57,7 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   return (
     <button
       ref={ref}
-      type="button"
+      type="submit"
       disabled={disabled || loading || isSuccess}
       className={`flex items-center justify-center gap-2 transition-all active:scale-[0.98]
         ${variantClass[variant]}

@@ -140,7 +140,7 @@ export default function CitizenDashboard() {
 
       {/* Service cards - Wrapped in card containers */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">
+        <h3 className="text-sm font-bold text-[var(--slate)] mb-4 uppercase tracking-wide px-1">
           📋 Available Services
         </h3>
         <StaggerParent className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -159,7 +159,7 @@ export default function CitizenDashboard() {
                 </div>
 
                 {/* Text */}
-                <h4 className="text-sm font-bold text-[var(--navy)] mb-1.5">{s.title}</h4>
+                <h4 className="text-sm font-bold text-[var(--slate)] mb-1.5">{s.title}</h4>
                 <p className="text-xs text-[var(--slate)] leading-relaxed flex-1">{s.description}</p>
 
                 {/* CTA */}
@@ -177,7 +177,7 @@ export default function CitizenDashboard() {
 
       {/* How it works - Card container */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">
+        <h3 className="text-sm font-bold text-[var(--slate)] mb-4 uppercase tracking-wide px-1">
           ⚙️ How It Works
         </h3>
         <motion.div
@@ -203,7 +203,7 @@ export default function CitizenDashboard() {
                     {i + 1}
                   </span>
                 </div>
-                <p className="text-sm font-bold text-[var(--navy)] mb-1">{step.title}</p>
+                <p className="text-sm font-bold text-[var(--slate)] mb-1">{step.title}</p>
                 <p className="text-xs text-[var(--slate)] leading-relaxed">{step.desc}</p>
               </motion.div>
             ))}
@@ -221,7 +221,7 @@ export default function CitizenDashboard() {
         <div className="flex items-start gap-3">
           <Shield size={20} className="text-[var(--green)] shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-[var(--navy)]">🔒 Your Privacy is Protected</p>
+            <p className="text-sm font-bold text-[var(--slate)]">🔒 Your Privacy is Protected</p>
             <p className="text-xs text-[var(--slate)] mt-0.5 leading-relaxed">
               You may submit reports anonymously. Personal details are only shared with authorised officers.
               Investigation details, evidence, and officer information are never shown in public tracking.
@@ -240,14 +240,14 @@ export default function CitizenDashboard() {
       <header className="fixed top-0 left-0 right-0 z-30 bg-[var(--topbar-bg)] border-b border-[var(--border)] shadow-sm h-14">
         <div className="flex items-center justify-between px-4 h-full">
           <div>
-            <p className="text-xs font-bold text-[var(--navy)] uppercase tracking-wider">Hossana Police</p>
+            <p className="text-xs font-bold text-[var(--slate)] uppercase tracking-wider">Hossana Police</p>
             <p className="text-[11px] text-[var(--slate)]">Citizen Portal</p>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/citizen/profile")}
-              className="p-2 rounded-lg hover:bg-[var(--surface2)] transition-colors text-[var(--slate)] hover:text-[var(--navy)]"
+              className="p-2 rounded-lg hover:bg-[var(--surface2)] transition-colors text-[var(--slate)] hover:text-[var(--slate)]"
               title="Profile"
             >
               <User size={18} />

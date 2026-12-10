@@ -48,7 +48,7 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(({
           {...props}
         >
           {placeholder && (
-            <option value="" disabled selected>
+            <option value="" disabled>
               {placeholder}
             </option>
           )}

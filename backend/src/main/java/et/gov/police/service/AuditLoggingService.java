@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.*;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
@@ -261,34 +261,34 @@ public class AuditLoggingService {
 /**
  * Audit Log Entity
  */
-@javax.persistence.Entity
-@javax.persistence.Table(name = "audit_logs")
+@jakarta.persistence.Entity
+@jakarta.persistence.Table(name = "audit_logs")
 class AuditLog {
-    @javax.persistence.Id
-    @javax.persistence.GeneratedValue(strategy = javax.persistence.GenerationType.IDENTITY)
+    @jakarta.persistence.Id
+    @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
     private Long id;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private String action;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private String entityType;
 
     private String entityId;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private String username;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private String ipAddress;
 
-    @javax.persistence.Column(columnDefinition = "TEXT")
+    @jakarta.persistence.Column(columnDefinition = "TEXT")
     private String details;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private boolean success;
 
-    @javax.persistence.Column(nullable = false)
+    @jakarta.persistence.Column(nullable = false)
     private LocalDateTime timestamp;
 
     private String userAgent;
@@ -328,7 +328,7 @@ class AuditLog {
 /**
  * Audit Log Repository
  */
-@org.springframework.data.jpa.repository.JpaRepository
+
 interface AuditLogRepository extends org.springframework.data.jpa.repository.JpaRepository<AuditLog, Long> {
     List<AuditLog> findByUsernameOrderByTimestampDesc(String username, 
         org.springframework.data.domain.Pageable pageable);

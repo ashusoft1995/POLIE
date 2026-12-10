@@ -38,12 +38,23 @@ export default function TrackReportPage() {
 
     setLoading(true);
     try {
-      // Try real backend — search by case number
+      // Check localStorage first (locally submitted reports)
+      let found: any = null;
+      try {
+        const reports = JSON.parse(localStorage.getItem("hcops_reports") || "[]");
+        found = reports.find((r: any) => r.caseNumber?.toUpperCase() === trimRef);
+        if (found) {
+          const phone = (found.reporterPhone || "").replace(/\D/g, "");
+          const expectedPin = phone.slice(-4) || found.pin;
+          if (trimPin !== expectedPin && trimPin !== found.pin) { setAttempts(a => a+1); setResult("wrong-pin"); setData(null); setLoading(false); return; }
+          setAttempts(0); setResult("found"); setData({ ...found, submittedAt: found.submittedAt, crimeType: found.crimeType, type: found.crimeType, message: "Your report has been received and is being processed." }); setLoading(false); return;
+        }
+      } catch {}
+      // Try real backend
       const reports = await crimeReportApi.getAll();
-      const found = reports.find((r: any) => r.caseNumber?.toUpperCase() === trimRef);
+      found = reports.find((r: any) => r.caseNumber?.toUpperCase() === trimRef);
       if (!found) { setAttempts(a => a+1); setResult("not-found"); setData(null); }
       else {
-        // Simple PIN check: last 4 digits of phone or ID
         const phone = (found.reporterPhone||"").replace(/\D/g,"");
         const expectedPin = phone.slice(-4);
         if (trimPin !== expectedPin) { setAttempts(a => a+1); setResult("wrong-pin"); setData(null); }
@@ -71,7 +82,7 @@ export default function TrackReportPage() {
       <div className="max-w-lg mx-auto space-y-5 pb-8">
         <div className="text-center pt-2">
           <div className="w-14 h-14 rounded-2xl bg-[var(--green-light)] flex items-center justify-center mx-auto mb-3"><Search size={26} className="text-[var(--green)]"/></div>
-          <h2 className="text-xl font-bold text-[var(--navy)]">Track Your Report</h2>
+          <h2 className="text-xl font-bold text-[var(--slate)]">Track Your Report</h2>
           <p className="text-sm text-[var(--slate)] mt-1">Enter your Reference Number and PIN to check status.</p>
         </div>
 
@@ -103,15 +114,15 @@ export default function TrackReportPage() {
             <motion.div key="found" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="card p-5 border-2 border-[var(--green)]">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-[var(--green-light)] flex items-center justify-center shrink-0"><statusCfg.icon size={20} className="text-[var(--green)]"/></div>
-                <div><p className="text-sm font-bold text-[var(--navy)]">Report Found</p><span className={`badge ${statusCfg.badge} text-[11px]`}>{statusCfg.label}</span></div>
+                <div><p className="text-sm font-bold text-[var(--slate)]">Report Found</p><span className={`badge ${statusCfg.badge} text-[11px]`}>{statusCfg.label}</span></div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-                <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-[10px] text-[var(--muted)] mb-0.5">Reference</p><p className="font-mono font-bold text-[var(--navy)]">{ref.toUpperCase()}</p></div>
+                <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-[10px] text-[var(--muted)] mb-0.5">Reference</p><p className="font-mono font-bold text-[var(--slate)]">{ref.toUpperCase()}</p></div>
                 <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-[10px] text-[var(--muted)] mb-0.5">Type</p><p className="font-medium text-[var(--charcoal)]">{data.crimeType||data.type}</p></div>
                 <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-[10px] text-[var(--muted)] mb-0.5">Submitted</p><p className="font-medium text-[var(--charcoal)]">{(data.submittedAt||data.date||"").split("T")[0]}</p></div>
               </div>
               <div className="p-3 bg-[var(--surface2)] rounded-xl text-sm text-[var(--charcoal)] leading-relaxed mb-3">
-                <p className="font-semibold text-[var(--navy)] mb-1 flex items-center gap-1.5"><Info size={13}/> Status Update</p>
+                <p className="font-semibold text-[var(--slate)] mb-1 flex items-center gap-1.5"><Info size={13}/> Status Update</p>
                 {data.message||"Your report is being processed."}
               </div>
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 mb-4">
@@ -122,7 +133,7 @@ export default function TrackReportPage() {
             </motion.div>
           )}
           {result==="not-found" && (
-            <motion.div key="notfound" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="card p-5 border border-red-200">
+            <motion.div key="notfound" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="card p-5 border border-red-200 bg-white">
               <div className="flex items-start gap-3 text-red-700"><AlertTriangle size={18} className="shrink-0 mt-0.5"/>
                 <div><p className="font-bold text-sm">Report Not Found</p><p className="text-xs mt-1 text-red-600">The reference number could not be found. Please check for typos.</p></div></div>
             </motion.div>

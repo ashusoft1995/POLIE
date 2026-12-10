@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
+import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
@@ -128,11 +129,11 @@ export default function MissingPersonPage() {
       <div className="max-w-lg mx-auto pt-6 space-y-4">
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="card p-6 border-2 border-green-300 text-center">
           <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-          <h2 className="text-xl font-bold text-[var(--navy)] mb-1">Report Submitted</h2>
+          <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
           <p className="text-sm text-[var(--slate)] mb-4">Your missing person report has been received.</p>
           <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
             <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Case Number</p>
-            <p className="text-2xl font-extrabold text-[var(--navy)] font-mono">{caseNumber}</p>
+            <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
           </div>
           <div className="flex gap-2">
             <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">Back</Link>
@@ -145,13 +146,13 @@ export default function MissingPersonPage() {
 
   return (
     <div className="max-w-5xl mx-auto pb-8 space-y-8">
-      <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--navy)]">
+      <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--slate)]">
         <ArrowLeft size={13} /> Back to Services
       </Link>
 
       <div className="grid grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-[var(--navy)]">{mockSubmissions.length}</p>
+          <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
@@ -165,28 +166,22 @@ export default function MissingPersonPage() {
       </div>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
-        <h2 className="text-lg font-bold text-[var(--navy)]">Your Case Status</h2>
+        <h2 className="text-lg font-bold text-[var(--slate)]">Your Case Status</h2>
         <SubmissionStatus submissions={mockStatuses} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
-        <h2 className="text-lg font-bold text-[var(--navy)]">Your Reports</h2>
+        <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
         <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
-        <h2 className="text-lg font-bold text-[var(--navy)]">Continue Working</h2>
+        <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
         <DraftManager drafts={mockDrafts} maxItems={3} />
       </motion.section>
 
-      {showForm && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-[var(--navy)]">Report Missing Person</h2>
-            <button onClick={() => setShowForm(false)} className="text-xs text-[var(--slate)] hover:text-[var(--navy)]">Hide Form</button>
-          </div>
-
-          <Form onSubmit={handleFormSubmit} layout="single">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Missing Person" size="lg" accent="blue">
+        <Form onSubmit={handleFormSubmit} layout="single">
             <FormGroup title="Your Information" twoColumn>
               <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
               <FormInput label="Your Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
@@ -219,8 +214,7 @@ export default function MissingPersonPage() {
               <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
             </div>
           </Form>
-        </motion.div>
-      )}
+      </Modal>
 
       {!showForm && (
         <div className="flex justify-center">
