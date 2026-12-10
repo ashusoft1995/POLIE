@@ -33,6 +33,7 @@ export default function ChatAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [unread, setUnread] = useState(1); // shows red dot until opened
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,6 +48,11 @@ export default function ChatAssistant() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  function openChat() {
+    setIsOpen(true);
+    setUnread(0); // clear red badge when user opens chat
+  }
 
   function handleSend(text?: string) {
     const msg = text || inputText.trim();
@@ -82,15 +88,17 @@ export default function ChatAssistant() {
             exit={{ scale: 0, opacity: 0 }}
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.93 }}
-            onClick={() => setIsOpen(true)}
+            onClick={() => openChat()}
             aria-label="Open chat assistant"
             className="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full text-white shadow-lg flex items-center justify-center"
             style={{ background: "linear-gradient(135deg, var(--green), var(--green-dark))" }}
           >
             <MessageCircle size={19} />
-            <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-red-500 rounded-full flex items-center justify-center text-[8px] font-bold text-white border border-white">
-              1
-            </span>
+            {unread > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-red-500 rounded-full flex items-center justify-center text-[8px] font-bold text-white border border-white">
+                {unread}
+              </span>
+            )}
           </motion.button>
         )}
       </AnimatePresence>

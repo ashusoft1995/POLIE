@@ -22,10 +22,13 @@ type Errors = Partial<Record<keyof CitizenProfile, string>>;
 
 function validate(d: CitizenProfile): Errors {
   const e: Errors = {};
-  if (!d.name || d.name.trim().length < 4) e.name = "Name must be at least 4 characters.";
-  if (!d.email || !d.email.includes("@")) e.email = "Enter a valid email.";
-  if (!d.phone || !/^(09|07)\d{8}$/.test(d.phone.replace(/\s/g, ""))) e.phone = "Phone must start with 09 or 07, 10 digits.";
-  if (!d.address || d.address.trim().length < 4) e.address = "Address is required.";
+  // Only validate fields the user has actually filled in — all optional
+  if (d.name?.trim() && d.name.trim().length < 4)
+    e.name = "Name must be at least 4 characters.";
+  if (d.email?.trim() && !d.email.includes("@"))
+    e.email = "Enter a valid email address.";
+  if (d.phone?.trim() && !/^(09|07)\d{8}$/.test(d.phone.replace(/\s/g, "")))
+    e.phone = "Phone must start with 09 or 07, 10 digits.";
   return e;
 }
 
@@ -249,31 +252,25 @@ export default function CitizenProfileCard({ initial, storageKey = "hcops_citize
           <div className="grid grid-cols-2 gap-3">
             {/* Name */}
             <div className="col-span-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>
-                Full Name <span className="text-red-500">*</span>
-              </label>
+              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Full Name</label>
               <input type="text" value={draft.name} onChange={e => set("name", e.target.value)}
-                className="input text-sm w-full" placeholder="Min 4 characters" />
+                className="input text-sm w-full" placeholder="Your full name (optional)" />
               {errors.name && <p className="text-[11px] text-red-500 mt-0.5">{errors.name}</p>}
             </div>
 
             {/* Email */}
             <div className="col-span-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>
-                Email <span className="text-red-500">*</span>
-              </label>
+              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Email</label>
               <input type="email" value={draft.email} onChange={e => set("email", e.target.value)}
-                className="input text-sm w-full" placeholder="user@email.com" />
+                className="input text-sm w-full" placeholder="user@email.com (optional)" />
               {errors.email && <p className="text-[11px] text-red-500 mt-0.5">{errors.email}</p>}
             </div>
 
             {/* Phone */}
             <div>
-              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>
-                Phone <span className="text-red-500">*</span>
-              </label>
+              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Phone</label>
               <input type="tel" value={draft.phone} onChange={e => set("phone", e.target.value)}
-                className="input text-sm w-full" placeholder="09XXXXXXXX" />
+                className="input text-sm w-full" placeholder="09XXXXXXXX (optional)" />
               {errors.phone && <p className="text-[11px] text-red-500 mt-0.5">{errors.phone}</p>}
             </div>
 
@@ -304,11 +301,9 @@ export default function CitizenProfileCard({ initial, storageKey = "hcops_citize
 
             {/* Address */}
             <div className="col-span-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>
-                Address <span className="text-red-500">*</span>
-              </label>
+              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Address</label>
               <input type="text" value={draft.address} onChange={e => set("address", e.target.value)}
-                className="input text-sm w-full" placeholder="Street / Kebele" />
+                className="input text-sm w-full" placeholder="Street / Kebele (optional)" />
               {errors.address && <p className="text-[11px] text-red-500 mt-0.5">{errors.address}</p>}
             </div>
 

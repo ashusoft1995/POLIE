@@ -198,7 +198,7 @@ export default function DashboardHeader({
 
           {/* ── Notifications Bell ───────────────────────── */}
           <div className="relative shrink-0">
-            <button onClick={() => { closeAll(); setNotifOpen(o => !o); }}
+            <button onClick={() => { closeAll(); setNotifOpen(o => !o); if (!notifOpen) setNotifs(ns => ns.map(n => ({ ...n, read: true }))); }}
               aria-label="Notifications" aria-expanded={notifOpen}
               className="relative p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <Bell size={17} />
