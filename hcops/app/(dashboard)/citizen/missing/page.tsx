@@ -94,6 +94,7 @@ export default function MissingPersonPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
+  const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
@@ -129,6 +130,16 @@ export default function MissingPersonPage() {
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      const phone = (values.reporterPhone || "").replace(/\D/g, "");
+      const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
+      setTrackPin(pin);
+      // Save pin for tracking
+      try {
+        const saved = JSON.parse(localStorage.getItem("hcops_missing") || "[]");
+        const idx = saved.findIndex((r: any) => r.caseNumber === caseNum);
+        if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
+        localStorage.setItem("hcops_missing", JSON.stringify(saved));
+      } catch { }
       setSubmitted(true);
       success("Missing person report submitted!");
       setShowForm(false);
@@ -156,9 +167,14 @@ export default function MissingPersonPage() {
           <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
           <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
           <p className="text-sm text-[var(--slate)] mb-4">Your missing person report has been received.</p>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Case Number</p>
+          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-2">
+            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Reference Number</p>
             <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
+          </div>
+          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
+            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Track PIN</p>
+            <p className="text-2xl font-extrabold text-[var(--green)] font-mono tracking-[0.3em]">{trackPin}</p>
+            <p className="text-xs text-[var(--muted)] mt-1">Save both to track your report</p>
           </div>
           <div className="flex gap-2">
             <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">Back</Link>
