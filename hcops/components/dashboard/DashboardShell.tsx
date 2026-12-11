@@ -98,10 +98,10 @@ export default function DashboardShell({
 
       {/* ── Right column ── */}
       <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
-        <div className="shrink-0 sticky top-0 z-40 bg-[var(--topbar-bg)] border-b border-[var(--border)] shadow-sm">
+        <div className="shrink-0 sticky top-0 z-40 bg-[var(--topbar-bg)]">
           <DashboardHeader
             pageTitle={meta.title}
-            breadcrumb={meta.breadcrumb}
+            breadcrumb={roleLabel === "Citizen" ? undefined : meta.breadcrumb}
             userName={userName}
             userRole={userRole}
             onMenuClick={() => setMobileOpen(true)}
