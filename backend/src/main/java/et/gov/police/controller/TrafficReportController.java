@@ -13,58 +13,57 @@ import java.util.List;
 @RequestMapping("/api/traffic-reports")
 @CrossOrigin(origins = "*")
 public class TrafficReportController {
-    
+
     private final TrafficReportService trafficReportService;
-    
+
     public TrafficReportController(TrafficReportService trafficReportService) {
         this.trafficReportService = trafficReportService;
     }
-    
+
     @PostMapping
-    public ResponseEntity<ApiResponse<TrafficReport>> submitReport(@RequestBody TrafficReportRequest request) {
+    public ResponseEntity<ApiResponse<TrafficReport>> submit(@RequestBody TrafficReportRequest request) {
         try {
-            TrafficReport report = trafficReportService.createReport(request);
+            TrafficReport report = trafficReportService.submitReport(request);
             return ResponseEntity.ok(new ApiResponse<>(true, "Traffic report submitted successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
     }
-    
+
     @GetMapping
-    public ResponseEntity<ApiResponse<List<TrafficReport>>> getAllReports() {
-        List<TrafficReport> reports = trafficReportService.getAllReports();
-        return ResponseEntity.ok(new ApiResponse<>(true, "Reports retrieved successfully", reports));
+    public ResponseEntity<ApiResponse<List<TrafficReport>>> getAll() {
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.getAllReports()));
     }
-    
+
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TrafficReport>> getReportById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<TrafficReport>> getById(@PathVariable Long id) {
         try {
-            TrafficReport report = trafficReportService.getReportById(id);
-            return ResponseEntity.ok(new ApiResponse<>(true, "Report retrieved successfully", report));
+            return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.getReportById(id)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     @GetMapping("/status/{status}")
-    public ResponseEntity<ApiResponse<List<TrafficReport>>> getReportsByStatus(@PathVariable String status) {
-        List<TrafficReport> reports = trafficReportService.getReportsByStatus(
-                TrafficReport.ReportStatus.valueOf(status.toUpperCase()));
-        return ResponseEntity.ok(new ApiResponse<>(true, "Reports retrieved successfully", reports));
-    }
-    
-    @PostMapping("/{id}/assign/{officerId}")
-    public ResponseEntity<ApiResponse<TrafficReport>> assignOfficer(
-            @PathVariable Long id, 
-            @PathVariable Long officerId) {
+    public ResponseEntity<ApiResponse<List<TrafficReport>>> getByStatus(@PathVariable String status) {
         try {
-            TrafficReport report = trafficReportService.assignOfficer(id, officerId);
-            return ResponseEntity.ok(new ApiResponse<>(true, "Officer assigned successfully", report));
+            List<TrafficReport> reports = trafficReportService.getReportsByStatus(
+                TrafficReport.ReportStatus.valueOf(status.toUpperCase()));
+            return ResponseEntity.ok(new ApiResponse<>(true, "OK", reports));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
     }
-    
+
+    @PostMapping("/{id}/assign/{officerId}")
+    public ResponseEntity<ApiResponse<TrafficReport>> assign(@PathVariable Long id, @PathVariable Long officerId) {
+        try {
+            return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.assignOfficer(id, officerId)));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
+        }
+    }
+
     @PutMapping("/{id}/status")
     public ResponseEntity<ApiResponse<TrafficReport>> updateStatus(
             @PathVariable Long id,
@@ -72,16 +71,15 @@ public class TrafficReportController {
             @RequestParam(required = false) String notes) {
         try {
             TrafficReport report = trafficReportService.updateStatus(
-                    id, TrafficReport.ReportStatus.valueOf(status.toUpperCase()), notes);
-            return ResponseEntity.ok(new ApiResponse<>(true, "Status updated successfully", report));
+                id, TrafficReport.ReportStatus.valueOf(status.toUpperCase()), notes);
+            return ResponseEntity.ok(new ApiResponse<>(true, "OK", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
     }
-    
+
     @GetMapping("/officer/{officerId}")
     public ResponseEntity<ApiResponse<List<TrafficReport>>> getOfficerReports(@PathVariable Long officerId) {
-        List<TrafficReport> reports = trafficReportService.getOfficerReports(officerId);
-        return ResponseEntity.ok(new ApiResponse<>(true, "Reports retrieved successfully", reports));
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.getOfficerReports(officerId)));
     }
 }
