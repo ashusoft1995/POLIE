@@ -117,11 +117,11 @@ export default function DashboardHeader({
     const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 8);
     setNotifs(prev => {
       const readMap = new Map(prev.map(n => [n.id, n.read]));
-      // Also check persisted seen IDs
       let seenIds: string[] = [];
       try { seenIds = JSON.parse(localStorage.getItem("hcops_seen_notifs") || "[]"); } catch { }
       const seenSet = new Set(seenIds);
-      return unique.map(n => ({ ...n, read: readMap.get(n.id) ?? seenSet.has(n.id) ?? false }));
+      // seenSet wins — if user already saw it, it stays read forever
+      return unique.map(n => ({ ...n, read: seenSet.has(n.id) || readMap.get(n.id) || false }));
     });
   }, []);
 

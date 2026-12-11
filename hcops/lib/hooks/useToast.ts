@@ -9,7 +9,7 @@ export interface Toast {
   duration?: number;
 }
 
-export function useToast(defaultDuration = 3000) {
+export function useToast(defaultDuration = 2000) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useId();
 

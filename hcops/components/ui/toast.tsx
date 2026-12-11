@@ -24,7 +24,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addToast = useCallback((
     message: string,
     type: 'success' | 'error' | 'info' | 'warning',
-    duration = 3000
+    duration = 2000
   ) => {
     const id = Date.now().toString();
     const newToast: ToastMessage = { id, message, type, duration };
@@ -90,9 +90,18 @@ interface ToastContainerProps {
 const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right', toasts: externalToasts, onRemove: externalOnRemove }) => {
   const context = useContext(ToastContext);
 
-  // Use external toasts if provided, otherwise use context toasts
   const toastsToDisplay = externalToasts ?? context?.toasts ?? [];
   const removeToastFn = externalOnRemove ?? context?.removeToast;
+
+  // Auto-dismiss all toasts after 2 seconds (fixes pages that don't set duration)
+  React.useEffect(() => {
+    if (!removeToastFn) return;
+    const timers = toastsToDisplay.map(toast => {
+      const ms = typeof toast.duration === 'number' && toast.duration > 0 ? toast.duration : 2000;
+      return setTimeout(() => removeToastFn(toast.id), ms);
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [toastsToDisplay, removeToastFn]);
 
   if (!removeToastFn) return null;
 
