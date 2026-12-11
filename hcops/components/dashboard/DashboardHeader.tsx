@@ -404,18 +404,6 @@ export default function DashboardHeader({
 
         </div>
 
-        {/* Breadcrumb strip — desktop only */}
-        <div className="hidden md:flex items-center gap-1 px-4 pb-1.5 border-t border-[var(--border)]/50 pt-1">
-          {breadcrumb && breadcrumb.map((crumb, i) => (
-            <span key={i} className={`flex items-center gap-1 text-[11px] font-medium
-              ${i === breadcrumb.length - 1
-                ? "text-[var(--green)] bg-[var(--green-light)] px-2 py-0.5 rounded-full"
-                : "text-[var(--muted)]"}`}>
-              {i > 0 && <span className="text-[var(--border)] mr-0.5">/</span>}
-              {crumb}
-            </span>
-          ))}
-        </div>
       </header>
     </>
   );
