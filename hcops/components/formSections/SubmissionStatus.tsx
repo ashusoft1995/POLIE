@@ -1,13 +1,6 @@
 "use client";
-import { motion } from "framer-motion";
-import {
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  FileText,
-  ArrowRight,
-} from "lucide-react";
+import { useState } from "react";
+import { Search, ChevronUp, ChevronDown, Info } from "lucide-react";
 
 export interface SubmissionStatusData {
   caseNumber: string;
@@ -20,168 +13,155 @@ export interface SubmissionStatusData {
   estimatedCompletion?: string;
 }
 
-interface SubmissionStatusProps {
+// Keep old name as alias
+export type SubmissionStatus = SubmissionStatusData;
+
+interface Props {
   submissions: SubmissionStatusData[];
   onViewDetails?: (caseNumber: string) => void;
 }
 
-const statusConfig = {
-  submitted: {
-    icon: Clock,
-    color: "blue",
-    label: "Submitted",
-    description: "Your report has been received",
-  },
-  under_review: {
-    icon: FileText,
-    color: "yellow",
-    label: "Under Review",
-    description: "Police are reviewing your report",
-  },
-  approved: {
-    icon: CheckCircle2,
-    color: "green",
-    label: "Approved",
-    description: "Report has been approved",
-  },
-  rejected: {
-    icon: XCircle,
-    color: "red",
-    label: "Rejected",
-    description: "Report requires revision",
-  },
-  action_required: {
-    icon: AlertCircle,
-    color: "orange",
-    label: "Action Required",
-    description: "You need to provide more information",
-  },
+const STATUS_BADGE: Record<string, string> = {
+  approved: "badge-green",
+  submitted: "badge-blue",
+  under_review: "badge-blue",
+  rejected: "badge-red",
+  action_required: "badge-yellow",
 };
 
-export default function SubmissionStatus({
-  submissions,
-  onViewDetails,
-}: SubmissionStatusProps) {
-  if (submissions.length === 0) {
-    return (
-      <div className="card p-6 text-center">
-        <FileText size={32} className="mx-auto text-[var(--muted)] mb-2 opacity-50" />
-        <p className="text-sm text-[var(--slate)]">No submission status to display</p>
-      </div>
-    );
-  }
+const STATUS_LABEL: Record<string, string> = {
+  approved: "Approved",
+  submitted: "Submitted",
+  under_review: "Under Review",
+  rejected: "Rejected",
+  action_required: "Action Required",
+};
+
+export default function SubmissionStatus({ submissions, onViewDetails }: Props) {
+  const [search, setSearch] = useState("");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 5;
+
+  const filtered = submissions
+    .filter(s => !search || s.title.toLowerCase().includes(search.toLowerCase()) || s.caseNumber.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => sortDir === "asc"
+      ? a.lastUpdated.localeCompare(b.lastUpdated)
+      : b.lastUpdated.localeCompare(a.lastUpdated));
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  if (!submissions.length) return (
+    <div className="card p-8 text-center text-sm" style={{ color: "var(--muted)" }}>No case status available</div>
+  );
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-bold text-[var(--navy)] uppercase tracking-wide">
-        Your Cases
-      </h3>
+    <div className="card overflow-hidden">
+      {/* Toolbar */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--border)" }}>
+        <div className="relative flex-1 max-w-xs">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }} />
+          <input type="search" placeholder="Search cases…" value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="input text-xs pl-8 h-8" />
+        </div>
+        <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
+          className="flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors"
+          style={{ borderColor: "var(--border)", color: "var(--slate)" }}>
+          Updated {sortDir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        </button>
+      </div>
 
-      {submissions.map((submission, idx) => {
-        const statusInfo =
-          statusConfig[submission.status as keyof typeof statusConfig];
-        const StatusIcon = statusInfo.icon;
-        const updatedDate = new Date(submission.lastUpdated);
-        const formattedUpdate = updatedDate.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-        });
-
-        return (
-          <motion.div
-            key={submission.caseNumber}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: idx * 0.08 }}
-            className="card p-4 border-l-4"
-            style={{
-              borderLeftColor: `var(--${statusInfo.color})`,
-              backgroundColor: `color-mix(in srgb, var(--${statusInfo.color}) 5%, transparent)`,
-            }}
-          >
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <div className="flex items-start gap-3 flex-1">
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, var(--${statusInfo.color}) 10%, transparent)`,
-                  }}
-                >
-                  <StatusIcon size={20} style={{ color: `var(--${statusInfo.color})` }} />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-[var(--navy)]">
-                        {submission.title}
-                      </p>
-                      <p className="text-xs font-mono text-[var(--slate)] mt-0.5">
-                        {submission.caseNumber}
-                      </p>
-                    </div>
-                    <span
-                      className="px-2 py-1 rounded text-[10px] font-semibold shrink-0"
-                      style={{
-                        backgroundColor: `color-mix(in srgb, var(--${statusInfo.color}) 15%, transparent)`,
-                        color: `var(--${statusInfo.color})`,
-                      }}
-                    >
-                      {statusInfo.label}
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr style={{ backgroundColor: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
+              {["Case #", "Title", "Status", "Submitted", "Last Updated", "Actions"].map(h => (
+                <th key={h} className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap"
+                  style={{ color: "var(--slate)" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
+            {paged.length === 0 ? (
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>No results</td></tr>
+            ) : paged.map(s => (
+              <>
+                <tr key={s.caseNumber} className="transition-colors cursor-pointer"
+                  style={{ backgroundColor: "var(--card-bg)" }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--surface2)")}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = "var(--card-bg)")}
+                  onClick={() => setExpanded(expanded === s.caseNumber ? null : s.caseNumber)}>
+                  <td className="px-4 py-3 font-mono text-xs font-bold" style={{ color: "var(--green)" }}>{s.caseNumber}</td>
+                  <td className="px-4 py-3 font-medium max-w-[160px] truncate" style={{ color: "var(--navy)" }}>{s.title}</td>
+                  <td className="px-4 py-3">
+                    <span className={`badge ${STATUS_BADGE[s.status] ?? "badge-gray"} text-[11px]`}>
+                      {STATUS_LABEL[s.status] ?? s.status}
                     </span>
-                  </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
+                    {new Date(s.submittedDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
+                    {new Date(s.lastUpdated).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <button onClick={e => { e.stopPropagation(); setExpanded(expanded === s.caseNumber ? null : s.caseNumber); }}
+                        title="Details" className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors">
+                        <Info size={14} />
+                      </button>
+                      {onViewDetails && (
+                        <button onClick={e => { e.stopPropagation(); onViewDetails(s.caseNumber); }}
+                          className="px-2 py-1 rounded-lg text-[11px] font-semibold text-white transition-colors"
+                          style={{ backgroundColor: "var(--green)" }}>View</button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+                {/* Expandable notes row */}
+                {expanded === s.caseNumber && (s.notes || s.nextSteps) && (
+                  <tr key={`${s.caseNumber}-detail`}>
+                    <td colSpan={6} className="px-4 py-3" style={{ backgroundColor: "var(--surface2)" }}>
+                      {s.notes && (
+                        <p className="text-xs mb-1" style={{ color: "var(--charcoal)" }}>
+                          <span className="font-semibold">Note: </span>{s.notes}
+                        </p>
+                      )}
+                      {s.nextSteps && (
+                        <p className="text-xs" style={{ color: "var(--charcoal)" }}>
+                          <span className="font-semibold">Next Step: </span>{s.nextSteps}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-                  <p className="text-xs text-[var(--slate)] mt-2">
-                    {statusInfo.description}
-                  </p>
-
-                  {submission.notes && (
-                    <p className="text-xs text-[var(--charcoal)] mt-2 p-2 bg-[var(--surface2)] rounded">
-                      <span className="font-semibold">Note:</span> {submission.notes}
-                    </p>
-                  )}
-
-                  {submission.nextSteps && (
-                    <p className="text-xs text-[var(--charcoal)] mt-2 flex items-start gap-2">
-                      <ArrowRight size={12} className="mt-0.5 shrink-0" />
-                      <span>
-                        <span className="font-semibold">Next Step:</span> {submission.nextSteps}
-                      </span>
-                    </p>
-                  )}
-
-                  <p className="text-[10px] text-[var(--muted)] mt-2">
-                    Last updated: {formattedUpdate}
-                    {submission.estimatedCompletion && (
-                      <>
-                        {" • "}
-                        Est. completion:{" "}
-                        {new Date(submission.estimatedCompletion).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {onViewDetails && (
-                <motion.button
-                  whileHover={{ x: 3 }}
-                  onClick={() => onViewDetails(submission.caseNumber)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white shrink-0"
-                  style={{
-                    backgroundColor: `var(--${statusInfo.color})`,
-                  }}
-                >
-                  View
-                </motion.button>
-              )}
-            </div>
-          </motion.div>
-        );
-      })}
+      {/* Pagination */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-t text-xs" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
+        <span>Showing {Math.min((page - 1) * pageSize + 1, filtered.length)}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
+        <div className="flex items-center gap-1">
+          <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
+            className="px-2 py-1 rounded border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>‹</button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+            <button key={p} onClick={() => setPage(p)}
+              className="px-2 py-1 rounded border text-xs font-semibold"
+              style={{ borderColor: "var(--border)", backgroundColor: p === page ? "var(--green)" : "transparent", color: p === page ? "white" : "var(--charcoal)" }}>
+              {p}
+            </button>
+          ))}
+          <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)}
+            className="px-2 py-1 rounded border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>›</button>
+        </div>
+      </div>
     </div>
   );
 }
