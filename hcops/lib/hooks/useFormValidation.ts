@@ -87,6 +87,7 @@ export function useFormValidation<T extends Record<string, any>>(
     values,
     errors,
     touched,
+    setValues,
     setFieldValue,
     setFieldTouched,
     validateForm,

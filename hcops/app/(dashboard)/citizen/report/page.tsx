@@ -15,7 +15,7 @@ import {
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
-import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
+import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
@@ -67,28 +67,6 @@ const mockSubmissions: Submission[] = [
   },
 ];
 
-// Mock drafts
-const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "Assault Incident - In Progress",
-    formType: "crime_report",
-    savedAt: new Date(Date.now() - 3600000).toISOString(),
-    progress: 65,
-    fieldsFilled: 7,
-    totalFields: 10,
-  },
-  {
-    id: "draft-2",
-    title: "Fraud Report - Started",
-    formType: "crime_report",
-    savedAt: new Date(Date.now() - 7200000).toISOString(),
-    progress: 30,
-    fieldsFilled: 3,
-    totalFields: 10,
-  },
-];
-
 // Mock submission status
 const mockStatuses: SubmissionStatusType[] = [
   {
@@ -112,7 +90,7 @@ const mockStatuses: SubmissionStatusType[] = [
 ];
 
 export default function CrimeReportPage() {
-  const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
+  const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
   const [submitted, setSubmitted] = useState(false);
@@ -121,6 +99,8 @@ export default function CrimeReportPage() {
   const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
+  const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
+    useLocalDrafts("crime_report", "Crime Report", Object.keys(initialValues).length, values, setValues, showForm);
 
   const handleSubmit = useCallback(
     async (formData: any) => {
@@ -152,6 +132,7 @@ export default function CrimeReportPage() {
         reports.push({ caseNumber: caseNum, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
         localStorage.setItem("hcops_reports", JSON.stringify(reports));
       } catch {}
+      clearDraft();
       setSubmitted(true);
       success("Crime report submitted successfully!");
       setShowForm(false);
@@ -170,6 +151,7 @@ export default function CrimeReportPage() {
           reports.push({ caseNumber: generated, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
           localStorage.setItem("hcops_reports", JSON.stringify(reports));
         } catch {}
+        clearDraft();
         setSubmitted(true);
         setShowForm(false);
       },
@@ -235,7 +217,7 @@ export default function CrimeReportPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={16} /> New Crime Report
           </button>
         )}
@@ -286,15 +268,15 @@ export default function CrimeReportPage() {
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
           <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
           <DraftManager
-            drafts={mockDrafts}
-            onEdit={(d) => console.log("Resume draft:", d)}
-            onDelete={(id) => console.log("Delete draft:", id)}
+            drafts={drafts}
+            onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }}
+            onDelete={deleteDraft}
             maxItems={3}
           />
         </motion.section>
 
         {/* Form Section */}
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report a New Crime" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="lg" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single">
               <FormGroup title="Your Information" twoColumn>
                 <FormInput
@@ -395,9 +377,12 @@ export default function CrimeReportPage() {
               />
 
               <div className="flex gap-2 pt-4">
+                <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">
+                  Save Draft
+                </button>
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
+                  onClick={() => { saveDraft(); setShowForm(false); }}
                   className="flex-1 btn-secondary text-center text-sm"
                 >
                   Cancel

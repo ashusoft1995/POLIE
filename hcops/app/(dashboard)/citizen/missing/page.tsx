@@ -7,7 +7,7 @@ import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
-import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
+import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { missingPersonApi } from "@/lib/api-client";
 
@@ -56,18 +56,6 @@ const mockSubmissions: Submission[] = [
   },
 ];
 
-const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "Missing Person Report - In Progress",
-    formType: "missing_person",
-    savedAt: new Date(Date.now() - 7200000).toISOString(),
-    progress: 50,
-    fieldsFilled: 5,
-    totalFields: 10,
-  },
-];
-
 const mockStatuses: SubmissionStatusType[] = [
   {
     caseNumber: "MIS-2024-001",
@@ -89,7 +77,7 @@ const mockStatuses: SubmissionStatusType[] = [
 ];
 
 export default function MissingPersonPage() {
-  const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
+  const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
   const [submitted, setSubmitted] = useState(false);
@@ -98,6 +86,8 @@ export default function MissingPersonPage() {
   const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
+  const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
+    useLocalDrafts("missing_person", "Missing Person Report", Object.keys(initialValues).length, values, setValues, showForm);
 
   const { state, submit } = useFormSubmit(async (data) => {
     try {
@@ -138,6 +128,7 @@ export default function MissingPersonPage() {
         if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
         localStorage.setItem("hcops_missing", JSON.stringify(saved));
       } catch { }
+      clearDraft();
       setSubmitted(true);
       success("Missing person report submitted!");
       setShowForm(false);
@@ -190,7 +181,7 @@ export default function MissingPersonPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> Report Missing Person
           </button>
         )}
@@ -223,10 +214,10 @@ export default function MissingPersonPage() {
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
-        <DraftManager drafts={mockDrafts} maxItems={3} />
+        <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Missing Person" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="lg" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single">
           <FormGroup title="Your Information" twoColumn>
             <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
@@ -256,7 +247,8 @@ export default function MissingPersonPage() {
           </FormGroup>
 
           <div className="flex gap-2 pt-4">
-            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">Save Draft</button>
+            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
           </div>
         </Form>

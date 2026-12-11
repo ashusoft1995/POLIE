@@ -7,7 +7,7 @@ import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
-import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
+import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { nominationApi } from "@/lib/api-client";
 
@@ -50,18 +50,6 @@ const mockSubmissions: Submission[] = [
   },
 ];
 
-const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "Officer Nomination - In Progress",
-    formType: "nomination",
-    savedAt: new Date(Date.now() - 3600000).toISOString(),
-    progress: 70,
-    fieldsFilled: 5,
-    totalFields: 7,
-  },
-];
-
 const mockStatuses: SubmissionStatusType[] = [
   {
     caseNumber: "NOM-2024-001",
@@ -74,7 +62,7 @@ const mockStatuses: SubmissionStatusType[] = [
 ];
 
 export default function NominationPage() {
-  const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
+  const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
   const [submitted, setSubmitted] = useState(false);
@@ -83,6 +71,8 @@ export default function NominationPage() {
   const [showForm, setShowForm] = useState(false);
 
   const { toasts, removeToast, success, error: showError } = useToast();
+  const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
+    useLocalDrafts("nomination", "Officer Nomination", Object.keys(initialValues).length, values, setValues, showForm);
 
   const { state, submit } = useFormSubmit(async (data) => {
     try {
@@ -118,6 +108,7 @@ export default function NominationPage() {
         if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
         localStorage.setItem("hcops_nominations", JSON.stringify(saved));
       } catch { }
+      clearDraft();
       setSubmitted(true);
       success("Nomination submitted successfully!");
       setShowForm(false);
@@ -170,7 +161,7 @@ export default function NominationPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> Nominate an Officer
           </button>
         )}
@@ -203,10 +194,10 @@ export default function NominationPage() {
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
-        <DraftManager drafts={mockDrafts} maxItems={3} />
+        <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Nominate an Officer" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="lg" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single">
           <FormGroup title="Your Information" twoColumn>
             <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
@@ -229,7 +220,8 @@ export default function NominationPage() {
           </FormGroup>
 
           <div className="flex gap-2 pt-4">
-            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">Save Draft</button>
+            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Nomination</FormButton>
           </div>
         </Form>

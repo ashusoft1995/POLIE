@@ -9,6 +9,7 @@ export interface Draft {
   progress: number;
   fieldsFilled: number;
   totalFields: number;
+  data?: Record<string, any>;
 }
 
 interface Props {
@@ -75,9 +76,10 @@ export default function DraftManager({ drafts, onEdit, onDelete, emptyMessage = 
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
                     {onEdit && (
-                      <button onClick={() => onEdit(d)} title="Resume"
-                        className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors">
+                      <button onClick={() => onEdit(d)} title="Continue draft"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-blue-100 text-blue-600 text-xs font-semibold transition-colors">
                         <Edit2 size={14} />
+                        Continue
                       </button>
                     )}
                     {onDelete && (
