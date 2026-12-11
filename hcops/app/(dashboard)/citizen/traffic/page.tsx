@@ -102,17 +102,14 @@ export default function TrafficPage() {
         reporterEmail: data.reporterEmail,
         incidentType: data.incidentType,
         vehicleType: data.vehicleType,
-        licensePlate: data.licensePlate,
-        driverDescription: data.driverDescription,
-        witnessInfo: data.witnessInfo,
-        injuriesReported: data.injuriesFlag,
+        vehiclePlateNumber: data.licensePlate,
         description: data.description,
-        incidentLocation: data.incidentLocation,
-        incidentDate: data.incidentDate,
-        status: "PENDING",
-        submittedAt: new Date().toISOString(),
+        location: data.incidentLocation,
+        incidentDate: data.incidentDate ? `${data.incidentDate}T00:00:00` : null,
+        injuredCount: data.injuriesFlag ? 1 : 0,
+        policeNotified: true,
       });
-      return result?.reportNumber || result?.caseNumber ||
+      return result?.data?.reportNumber || result?.data?.caseNumber || result?.reportNumber || result?.caseNumber ||
         `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     } catch {
       const caseNum = `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;

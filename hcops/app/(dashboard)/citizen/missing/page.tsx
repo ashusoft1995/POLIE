@@ -104,18 +104,16 @@ export default function MissingPersonPage() {
       const result = await missingPersonApi.submit({
         reporterName: data.reporterName,
         reporterPhone: data.reporterPhone,
-        reporterRelation: data.reporterRelation,
+        reporterRelationship: data.reporterRelation,
         missingPersonName: data.missingName,
-        age: data.age,
+        missingPersonAge: data.age ? parseInt(data.age) : null,
         gender: data.gender,
         lastSeenLocation: data.lastSeenLocation,
-        lastSeenDate: data.lastSeenDate,
+        lastSeenDate: data.lastSeenDate ? `${data.lastSeenDate}T00:00:00` : null,
         physicalDescription: data.physicalDescription,
-        distinguishingFeatures: data.distinguishingFeatures,
-        status: "PENDING",
-        submittedAt: new Date().toISOString(),
+        circumstances: data.distinguishingFeatures,
       });
-      return result?.caseNumber || result?.referenceNumber ||
+      return result?.data?.caseNumber || result?.data?.referenceNumber || result?.caseNumber || result?.referenceNumber ||
         `MIS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     } catch {
       // Backend unavailable — save locally and return generated case number

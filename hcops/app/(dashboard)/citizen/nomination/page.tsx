@@ -90,14 +90,11 @@ export default function NominationPage() {
         nominatorName: data.nominatorName,
         nominatorPhone: data.nominatorPhone,
         nominatorEmail: data.nominatorEmail,
-        officerBadge: data.officerBadge,
+        officerBadgeNumber: data.officerBadge,
         category: data.category,
         reason: data.reason,
-        impact: data.impact,
-        status: "PENDING",
-        submittedAt: new Date().toISOString(),
       });
-      return result?.referenceNumber || result?.caseNumber ||
+      return result?.data?.referenceNumber || result?.data?.caseNumber || result?.referenceNumber || result?.caseNumber ||
         `NOM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     } catch {
       // Backend unavailable — save locally
