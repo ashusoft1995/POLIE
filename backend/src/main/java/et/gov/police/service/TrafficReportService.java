@@ -30,6 +30,14 @@ public class TrafficReportService {
     @Autowired
     private TrafficReportRepository trafficReportRepository;
 
+    public List<TrafficReport> getAllReports() {
+        return trafficReportRepository.findAll(Sort.by("submittedAt").descending());
+    }
+
+    public TrafficReport submitReport(TrafficReportRequest request) {
+        return createReport(request);
+    }
+
     public Page<TrafficReport> getAllReports(int page, int limit, Optional<String> status) {
         log.info("Fetching traffic reports - page: {}, limit: {}", page, limit);
         Sort sort = Sort.by("createdAt").descending();
@@ -50,33 +58,37 @@ public class TrafficReportService {
         TrafficReport report = new TrafficReport();
         report.setReporterName(request.getReporterName());
         report.setReporterPhone(request.getReporterPhone());
-        report.setLicensePlate(request.getLicensePlate());
+        report.setReporterEmail(request.getReporterEmail());
+        report.setVehiclePlateNumber(request.getVehiclePlateNumber());
         report.setVehicleType(request.getVehicleType());
+        report.setVehicleColor(request.getVehicleColor());
         report.setIncidentType(request.getIncidentType());
-        report.setSeverity(request.getSeverity());
         report.setLocation(request.getLocation());
-        report.setIncidentDate(request.getIncidentDate());
+        report.setIncidentDate(request.getIncidentDate() != null ? request.getIncidentDate() : LocalDateTime.now());
         report.setDescription(request.getDescription());
-        report.setStatus(TrafficReport.ReportStatus.DRAFT);
-        report.setCreatedAt(LocalDateTime.now());
+        report.setInjuredCount(request.getInjuredCount() != null ? request.getInjuredCount() : 0);
+        report.setFatalitiesCount(request.getFatalitiesCount() != null ? request.getFatalitiesCount() : 0);
+        report.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
+        report.setStatus(TrafficReport.ReportStatus.PENDING);
+        report.setSubmittedAt(LocalDateTime.now());
+
+        // Generate report number
+        String reportNumber = "TRF-" + LocalDateTime.now().getYear() + "-"
+            + String.format("%03d", (int)(Math.random() * 900) + 100);
+        report.setReportNumber(reportNumber);
 
         TrafficReport saved = trafficReportRepository.save(report);
-        log.info("Traffic report created - id: {}", saved.getId());
+        log.info("Traffic report saved - id: {}, reportNumber: {}", saved.getId(), saved.getReportNumber());
         return saved;
     }
 
     public TrafficReport updateReport(Long id, TrafficReportRequest request) {
         log.info("Updating traffic report - id: {}", id);
-        validateTrafficRequest(request);
-        
         TrafficReport report = getReportById(id);
-        report.setReporterName(request.getReporterName());
-        report.setReporterPhone(request.getReporterPhone());
-        report.setLicensePlate(request.getLicensePlate());
-        report.setSeverity(request.getSeverity());
-        report.setDescription(request.getDescription());
-        report.setUpdatedAt(LocalDateTime.now());
-        
+        if (request.getReporterName() != null) report.setReporterName(request.getReporterName());
+        if (request.getReporterPhone() != null) report.setReporterPhone(request.getReporterPhone());
+        if (request.getVehiclePlateNumber() != null) report.setVehiclePlateNumber(request.getVehiclePlateNumber());
+        if (request.getDescription() != null) report.setDescription(request.getDescription());
         return trafficReportRepository.save(report);
     }
 
@@ -88,6 +100,9 @@ public class TrafficReportService {
 
     public List<TrafficReport> getReportsByStatus(TrafficReport.ReportStatus status) {
         log.info("Fetching traffic reports by status - status: {}", status);
+        if (status == null) {
+            return trafficReportRepository.findAll(Sort.by("submittedAt").descending());
+        }
         return trafficReportRepository.findByStatusOrderBySubmittedAtDesc(status);
     }
 

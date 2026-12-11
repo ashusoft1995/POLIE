@@ -23,7 +23,7 @@ public class TrafficReportController {
     @PostMapping
     public ResponseEntity<ApiResponse<TrafficReport>> submitReport(@RequestBody TrafficReportRequest request) {
         try {
-            TrafficReport report = trafficReportService.submitReport(request);
+            TrafficReport report = trafficReportService.createReport(request);
             return ResponseEntity.ok(new ApiResponse<>(true, "Traffic report submitted successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
