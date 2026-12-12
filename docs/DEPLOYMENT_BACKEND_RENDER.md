@@ -316,7 +316,7 @@ LOG_LEVEL=INFO
 
 After successful deployment:
 ```
-Your backend URL: https://police-hub-backend.onrender.com
+Your backend URL: https://hossana-police-backend.onrender.com
 ```
 
 ---
@@ -404,20 +404,20 @@ logging.pattern.console=%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} -
 
 ```bash
 # Check if service is running
-curl https://police-hub-backend.onrender.com/health
+curl https://hossana-police-backend.onrender.com/health
 
 # Should return:
 # {"status":"UP"}
 
 # Or with API
-curl https://police-hub-backend.onrender.com/api/auth/status
+curl https://hossana-police-backend.onrender.com/api/auth/status
 
 # Test MFA endpoint
-curl -X POST https://police-hub-backend.onrender.com/api/auth/mfa/setup \
+curl -X POST https://hossana-police-backend.onrender.com/api/auth/mfa/setup \
   -H "Authorization: Bearer YOUR_TOKEN"
 
 # Test rate limiting
-curl https://police-hub-backend.onrender.com/api/crime-reports
+curl https://hossana-police-backend.onrender.com/api/crime-reports
 # Should return response with X-RateLimit-Remaining header
 ```
 
@@ -444,15 +444,15 @@ SELECT COUNT(*) FROM crime_reports;  # Test query
 
 ```bash
 # Test crime reports endpoint
-curl -X GET https://police-hub-backend.onrender.com/api/crime-reports
+curl -X GET https://hossana-police-backend.onrender.com/api/crime-reports
 
 # Test login endpoint
-curl -X POST https://police-hub-backend.onrender.com/api/auth/login \
+curl -X POST https://hossana-police-backend.onrender.com/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin123"}'
 
 # Test audit logs endpoint
-curl -X GET https://police-hub-backend.onrender.com/api/admin/audit-logs \
+curl -X GET https://hossana-police-backend.onrender.com/api/admin/audit-logs \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -578,7 +578,7 @@ java -jar target/police-hub-*.jar
 
 ## 🎯 WHAT YOU'LL HAVE AFTER DEPLOYMENT
 
-✅ **Backend API Running** - https://police-hub-backend.onrender.com  
+✅ **Backend API Running** - https://hossana-police-backend.onrender.com
 ✅ **Database Set Up** - PostgreSQL with 12 entities  
 ✅ **Performance Indexes** - 50+ indexes for speed  
 ✅ **Security Features** - MFA, rate limiting, audit logging  
@@ -591,7 +591,7 @@ java -jar target/police-hub-*.jar
 
 After backend deployment is successful:
 
-1. **Get your backend URL** - `https://police-hub-backend.onrender.com`
+1. **Get your backend URL** - `https://hossana-police-backend.onrender.com`
 2. **Copy this URL** - You'll need it for frontend deployment
 3. **Continue to Frontend Deployment** - See `DEPLOYMENT_FRONTEND_VERCEL.md`
 

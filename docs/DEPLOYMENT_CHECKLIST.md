@@ -85,9 +85,9 @@
 - [ ] Click "Deploy" on Render
 - [ ] Wait for build to complete (5-10 minutes)
 - [ ] Check Render logs for "BUILD SUCCESS"
-- [ ] Get backend URL: https://police-hub-backend.onrender.com
-- [ ] Test health: `curl https://police-hub-backend.onrender.com/health`
-- [ ] Test API: `curl https://police-hub-backend.onrender.com/api/crime-reports`
+- [ ] Get backend URL: https://hossana-police-backend.onrender.com
+- [ ] Test health: `curl https://hossana-police-backend.onrender.com/health`
+- [ ] Test API: `curl https://hossana-police-backend.onrender.com/api/crime-reports`
 
 ### Verification
 
@@ -129,7 +129,7 @@
 
 ### Environment Variables (Vercel)
 
-- [ ] Set `NEXT_PUBLIC_API_URL`: https://police-hub-backend.onrender.com
+- [ ] Set `NEXT_PUBLIC_API_URL`: https://hossana-police-backend.onrender.com
 - [ ] Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: (optional, for push notifications)
 - [ ] Set `NODE_ENV`: `production`
 
@@ -381,7 +381,7 @@
 
 | Component | Environment | URL | Status |
 |-----------|-------------|-----|--------|
-| Backend | Render | https://police-hub-backend.onrender.com | ✅ |
+| Backend | Render | https://hossana-police-backend.onrender.com | ✅ |
 | Frontend | Vercel | https://hcops.vercel.app | ✅ |
 | Database | Neon | postgresql://... | ✅ |
 

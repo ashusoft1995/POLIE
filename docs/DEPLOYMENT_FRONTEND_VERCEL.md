@@ -258,7 +258,7 @@ Install Command: npm install
 **In Vercel Dashboard → Settings → Environment Variables:**
 
 ```
-NEXT_PUBLIC_API_URL=https://police-hub-backend.onrender.com
+NEXT_PUBLIC_API_URL=https://hossana-police-backend.onrender.com
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_key
 NODE_ENV=production
 ```
@@ -290,7 +290,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_key
 
 # .env.production (for production)
-NEXT_PUBLIC_API_URL=https://police-hub-backend.onrender.com
+NEXT_PUBLIC_API_URL=https://hossana-police-backend.onrender.com
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_key
 ```
 
@@ -309,7 +309,7 @@ const withPWA = require('next-pwa')({
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    domains: ['localhost', 'police-hub-backend.onrender.com'],
+    domains: ['localhost', 'hossana-police-backend.onrender.com'],
     unoptimized: true, // For static export if needed
   },
   compress: true,
@@ -325,7 +325,10 @@ module.exports = withPWA(nextConfig);
 ```typescript
 // lib/api.ts or similar
 export const API_BASE_URL = 
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? 'https://hossana-police-backend.onrender.com'
+    : 'http://localhost:8080');
 
 export const apiClient = {
   get: async (path: string) => {
@@ -546,7 +549,7 @@ ls -la public/images/
 
 # 3. Update next.config.js image domains
 images: {
-  domains: ['localhost', 'police-hub-backend.onrender.com'],
+  domains: ['localhost', 'hossana-police-backend.onrender.com'],
 }
 
 # 4. Rebuild and redeploy
@@ -669,7 +672,7 @@ After frontend deployment is successful:
 
 1. **Test Full Application**
    - Frontend at https://hcops.vercel.app
-   - Backend at https://police-hub-backend.onrender.com
+   - Backend at https://hossana-police-backend.onrender.com
    - Try logging in
    - Test all features
 

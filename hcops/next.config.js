@@ -13,6 +13,10 @@ const withPWA = require('next-pwa')({
   sw: '/sw.js',
 });
 
+const defaultApiUrl = process.env.NODE_ENV === 'production'
+  ? 'https://hossana-police-backend.onrender.com'
+  : 'http://localhost:8080';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Strict mode for development
@@ -29,7 +33,7 @@ const nextConfig = {
 
   // Environment variables
   env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || defaultApiUrl,
   },
 
   // Headers for security
