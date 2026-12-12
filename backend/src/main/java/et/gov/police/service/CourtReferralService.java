@@ -1,100 +1,152 @@
 package et.gov.police.service;
 
+import et.gov.police.dto.ApproveReferralRequest;
 import et.gov.police.dto.CourtReferralRequest;
-import et.gov.police.model.CourtReferral;
-import et.gov.police.model.Case;
-import et.gov.police.repository.CourtReferralRepository;
+import et.gov.police.dto.CourtSubmissionRequest;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import et.gov.police.model.Case;
+import et.gov.police.model.CourtReferral;
+import et.gov.police.model.Role;
+import et.gov.police.model.User;
+import et.gov.police.repository.CaseRepository;
+import et.gov.police.repository.CourtReferralRepository;
+import et.gov.police.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
+import java.util.UUID;
 
-/**
- * Service for Court Referral management
- */
-@Slf4j
 @Service
 @Transactional
 public class CourtReferralService {
+    private final CourtReferralRepository courtReferralRepository;
+    private final CaseRepository caseRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private CourtReferralRepository courtReferralRepository;
-
-    public Page<CourtReferral> getAllReferrals(int page, int limit, Optional<String> status) {
-        log.info("Fetching court referrals");
-        Sort sort = Sort.by("submittedAt").descending();
-        Pageable pageable = PageRequest.of(page, limit, sort);
-        return courtReferralRepository.findAll(pageable);
+    public CourtReferralService(
+            CourtReferralRepository courtReferralRepository,
+            CaseRepository caseRepository,
+            UserRepository userRepository) {
+        this.courtReferralRepository = courtReferralRepository;
+        this.caseRepository = caseRepository;
+        this.userRepository = userRepository;
     }
 
-    public CourtReferral getReferralById(Long id) {
-        log.info("Fetching referral - id: {}", id);
-        return courtReferralRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Court referral not found"));
-    }
-
-    public CourtReferral createReferral(CourtReferralRequest request, Case caseEntity) {
-        log.info("Creating court referral for case - caseId: {}", caseEntity.getId());
-        validateCourtReferralRequest(request);
+    public CourtReferral submitReferral(CourtReferralRequest request, Long detectiveId) {
+        if (request == null || request.getCaseId() == null
+                || request.getInvestigationSummary() == null
+                || request.getInvestigationSummary().isBlank()) {
+            throw new ValidationException("Case and investigation summary are required.");
+        }
+        User detective = getActiveUser(detectiveId, Role.DETECTIVE);
+        Case caseEntity = caseRepository.findById(request.getCaseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Case not found."));
+        if (courtReferralRepository.existsByCaseEntity(caseEntity)) {
+            throw new ValidationException("A court referral already exists for this case.");
+        }
 
         CourtReferral referral = new CourtReferral();
+        referral.setReferralNumber("CR-" + Year.now() + "-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
         referral.setCaseEntity(caseEntity);
-        referral.setCourtName(request.getCourtName());
-        referral.setCharges(request.getCharges());
-        referral.setRecommendedSentence(request.getRecommendedSentence());
-        referral.setAdditionalNotes(request.getAdditionalNotes());
-        referral.setStatus(CourtReferral.ReferralStatus.PENDING);
+        referral.setSubmittedByDetective(detective);
+        referral.setInvestigationSummary(request.getInvestigationSummary().trim());
+        referral.setRecommendedCharges(request.getRecommendedCharges());
+        referral.setWitnessDetails(request.getWitnessDetails());
+        referral.setEvidenceSummary(request.getEvidenceSummary());
         referral.setSubmittedAt(LocalDateTime.now());
-
-        CourtReferral saved = courtReferralRepository.save(referral);
-        log.info("Court referral created - id: {}", saved.getId());
-        return saved;
-    }
-
-    public CourtReferral approveReferral(Long id) {
-        log.info("Approving court referral - id: {}", id);
-        CourtReferral referral = getReferralById(id);
-        referral.setStatus(CourtReferral.ReferralStatus.APPROVED);
-        referral.setApprovedAt(LocalDateTime.now());
+        referral.setStatus(CourtReferral.ReferralStatus.PENDING_APPROVAL);
         return courtReferralRepository.save(referral);
     }
 
-    public CourtReferral rejectReferral(Long id, String reason) {
-        log.info("Rejecting court referral - id: {}", id);
+    public CourtReferral approveReferral(Long id, ApproveReferralRequest request, Long headId) {
+        if (request == null) {
+            throw new ValidationException("Referral decision is required.");
+        }
+        User head = getActiveUser(headId, Role.POLICE_HEAD);
         CourtReferral referral = getReferralById(id);
-        referral.setStatus(CourtReferral.ReferralStatus.REJECTED);
-        referral.setRejectionReason(reason);
+        if (referral.getStatus() != CourtReferral.ReferralStatus.PENDING_APPROVAL
+                && referral.getStatus() != CourtReferral.ReferralStatus.RETURNED_FOR_REVISION) {
+            throw new ValidationException("Only pending referrals can be reviewed.");
+        }
+
+        referral.setApprovedByHead(head);
+        referral.setHeadRemarks(request.getHeadRemarks());
+        if (request.isApproved()) {
+            referral.setStatus(CourtReferral.ReferralStatus.APPROVED);
+            referral.setApprovedAt(LocalDateTime.now());
+            referral.setRejectionReason(null);
+            referral.setRejectedAt(null);
+        } else {
+            referral.setStatus(CourtReferral.ReferralStatus.REJECTED);
+            referral.setRejectionReason(request.getRejectionReason());
+            referral.setRejectedAt(LocalDateTime.now());
+        }
         return courtReferralRepository.save(referral);
     }
 
-    public void deleteReferral(Long id) {
-        log.info("Deleting court referral - id: {}", id);
+    public CourtReferral recordCourtSubmission(Long id, CourtSubmissionRequest request) {
+        if (request == null || isBlank(request.getCourtSubmissionReceipt())
+                || isBlank(request.getSubmittedByOfficerName())
+                || isBlank(request.getSubmittedByOfficerBadge())
+                || isBlank(request.getCourtName())) {
+            throw new ValidationException("Court, receipt, and submitting officer details are required.");
+        }
         CourtReferral referral = getReferralById(id);
-        courtReferralRepository.delete(referral);
+        if (referral.getStatus() != CourtReferral.ReferralStatus.APPROVED) {
+            throw new ValidationException("Only an approved referral can be submitted to court.");
+        }
+
+        referral.setCourtSubmissionReceipt(request.getCourtSubmissionReceipt().trim());
+        referral.setSubmittedByOfficerName(request.getSubmittedByOfficerName().trim());
+        referral.setSubmittedByOfficerBadge(request.getSubmittedByOfficerBadge().trim());
+        referral.setCourtName(request.getCourtName().trim());
+        referral.setSentToCourtAt(LocalDateTime.now());
+        referral.setStatus(CourtReferral.ReferralStatus.SENT_TO_COURT);
+        referral.getCaseEntity().setStatus(Case.CaseStatus.PENDING_COURT);
+        caseRepository.save(referral.getCaseEntity());
+        return courtReferralRepository.save(referral);
     }
 
+    @Transactional(readOnly = true)
+    public List<CourtReferral> getAllReferrals() {
+        return courtReferralRepository.findAllOrderBySubmittedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
     public List<CourtReferral> getReferralsByStatus(CourtReferral.ReferralStatus status) {
-        log.info("Fetching referrals by status");
         return courtReferralRepository.findByStatus(status);
     }
 
-    private void validateCourtReferralRequest(CourtReferralRequest request) {
-        if (request.getCourtName() == null || request.getCourtName().isEmpty()) {
-            throw new ValidationException("Court name is required");
+    @Transactional(readOnly = true)
+    public List<CourtReferral> getReferralsByDetective(Long detectiveId) {
+        return courtReferralRepository.findByDetectiveId(detectiveId);
+    }
+
+    @Transactional(readOnly = true)
+    public CourtReferral getReferralById(Long id) {
+        return courtReferralRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Court referral not found."));
+    }
+
+    private User getActiveUser(Long id, Role role) {
+        if (id == null) {
+            throw new ValidationException("User id is required.");
         }
-        
-        if (request.getCharges() == null || request.getCharges().isEmpty()) {
-            throw new ValidationException("Charges are required");
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (user.getRole() != role || !user.isEnabled()) {
+            throw new ValidationException("User does not have the required active role.");
         }
+        return user;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

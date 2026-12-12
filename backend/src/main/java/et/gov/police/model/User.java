@@ -1,5 +1,6 @@
 package et.gov.police.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -29,6 +30,7 @@ public class User {
 
     @NotBlank
     @Column(nullable = false)
+    @JsonIgnore
     private String password;
 
     @Column(length = 100)
@@ -51,8 +53,10 @@ public class User {
     private boolean accountLocked = false;
 
     @Column(length = 6)
+    @JsonIgnore
     private String resetOtp;
 
+    @JsonIgnore
     private LocalDateTime resetOtpExpiry;
 
     @Column(nullable = false)

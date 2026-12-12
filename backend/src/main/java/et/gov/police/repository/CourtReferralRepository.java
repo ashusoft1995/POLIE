@@ -1,5 +1,6 @@
 package et.gov.police.repository;
 
+import et.gov.police.model.Case;
 import et.gov.police.model.CourtReferral;
 import et.gov.police.model.CourtReferral.ReferralStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,4 +24,6 @@ public interface CourtReferralRepository extends JpaRepository<CourtReferral, Lo
     List<CourtReferral> findAllOrderBySubmittedAtDesc();
     
     boolean existsByReferralNumber(String referralNumber);
+
+    boolean existsByCaseEntity(Case caseEntity);
 }

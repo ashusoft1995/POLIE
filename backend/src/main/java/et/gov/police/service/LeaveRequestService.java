@@ -1,17 +1,12 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.LeaveRequestDto;
-import et.gov.police.model.LeaveRequest;
-import et.gov.police.model.Employee;
-import et.gov.police.repository.LeaveRequestRepository;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import et.gov.police.model.LeaveRequest;
+import et.gov.police.model.User;
+import et.gov.police.repository.LeaveRequestRepository;
+import et.gov.police.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,169 +14,115 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
 
-/**
- * Service for Leave Request management
- */
-@Slf4j
 @Service
 @Transactional
 public class LeaveRequestService {
+    private final LeaveRequestRepository leaveRequestRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private LeaveRequestRepository leaveRequestRepository;
-
-    /**
-     * Get all leave requests with pagination
-     */
-    public Page<LeaveRequest> getAllLeaveRequests(int page, int limit, Optional<String> status) {
-        log.info("Fetching leave requests - page: {}, limit: {}", page, limit);
-        
-        Sort sort = Sort.by("requestedAt").descending();
-        Pageable pageable = PageRequest.of(page, limit, sort);
-        
-        if (status.isPresent()) {
-            return leaveRequestRepository.findByStatus(
-                LeaveRequest.LeaveStatus.valueOf(status.get()),
-                pageable
-            );
-        }
-        
-        return leaveRequestRepository.findAll(pageable);
+    public LeaveRequestService(LeaveRequestRepository leaveRequestRepository, UserRepository userRepository) {
+        this.leaveRequestRepository = leaveRequestRepository;
+        this.userRepository = userRepository;
     }
 
-    /**
-     * Get single leave request
-     */
-    public LeaveRequest getLeaveRequestById(Long id) {
-        log.info("Fetching leave request - id: {}", id);
-        return leaveRequestRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "Leave request not found with ID: " + id
-            ));
-    }
-
-    /**
-     * Create leave request
-     */
-    public LeaveRequest createLeaveRequest(LeaveRequestDto request, Employee employee) {
-        log.info("Creating leave request - employeeId: {}", employee.getId());
-        
-        validateLeaveRequest(request);
-        
+    public LeaveRequest submitLeaveRequest(LeaveRequestDto request, Long employeeId) {
+        validateRequest(request);
+        User employee = getEnabledUser(employeeId);
         LeaveRequest leave = new LeaveRequest();
         leave.setEmployee(employee);
-        leave.setLeaveType(LeaveRequest.LeaveType.valueOf(request.getLeaveType()));
+        leave.setLeaveType(parseLeaveType(request.getLeaveType()));
         leave.setStartDate(request.getStartDate());
         leave.setEndDate(request.getEndDate());
-        
-        // Calculate number of days
-        long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
-        leave.setNumberOfDays((int) days);
-        
-        leave.setReason(request.getReason());
+        leave.setNumberOfDays((int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1);
+        leave.setReason(request.getReason().trim());
+        leave.setContactDuringLeave(request.getContactDuringLeave());
         leave.setStatus(LeaveRequest.LeaveStatus.PENDING);
         leave.setRequestedAt(LocalDateTime.now());
-        
-        LeaveRequest saved = leaveRequestRepository.save(leave);
-        log.info("Leave request created successfully - id: {}", saved.getId());
-        return saved;
+        return leaveRequestRepository.save(leave);
     }
 
-    /**
-     * Approve leave request
-     */
-    public LeaveRequest approveLeaveRequest(Long id, Employee approver, String notes) {
-        log.info("Approving leave request - id: {}", id);
-        
-        LeaveRequest leave = getLeaveRequestById(id);
-        
-        if (leave.getStatus() != LeaveRequest.LeaveStatus.PENDING) {
-            throw new ValidationException("Only pending leave requests can be approved");
-        }
-        
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getAllLeaveRequests() {
+        return leaveRequestRepository.findAllByOrderByRequestedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public LeaveRequest getLeaveRequestById(Long id) {
+        return leaveRequestRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found."));
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getLeaveRequestsByStatus(LeaveRequest.LeaveStatus status) {
+        return leaveRequestRepository.findByStatusOrderByRequestedAtDesc(status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getEmployeeLeaveRequests(Long employeeId) {
+        return leaveRequestRepository.findByEmployeeOrderByRequestedAtDesc(getEnabledUser(employeeId));
+    }
+
+    public LeaveRequest approveLeaveRequest(Long id, Long approverId, String notes) {
+        LeaveRequest leave = requirePending(id);
         leave.setStatus(LeaveRequest.LeaveStatus.APPROVED);
-        leave.setApprovedBy(approver);
-        leave.setApprovedAt(LocalDateTime.now());
-        leave.setApprovalNotes(notes);
-        
-        LeaveRequest updated = leaveRequestRepository.save(leave);
-        log.info("Leave request approved successfully - id: {}", updated.getId());
-        return updated;
+        leave.setApprovedBy(getEnabledUser(approverId));
+        leave.setReviewedAt(LocalDateTime.now());
+        leave.setReviewNotes(notes);
+        return leaveRequestRepository.save(leave);
     }
 
-    /**
-     * Reject leave request
-     */
-    public LeaveRequest rejectLeaveRequest(Long id, String reason) {
-        log.info("Rejecting leave request - id: {}", id);
-        
-        LeaveRequest leave = getLeaveRequestById(id);
-        
-        if (leave.getStatus() != LeaveRequest.LeaveStatus.PENDING) {
-            throw new ValidationException("Only pending leave requests can be rejected");
-        }
-        
+    public LeaveRequest rejectLeaveRequest(Long id, Long approverId, String notes) {
+        LeaveRequest leave = requirePending(id);
         leave.setStatus(LeaveRequest.LeaveStatus.REJECTED);
-        leave.setRejectionReason(reason);
-        leave.setRejectedAt(LocalDateTime.now());
-        
-        LeaveRequest updated = leaveRequestRepository.save(leave);
-        log.info("Leave request rejected successfully - id: {}", updated.getId());
-        return updated;
+        leave.setApprovedBy(getEnabledUser(approverId));
+        leave.setReviewedAt(LocalDateTime.now());
+        leave.setReviewNotes(notes);
+        return leaveRequestRepository.save(leave);
     }
 
-    /**
-     * Get leave requests by employee
-     */
-    public List<LeaveRequest> getLeaveRequestsByEmployee(Employee employee) {
-        log.info("Fetching leave requests for employee - employeeId: {}", employee.getId());
-        return leaveRequestRepository.findByEmployeeOrderByRequestedAtDesc(employee);
-    }
-
-    /**
-     * Get pending leave requests
-     */
-    public List<LeaveRequest> getPendingLeaveRequests() {
-        log.info("Fetching pending leave requests");
-        return leaveRequestRepository.findByStatusOrderByRequestedAtDesc(LeaveRequest.LeaveStatus.PENDING);
-    }
-
-    /**
-     * Delete leave request
-     */
-    public void deleteLeaveRequest(Long id) {
-        log.info("Deleting leave request - id: {}", id);
-        
+    private LeaveRequest requirePending(Long id) {
         LeaveRequest leave = getLeaveRequestById(id);
-        
         if (leave.getStatus() != LeaveRequest.LeaveStatus.PENDING) {
-            throw new ValidationException("Cannot delete non-pending leave requests");
+            throw new ValidationException("Only pending leave requests can be reviewed.");
         }
-        
-        leaveRequestRepository.delete(leave);
-        log.info("Leave request deleted successfully - id: {}", id);
+        return leave;
     }
 
-    /**
-     * Validate leave request
-     */
-    private void validateLeaveRequest(LeaveRequestDto request) {
-        if (request.getStartDate() == null || request.getEndDate() == null) {
-            throw new ValidationException("Start and end dates are required");
+    private User getEnabledUser(Long id) {
+        if (id == null) {
+            throw new ValidationException("User id is required.");
         }
-        
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (!user.isEnabled()) {
+            throw new ValidationException("User account is disabled.");
+        }
+        return user;
+    }
+
+    private void validateRequest(LeaveRequestDto request) {
+        if (request == null || request.getStartDate() == null || request.getEndDate() == null) {
+            throw new ValidationException("Start and end dates are required.");
+        }
         if (request.getStartDate().isBefore(LocalDate.now())) {
-            throw new ValidationException("Start date cannot be in the past");
+            throw new ValidationException("Start date cannot be in the past.");
         }
-        
         if (request.getEndDate().isBefore(request.getStartDate())) {
-            throw new ValidationException("End date must be after start date");
+            throw new ValidationException("End date cannot be before start date.");
         }
-        
-        if (request.getLeaveType() == null || request.getLeaveType().isEmpty()) {
-            throw new ValidationException("Leave type is required");
+        if (request.getReason() == null || request.getReason().isBlank()) {
+            throw new ValidationException("A reason is required.");
+        }
+        parseLeaveType(request.getLeaveType());
+    }
+
+    private LeaveRequest.LeaveType parseLeaveType(String value) {
+        try {
+            return LeaveRequest.LeaveType.valueOf(value.trim().replace(' ', '_').toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new ValidationException("A valid leave type is required.");
         }
     }
 }

@@ -1,147 +1,154 @@
 package et.gov.police.service;
 
+import et.gov.police.dto.ApiResponse;
+import et.gov.police.dto.EmployeeRegistrationRequest;
+import et.gov.police.dto.ForgotPasswordRequest;
 import et.gov.police.dto.LoginRequest;
 import et.gov.police.dto.LoginResponse;
-import et.gov.police.dto.EmployeeRegistrationRequest;
-import et.gov.police.model.User;
+import et.gov.police.dto.ResetPasswordRequest;
+import et.gov.police.dto.VerifyOtpRequest;
+import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Role;
+import et.gov.police.model.User;
 import et.gov.police.repository.UserRepository;
 import et.gov.police.security.JwtTokenProvider;
-import et.gov.police.exception.ValidationException;
-import et.gov.police.exception.ResourceNotFoundException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
-/**
- * Service for Authentication
- */
-@Slf4j
 @Service
 @Transactional
 public class AuthService {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider tokenProvider;
+    private final EmailService emailService;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            EmailService emailService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+        this.emailService = emailService;
+    }
 
-    @Autowired
-    private JwtTokenProvider tokenProvider;
+    public ApiResponse<LoginResponse> login(LoginRequest request) {
+        if (request == null || request.getIdentifier() == null || request.getIdentifier().isBlank()
+                || request.getPassword() == null || request.getPassword().isBlank()) {
+            return ApiResponse.error("Username/email and password are required.");
+        }
 
-    /**
-     * Login user
-     */
-    public LoginResponse login(LoginRequest request) {
-        log.info("Attempting login for email: {}", request.getEmail());
-        
-        validateLoginRequest(request);
-        
+        User user = userRepository.findByUsernameOrEmail(request.getIdentifier().trim())
+                .orElse(null);
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            return ApiResponse.error("Invalid username/email or password.");
+        }
+        if (!user.isEnabled() || user.isAccountLocked()) {
+            return ApiResponse.error("This account is disabled or locked.");
+        }
+
+        user.setLastLoginAt(LocalDateTime.now());
+        String role = user.getRole().name();
+        LoginResponse response = LoginResponse.builder()
+                .accessToken(tokenProvider.generateAccessToken(user.getUsername(), role))
+                .refreshToken(tokenProvider.generateRefreshToken(user.getUsername()))
+                .tokenType("Bearer")
+                .expiresIn(tokenProvider.getExpirationMs() / 1000)
+                .user(LoginResponse.UserInfo.builder()
+                        .id(user.getId())
+                        .username(user.getUsername())
+                        .email(user.getEmail())
+                        .fullName(user.getFullName())
+                        .role(role)
+                        .badge(user.getBadge())
+                        .rank(user.getRank())
+                        .build())
+                .build();
+        return ApiResponse.success("Login successful.", response);
+    }
+
+    public ApiResponse<Void> forgotPassword(ForgotPasswordRequest request) {
+        if (request != null && request.getEmail() != null) {
+            userRepository.findByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT))
+                    .ifPresent(user -> {
+                        String otp = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+                        user.setResetOtp(otp);
+                        user.setResetOtpExpiry(LocalDateTime.now().plusMinutes(15));
+                        userRepository.save(user);
+                        emailService.sendOtpEmail(user.getEmail(), user.getFullName(), otp);
+                    });
+        }
+        return ApiResponse.ok("If the account exists, a password reset code has been sent.");
+    }
+
+    @Transactional(readOnly = true)
+    public ApiResponse<Void> verifyOtp(VerifyOtpRequest request) {
+        if (request == null) {
+            return ApiResponse.error("Email and code are required.");
+        }
         User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(() -> {
-                log.warn("Login failed - user not found: {}", request.getEmail());
-                return new ValidationException("Invalid email or password");
-            });
-        
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            log.warn("Login failed - invalid password for: {}", request.getEmail());
-            throw new ValidationException("Invalid email or password");
+                .orElse(null);
+        if (user == null || !user.isResetOtpValid(request.getOtp())) {
+            return ApiResponse.error("Invalid or expired reset code.");
         }
-        
-        if (!user.isActive()) {
-            log.warn("Login failed - user inactive: {}", request.getEmail());
-            throw new ValidationException("User account is inactive");
-        }
-        
-        // Generate JWT token
-        String token = tokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole());
-        LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
-        
-        log.info("Login successful for: {}", request.getEmail());
-        
-        return LoginResponse.builder()
-            .token(token)
-            .email(user.getEmail())
-            .role(user.getRole().toString())
-            .userId(user.getId())
-            .expiresAt(expiresAt)
-            .build();
+        return ApiResponse.ok("Reset code verified.");
     }
 
-    /**
-     * Register new user
-     */
+    public ApiResponse<Void> resetPassword(ResetPasswordRequest request) {
+        if (request == null) {
+            return ApiResponse.error("Email, code, and new password are required.");
+        }
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElse(null);
+        if (user == null || !user.isResetOtpValid(request.getOtp())) {
+            return ApiResponse.error("Invalid or expired reset code.");
+        }
+        if (request.getNewPassword() == null || request.getNewPassword().length() < 8) {
+            return ApiResponse.error("Password must be at least 8 characters.");
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.clearResetOtp();
+        userRepository.save(user);
+        return ApiResponse.ok("Password reset successfully.");
+    }
+
     public User register(EmployeeRegistrationRequest request) {
-        log.info("Registering new user: {}", request.getEmail());
-        
-        validateRegistrationRequest(request);
-        
-        // Check if email already exists
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            log.warn("Registration failed - email already exists: {}", request.getEmail());
-            throw new ValidationException("Email already registered");
+        if (request == null || request.getUsername() == null || request.getUsername().isBlank()
+                || request.getEmail() == null || request.getEmail().isBlank()
+                || request.getFullName() == null || request.getFullName().isBlank()) {
+            throw new ValidationException("Username, email, and full name are required.");
         }
-        
-        User user = new User();
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRole(Role.valueOf(request.getRole()));
-        user.setActive(true);
-        user.setCreatedAt(LocalDateTime.now());
-        
-        User saved = userRepository.save(user);
-        log.info("User registered successfully: {}", request.getEmail());
-        return saved;
-    }
-
-    /**
-     * Validate login request
-     */
-    private void validateLoginRequest(LoginRequest request) {
-        if (request.getEmail() == null || request.getEmail().isEmpty()) {
-            throw new ValidationException("Email is required");
+        if (userRepository.existsByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT))
+                || userRepository.existsByUsername(request.getUsername().trim())) {
+            throw new ValidationException("Username or email is already registered.");
         }
-        
-        if (request.getPassword() == null || request.getPassword().isEmpty()) {
-            throw new ValidationException("Password is required");
-        }
-    }
-
-    /**
-     * Validate registration request
-     */
-    private void validateRegistrationRequest(EmployeeRegistrationRequest request) {
-        if (request.getEmail() == null || request.getEmail().isEmpty()) {
-            throw new ValidationException("Email is required");
-        }
-        
-        if (!request.getEmail().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            throw new ValidationException("Invalid email format");
-        }
-        
         if (request.getPassword() == null || request.getPassword().length() < 8) {
-            throw new ValidationException("Password must be at least 8 characters");
+            throw new ValidationException("Password must be at least 8 characters.");
         }
-        
-        if (!request.getPassword().matches(".*[A-Z].*")) {
-            throw new ValidationException("Password must contain uppercase letter");
+
+        Role role;
+        try {
+            role = Role.valueOf(request.getRole().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new ValidationException("Invalid user role.");
         }
-        
-        if (!request.getPassword().matches(".*[a-z].*")) {
-            throw new ValidationException("Password must contain lowercase letter");
-        }
-        
-        if (!request.getPassword().matches(".*[0-9].*")) {
-            throw new ValidationException("Password must contain number");
-        }
-        
-        if (request.getRole() == null || request.getRole().isEmpty()) {
-            throw new ValidationException("Role is required");
-        }
+        User user = new User();
+        user.setUsername(request.getUsername().trim());
+        user.setEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setFullName(request.getFullName().trim());
+        user.setRole(role);
+        user.setBadge(request.getBadge());
+        user.setRank(request.getRank());
+        return userRepository.save(user);
     }
 }

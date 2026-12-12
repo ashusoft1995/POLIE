@@ -14,7 +14,14 @@ type Report = {
   description: string; status: string;
 };
 type Detective = { id: number; fullName?: string; firstName?: string; lastName?: string; badge?: string; badgeNumber?: string; };
-type Forward   = { id: number; caseNumber: string; title: string; crimeType: string; status: string; createdAt: string; };
+type Forward   = {
+  id: number;
+  caseNumber: string;
+  title: string;
+  status: string;
+  createdAt: string;
+  relatedCrimeReport?: { id: number } | null;
+};
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "badge-yellow", UNDER_INVESTIGATION: "badge-blue",
@@ -24,6 +31,10 @@ const STATUS_COLORS: Record<string, string> = {
 
 type FormState = { reportId: string; detectiveId: string; priority: string; notes: string; };
 type Errors    = Partial<Record<keyof FormState, string>>;
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "";
+}
 
 function validate(f: FormState): Errors {
   const e: Errors = {};
@@ -73,7 +84,9 @@ export default function PreventiveForwardPage() {
     }
 
     if (casesResult.status === "fulfilled") {
-      setForwards(casesResult.value as Forward[]);
+      setForwards((casesResult.value as Forward[]).filter(c => c.relatedCrimeReport?.id));
+    } else {
+      addToast("error", "Could not load existing cases.");
     }
 
     setLoading(false);
@@ -103,7 +116,7 @@ export default function PreventiveForwardPage() {
 
       // Create a real case linked to this crime report
       // Backend is idempotent — if a case already exists for this report it re-assigns the detective
-      const result = await casesApi.create({
+      await casesApi.create({
         title:               `Case: ${report.crimeType.replace(/_/g," ")} — ${report.incidentLocation}`,
         caseType:            mapCrimeType(report.crimeType),
         description:         form.notes.trim() || report.description,
@@ -116,18 +129,11 @@ export default function PreventiveForwardPage() {
 
       const det = detectives.find(d => d.id === Number(form.detectiveId));
       const detName = det ? detectiveName(det) : "detective";
-      addToast("success", `Case forwarded to ${detName} — detective has been notified.`);
+      addToast("success", `Case forwarded to ${detName}.`);
       setModalOpen(false);
       await fetchAll();
-    } catch (err: any) {
-      const msg = err?.message ?? "";
-      if (msg.toLowerCase().includes("duplicate") || msg.toLowerCase().includes("already")) {
-        addToast("warning", "This report already has a case. Re-assigning detective...");
-        setModalOpen(false);
-        await fetchAll();
-      } else {
-        addToast("error", msg || "Forwarding failed. Please try again.");
-      }
+    } catch (err: unknown) {
+      addToast("error", errorMessage(err) || "Forwarding failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -193,7 +199,7 @@ export default function PreventiveForwardPage() {
           {loading ? (
             <div className="card p-10 text-center text-[var(--muted)] text-sm">Loading…</div>
           ) : forwards.length === 0 ? (
-            <div className="card p-10 text-center text-[var(--muted)] text-sm">No cases created yet.</div>
+            <div className="card p-10 text-center text-[var(--muted)] text-sm">No reports forwarded yet.</div>
           ) : (
             <StaggerParent className="space-y-3">
               {forwards.slice(0, 10).map(fwd => (
@@ -269,7 +275,7 @@ export default function PreventiveForwardPage() {
                       <option value="">Select report…</option>
                       {reports.map(r => (
                         <option key={r.id} value={r.id}>
-                          {r.caseNumber} — {r.crimeType} ({r.incidentLocation})
+                          {r.caseNumber ?? `CR-${r.id}`} — {r.crimeType} ({r.incidentLocation})
                         </option>
                       ))}
                     </select>

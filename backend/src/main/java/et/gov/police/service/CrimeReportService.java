@@ -1,13 +1,12 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.CrimeReportRequest;
+import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
 import et.gov.police.model.CrimeReport;
 import et.gov.police.model.User;
 import et.gov.police.repository.CrimeReportRepository;
-import et.gov.police.exception.ResourceNotFoundException;
-import et.gov.police.exception.ValidationException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import et.gov.police.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,208 +18,212 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Service for Crime Report management
- * Handles business logic for crime report creation, retrieval, update, and deletion
- */
-@Slf4j
 @Service
 @Transactional
 public class CrimeReportService {
+    private final CrimeReportRepository crimeReportRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private CrimeReportRepository crimeReportRepository;
+    public CrimeReportService(CrimeReportRepository crimeReportRepository, UserRepository userRepository) {
+        this.crimeReportRepository = crimeReportRepository;
+        this.userRepository = userRepository;
+    }
 
-    /**
-     * Get all crime reports with pagination and filtering
-     */
+    @Transactional(readOnly = true)
+    public List<CrimeReport> getAllReports() {
+        return crimeReportRepository.findAllByOrderBySubmittedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CrimeReport> getAllReportsList() {
+        return getAllReports();
+    }
+
+    @Transactional(readOnly = true)
     public Page<CrimeReport> getAllReports(
             int page,
             int limit,
             Optional<String> status,
             Optional<String> crimeType,
             Optional<String> sortBy) {
-        
-        log.info("Fetching crime reports - page: {}, limit: {}", page, limit);
-        
-        Sort sort = Sort.by(sortBy.orElse("createdAt")).descending();
-        Pageable pageable = PageRequest.of(page, limit, sort);
-        
-        if (status.isPresent() && crimeType.isEmpty()) {
-            return crimeReportRepository.findByStatus(
-                CrimeReport.ReportStatus.valueOf(status.get()),
-                pageable
-            );
+        if (page < 0 || limit < 1) {
+            throw new ValidationException("Page must be non-negative and limit must be positive.");
         }
-        
+        String sortField = sortBy.filter(s -> s.equals("submittedAt") || s.equals("incidentDate"))
+                .orElse("submittedAt");
+        Pageable pageable = PageRequest.of(page, limit, Sort.by(sortField).descending());
+        String type = crimeType.filter(s -> !s.isBlank()).orElse(null);
+        CrimeReport.ReportStatus reportStatus = status.filter(s -> !s.isBlank())
+                .map(s -> parseStatus(s))
+                .orElse(null);
+
+        if (reportStatus != null && type != null) {
+            return crimeReportRepository.findByStatusAndCrimeTypeContainingIgnoreCase(reportStatus, type, pageable);
+        }
+        if (reportStatus != null) {
+            return crimeReportRepository.findByStatus(reportStatus, pageable);
+        }
+        if (type != null) {
+            return crimeReportRepository.findByCrimeTypeContainingIgnoreCase(type, pageable);
+        }
         return crimeReportRepository.findAll(pageable);
     }
 
-    /**
-     * Get single crime report by ID
-     */
+    @Transactional(readOnly = true)
     public CrimeReport getReportById(Long id) {
-        log.info("Fetching crime report - id: {}", id);
         return crimeReportRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "Crime report not found with ID: " + id
-            ));
+                .orElseThrow(() -> new ResourceNotFoundException("Crime report not found with ID: " + id));
     }
 
-    /**
-     * Create new crime report
-     */
-    public CrimeReport createReport(CrimeReportRequest request) {
-        log.info("Creating new crime report - reporter: {}", request.getReporterName());
-        
-        // Validate input
+    public CrimeReport submitReport(CrimeReportRequest request) {
         validateCrimeReportRequest(request);
-        
         CrimeReport report = new CrimeReport();
-        report.setReporterName(request.getReporterName());
-        report.setReporterPhone(request.getReporterPhone());
-        report.setReporterEmail(request.getReporterEmail());
-        report.setCrimeType(request.getCrimeType());
-        report.setDescription(request.getDescription());
-        report.setLocation(request.getLocation());
-        report.setIncidentDate(request.getIncidentDate());
-        report.setStatus(CrimeReport.ReportStatus.DRAFT);
-        report.setCreatedAt(LocalDateTime.now());
-        report.setUpdatedAt(LocalDateTime.now());
-        
-        CrimeReport saved = crimeReportRepository.save(report);
-        log.info("Crime report created successfully - id: {}", saved.getId());
-        return saved;
+        applyRequest(report, request);
+        report.setStatus(CrimeReport.ReportStatus.PENDING);
+        report.setSubmittedAt(LocalDateTime.now());
+        return crimeReportRepository.save(report);
     }
 
-    /**
-     * Update crime report
-     */
+    public CrimeReport createReport(CrimeReportRequest request) {
+        return submitReport(request);
+    }
+
     public CrimeReport updateReport(Long id, CrimeReportRequest request) {
-        log.info("Updating crime report - id: {}", id);
-        
         validateCrimeReportRequest(request);
-        
         CrimeReport report = getReportById(id);
-        
-        report.setReporterName(request.getReporterName());
-        report.setReporterPhone(request.getReporterPhone());
-        report.setReporterEmail(request.getReporterEmail());
-        report.setCrimeType(request.getCrimeType());
-        report.setDescription(request.getDescription());
-        report.setLocation(request.getLocation());
-        report.setIncidentDate(request.getIncidentDate());
-        report.setUpdatedAt(LocalDateTime.now());
-        
-        CrimeReport updated = crimeReportRepository.save(report);
-        log.info("Crime report updated successfully - id: {}", updated.getId());
-        return updated;
+        applyRequest(report, request);
+        return crimeReportRepository.save(report);
     }
 
-    /**
-     * Delete crime report
-     */
     public void deleteReport(Long id) {
-        log.info("Deleting crime report - id: {}", id);
-        
-        CrimeReport report = getReportById(id);
-        crimeReportRepository.delete(report);
-        
-        log.info("Crime report deleted successfully - id: {}", id);
+        crimeReportRepository.delete(getReportById(id));
     }
 
-    /**
-     * Submit crime report
-     */
     public CrimeReport submitReport(Long id) {
-        log.info("Submitting crime report - id: {}", id);
-        
         CrimeReport report = getReportById(id);
-        report.setStatus(CrimeReport.ReportStatus.SUBMITTED);
-        report.setUpdatedAt(LocalDateTime.now());
-        
-        CrimeReport updated = crimeReportRepository.save(report);
-        log.info("Crime report submitted successfully - id: {}", updated.getId());
-        return updated;
+        report.setStatus(CrimeReport.ReportStatus.PENDING);
+        report.setSubmittedAt(LocalDateTime.now());
+        return crimeReportRepository.save(report);
     }
 
-    /**
-     * Approve crime report
-     */
     public CrimeReport approveReport(Long id) {
-        log.info("Approving crime report - id: {}", id);
-        
-        CrimeReport report = getReportById(id);
-        report.setStatus(CrimeReport.ReportStatus.APPROVED);
-        report.setUpdatedAt(LocalDateTime.now());
-        
-        CrimeReport updated = crimeReportRepository.save(report);
-        log.info("Crime report approved successfully - id: {}", updated.getId());
-        return updated;
+        return approveReport(id, null);
     }
 
-    /**
-     * Reject crime report
-     */
+    public CrimeReport approveReport(Long id, String notes) {
+        CrimeReport report = getReportById(id);
+        report.setStatus(CrimeReport.ReportStatus.UNDER_REVIEW);
+        if (notes != null) {
+            report.setOfficerNotes(notes);
+        }
+        return crimeReportRepository.save(report);
+    }
+
     public CrimeReport rejectReport(Long id, String reason) {
-        log.info("Rejecting crime report - id: {}", id);
-        
         CrimeReport report = getReportById(id);
         report.setStatus(CrimeReport.ReportStatus.REJECTED);
-        report.setRejectionReason(reason);
-        report.setUpdatedAt(LocalDateTime.now());
-        
-        CrimeReport updated = crimeReportRepository.save(report);
-        log.info("Crime report rejected successfully - id: {}", updated.getId());
-        return updated;
+        report.setOfficerNotes(reason);
+        return crimeReportRepository.save(report);
     }
 
-    /**
-     * Get reports by status
-     */
+    public CrimeReport assignOfficer(Long reportId, Long officerId) {
+        CrimeReport report = getReportById(reportId);
+        User officer = userRepository.findById(officerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Officer not found"));
+        report.setAssignedOfficer(officer);
+        report.setAssignedAt(LocalDateTime.now());
+        report.setStatus(CrimeReport.ReportStatus.ASSIGNED);
+        return crimeReportRepository.save(report);
+    }
+
+    public CrimeReport updateStatus(Long id, CrimeReport.ReportStatus status, String notes) {
+        CrimeReport report = getReportById(id);
+        report.setStatus(status);
+        if (notes != null) {
+            report.setOfficerNotes(notes);
+        }
+        return crimeReportRepository.save(report);
+    }
+
+    @Transactional(readOnly = true)
     public List<CrimeReport> getReportsByStatus(CrimeReport.ReportStatus status) {
-        log.info("Fetching crime reports by status - status: {}", status);
         return crimeReportRepository.findByStatusOrderBySubmittedAtDesc(status);
     }
 
-    /**
-     * Get reports assigned to officer
-     */
-    public List<CrimeReport> getReportsByOfficer(User officer) {
-        log.info("Fetching crime reports for officer - officerId: {}", officer.getId());
+    @Transactional(readOnly = true)
+    public List<CrimeReport> getOfficerReports(Long officerId) {
+        User officer = userRepository.findById(officerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Officer not found"));
         return crimeReportRepository.findByAssignedOfficerOrderBySubmittedAtDesc(officer);
     }
 
-    /**
-     * Validate crime report request
-     */
+    @Transactional(readOnly = true)
+    public List<CrimeReport> getReportsByOfficer(User officer) {
+        return crimeReportRepository.findByAssignedOfficerOrderBySubmittedAtDesc(officer);
+    }
+
+    @Transactional(readOnly = true)
+    public Long countByStatus(CrimeReport.ReportStatus status) {
+        return crimeReportRepository.countByStatus(status);
+    }
+
+    private void applyRequest(CrimeReport report, CrimeReportRequest request) {
+        report.setReporterName(request.getReporterName().trim());
+        report.setReporterPhone(request.getReporterPhone().trim());
+        report.setReporterEmail(blankToNull(request.getReporterEmail()));
+        report.setReporterAddress(request.getReporterAddress().trim());
+        report.setCrimeType(request.getCrimeType().trim());
+        report.setDescription(request.getDescription().trim());
+        report.setIncidentLocation(request.getIncidentLocation().trim());
+        report.setIncidentDate(request.getIncidentDate());
+        report.setSuspectDescription(blankToNull(request.getSuspectDescription()));
+        report.setIsUrgent(Boolean.TRUE.equals(request.getIsUrgent()));
+    }
+
     private void validateCrimeReportRequest(CrimeReportRequest request) {
-        if (request.getReporterName() == null || request.getReporterName().trim().isEmpty()) {
-            throw new ValidationException("Reporter name is required");
+        if (request == null) {
+            throw new ValidationException("Crime report details are required.");
         }
-        
-        if (request.getReporterName().length() < 4) {
-            throw new ValidationException("Reporter name must be at least 4 characters");
+        if (isBlank(request.getReporterName()) || request.getReporterName().trim().length() < 4) {
+            throw new ValidationException("Reporter name must be at least 4 characters.");
         }
-        
-        if (request.getReporterPhone() == null || !request.getReporterPhone().matches("^(09|07)\\d{8}$")) {
-            throw new ValidationException("Phone must be 09/07 followed by 8 digits");
+        if (isBlank(request.getReporterPhone())
+                || !request.getReporterPhone().trim().matches("^(09|07)\\d{8}$")) {
+            throw new ValidationException("Phone must be 09/07 followed by 8 digits.");
         }
-        
-        if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
-            throw new ValidationException("Description is required");
+        if (isBlank(request.getReporterAddress())) {
+            throw new ValidationException("Reporter address is required.");
         }
-        
-        if (request.getDescription().length() < 20) {
-            throw new ValidationException("Description must be at least 20 characters");
+        if (isBlank(request.getCrimeType())) {
+            throw new ValidationException("Crime type is required.");
         }
-        
-        if (request.getLocation() == null || request.getLocation().trim().isEmpty()) {
-            throw new ValidationException("Location is required");
+        if (isBlank(request.getDescription()) || request.getDescription().trim().length() < 20) {
+            throw new ValidationException("Description must be at least 20 characters.");
         }
-        
-        if (request.getIncidentDate() != null && request.getIncidentDate().isAfter(LocalDateTime.now())) {
-            throw new ValidationException("Incident date cannot be in the future");
+        if (isBlank(request.getIncidentLocation())) {
+            throw new ValidationException("Incident location is required.");
         }
+        if (request.getIncidentDate() == null) {
+            throw new ValidationException("Incident date is required.");
+        }
+        if (request.getIncidentDate().isAfter(LocalDateTime.now())) {
+            throw new ValidationException("Incident date cannot be in the future.");
+        }
+    }
+
+    private CrimeReport.ReportStatus parseStatus(String value) {
+        try {
+            return CrimeReport.ReportStatus.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException("Invalid crime report status.");
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private String blankToNull(String value) {
+        return isBlank(value) ? null : value.trim();
     }
 }

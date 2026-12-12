@@ -1,8 +1,5 @@
 package et.gov.police.dto;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-
 public class CaseRequest {
     private String title;
     private String caseType;
@@ -32,14 +29,8 @@ public class CaseRequest {
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
 
-    /** Returns incidentDate as LocalDateTime (noon) regardless of input format. */
-    public LocalDateTime getIncidentDate() {
-        if (incidentDate == null || incidentDate.isBlank()) return null;
-        try {
-            if (incidentDate.contains("T")) return LocalDateTime.parse(incidentDate);
-            return LocalDate.parse(incidentDate).atStartOfDay();
-        } catch (Exception e) { return null; }
-    }
+    /** Accepts an ISO date or date-time string from the request body. */
+    public String getIncidentDate() { return incidentDate; }
     public void setIncidentDate(String incidentDate) { this.incidentDate = incidentDate; }
 
     public Long getCrimeReportId() { return crimeReportId; }

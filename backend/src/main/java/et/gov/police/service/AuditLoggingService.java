@@ -186,8 +186,7 @@ public class AuditLoggingService {
      */
     public List<AuditLog> getUserAuditLogs(String username, int limit) {
         return auditLogRepository.findByUsernameOrderByTimestampDesc(username, 
-            org.springframework.data.domain.PageRequest.of(0, limit))
-            .getContent();
+            org.springframework.data.domain.PageRequest.of(0, limit));
     }
 
     /**

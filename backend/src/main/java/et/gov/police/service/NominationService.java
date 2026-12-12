@@ -1,99 +1,101 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.NominationRequest;
-import et.gov.police.model.Nomination;
-import et.gov.police.repository.NominationRepository;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import et.gov.police.model.Nomination;
+import et.gov.police.repository.NominationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
+import java.util.UUID;
 
-/**
- * Service for Nomination management
- */
-@Slf4j
 @Service
 @Transactional
 public class NominationService {
+    private final NominationRepository nominationRepository;
 
-    @Autowired
-    private NominationRepository nominationRepository;
-
-    public Page<Nomination> getAllNominations(int page, int limit, Optional<String> status) {
-        log.info("Fetching nominations");
-        Sort sort = Sort.by("submittedAt").descending();
-        Pageable pageable = PageRequest.of(page, limit, sort);
-        return nominationRepository.findAll(pageable);
+    public NominationService(NominationRepository nominationRepository) {
+        this.nominationRepository = nominationRepository;
     }
 
-    public Nomination getNominationById(Long id) {
-        log.info("Fetching nomination - id: {}", id);
-        return nominationRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Nomination not found"));
-    }
-
-    public Nomination createNomination(NominationRequest request) {
-        log.info("Creating nomination");
-        validateNominationRequest(request);
-
+    public Nomination submitNomination(NominationRequest request) {
+        validateRequest(request);
         Nomination nomination = new Nomination();
-        nomination.setNominatedOfficerId(request.getNominatedOfficerId());
-        nomination.setAchievement(request.getAchievement());
-        nomination.setDescription(request.getDescription());
-        nomination.setNominatorName(request.getNominatorName());
-        nomination.setNominatorPhone(request.getNominatorPhone());
+        nomination.setNominatorName(request.getNominatorName().trim());
+        nomination.setNominatorPhone(request.getNominatorPhone().trim());
+        nomination.setNominatorEmail(request.getNominatorEmail());
+        nomination.setOfficerName(request.getOfficerName().trim());
+        nomination.setOfficerBadgeNumber(request.getOfficerBadgeNumber());
+        nomination.setDepartment(request.getDepartment().trim());
+        nomination.setCategory(parseCategory(request.getCategory()));
+        nomination.setReason(request.getReason().trim());
+        nomination.setIncidentDate(request.getIncidentDate());
+        nomination.setIncidentLocation(request.getIncidentLocation());
         nomination.setStatus(Nomination.NominationStatus.PENDING);
         nomination.setSubmittedAt(LocalDateTime.now());
-
-        Nomination saved = nominationRepository.save(nomination);
-        log.info("Nomination created - id: {}", saved.getId());
-        return saved;
-    }
-
-    public Nomination approveNomination(Long id) {
-        log.info("Approving nomination - id: {}", id);
-        Nomination nomination = getNominationById(id);
-        nomination.setStatus(Nomination.NominationStatus.APPROVED);
-        nomination.setApprovedAt(LocalDateTime.now());
+        nomination.setNominationNumber("NOM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
         return nominationRepository.save(nomination);
     }
 
-    public Nomination rejectNomination(Long id, String reason) {
-        log.info("Rejecting nomination - id: {}", id);
+    @Transactional(readOnly = true)
+    public List<Nomination> getAllNominations() {
+        return nominationRepository.findAllByOrderBySubmittedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public Nomination getNominationById(Long id) {
+        return nominationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Nomination not found."));
+    }
+
+    public Nomination updateStatus(Long id, Nomination.NominationStatus status, String notes) {
+        if (status == null) {
+            throw new ValidationException("A valid nomination status is required.");
+        }
         Nomination nomination = getNominationById(id);
-        nomination.setStatus(Nomination.NominationStatus.REJECTED);
-        nomination.setRejectionReason(reason);
+        nomination.setStatus(status);
+        nomination.setReviewedAt(LocalDateTime.now());
+        nomination.setReviewNotes(notes);
         return nominationRepository.save(nomination);
     }
 
-    public void deleteNomination(Long id) {
-        log.info("Deleting nomination - id: {}", id);
-        Nomination nomination = getNominationById(id);
-        nominationRepository.delete(nomination);
-    }
-
+    @Transactional(readOnly = true)
     public List<Nomination> getNominationsByStatus(Nomination.NominationStatus status) {
-        log.info("Fetching nominations by status");
         return nominationRepository.findByStatusOrderBySubmittedAtDesc(status);
     }
 
-    private void validateNominationRequest(NominationRequest request) {
-        if (request.getNominatedOfficerId() == null) {
-            throw new ValidationException("Nominated officer ID is required");
+    @Transactional(readOnly = true)
+    public Long countByStatus(Nomination.NominationStatus status) {
+        return nominationRepository.countByStatus(status);
+    }
+
+    public void deleteNomination(Long id) {
+        nominationRepository.delete(getNominationById(id));
+    }
+
+    private void validateRequest(NominationRequest request) {
+        if (request == null || isBlank(request.getNominatorName()) || isBlank(request.getNominatorPhone())
+                || isBlank(request.getOfficerName()) || isBlank(request.getDepartment())
+                || isBlank(request.getReason()) || request.getIncidentDate() == null) {
+            throw new ValidationException("Nominator, officer, department, reason, and incident date are required.");
         }
-        
-        if (request.getDescription() == null || request.getDescription().length() < 20) {
-            throw new ValidationException("Description must be at least 20 characters");
+        parseCategory(request.getCategory());
+    }
+
+    private Nomination.NominationCategory parseCategory(String value) {
+        try {
+            return Nomination.NominationCategory.valueOf(
+                    value.trim().replace(' ', '_').toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new ValidationException("A valid nomination category is required.");
         }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }
