@@ -5,33 +5,24 @@ import { Users, UserPlus, FileText, ArrowRight, Clock, AlertTriangle } from "luc
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { mockCriminals } from "@/lib/mock-data/criminals";
 import { mockActivityLog } from "@/lib/mock-data/cases";
 import { useDashboardStats } from "@/lib/useDashboardStats";
-import { useSessionUser } from "@/lib/useSessionUser";
+import DashboardHero from "@/components/dashboard/DashboardHero";
 
 export default function PreventiveDashboard() {
   const dateStr = useDateString();
   const stats = useDashboardStats();
-  const user = useSessionUser();
-  const displayName = user?.fullName ?? user?.name ?? "Off. Meron Tadesse";
 
   const dashboardContent = (
     <div className="space-y-6">
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
-        <div className="card relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 to-orange-700 p-6 text-white shadow-xl hover-lift border-0">
-          <div className="pointer-events-none absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
-          <div className="pointer-events-none absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-white/5" />
-          <div className="relative">
-            <p className="text-orange-200 text-sm font-medium">🛡️ Preventive Police Division</p>
-            <h2 className="text-2xl font-extrabold mt-1">Criminal Prevention</h2>
-            <p className="text-orange-100 text-sm mt-2">
-              {dateStr} · Monitor and register criminal records
-            </p>
-          </div>
-        </div>
+        <DashboardHero
+          eyebrow="🛡️ Preventive Police Division"
+          title="Criminal Prevention"
+          description={`${dateStr} · Monitor and register criminal records`}
+        />
       </ScrollReveal>
 
       {/* KPI Cards */}
@@ -40,7 +31,7 @@ export default function PreventiveDashboard() {
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Criminals Registered", value: stats.totalCases || mockCriminals.length, trend: "up" as const, trendValue: "+2 this month", icon: Users, color: "blue" as const },
-            { label: "Convicted", value: mockCriminals.filter(c => c.status === "Convicted").length, trend: "up" as const, trendValue: "In database", icon: AlertTriangle, color: "pink" as const },
+            { label: "Convicted", value: mockCriminals.filter(c => c.status === "Convicted").length, trend: "up" as const, trendValue: "In database", icon: AlertTriangle, color: "green" as const },
             { label: "Arrested", value: mockCriminals.filter(c => c.status === "Arrested").length, trend: "neutral" as const, trendValue: "Awaiting trial", icon: Users, color: "yellow" as const },
             { label: "Pending Reports", value: stats.pendingReports, trend: "up" as const, trendValue: "This month", icon: FileText, color: "green" as const },
           ].map((k, i) => <StaggerChild key={k.label}><KpiCard {...k} delay={i * 0.08} /></StaggerChild>)}
@@ -65,7 +56,7 @@ export default function PreventiveDashboard() {
               {mockCriminals.slice(0, 5).map(c => (
                 <StaggerChild key={c.id}>
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
-                    <div className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 font-bold text-sm shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center text-[var(--green)] font-bold text-sm shrink-0">
                       {c.name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -87,10 +78,10 @@ export default function PreventiveDashboard() {
             <p className="text-xs text-[var(--slate)] mb-4">Common preventive tasks</p>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Register Criminal", href: "/preventive/register", color: "bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800", icon: UserPlus },
+                { label: "Register Criminal", href: "/preventive/register", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: UserPlus },
                 { label: "View Database", href: "/preventive/criminals", color: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800", icon: Users },
                 { label: "Generate Report", href: "/preventive/reports", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: FileText },
-                { label: "Forward to Detective", href: "/preventive/forward", color: "bg-pink-50 dark:bg-pink-900/20 text-[var(--pink)] border-pink-200 dark:border-pink-800", icon: ArrowRight },
+                { label: "Forward to Detective", href: "/preventive/forward", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: ArrowRight },
               ].map(a => (
                 <Link
                   key={a.label}
@@ -116,7 +107,7 @@ export default function PreventiveDashboard() {
               {mockActivityLog.slice(0, 4).map((log) => (
                 <StaggerChild key={log.id}>
                   <div className="relative">
-                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-orange-500 border-2 border-[var(--card-bg)]" />
+                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-[var(--green)] border-2 border-[var(--card-bg)]" />
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                       <div className="text-sm flex-1">
                         <span className="font-bold text-[var(--navy)]">{log.action}</span>
@@ -138,9 +129,5 @@ export default function PreventiveDashboard() {
     </div>
   );
 
-  return (
-    <DashboardLayout roleLabel="PREVENTIVE UNIT" userName={displayName}>
-      {dashboardContent}
-    </DashboardLayout>
-  );
+  return dashboardContent;
 }

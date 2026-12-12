@@ -182,7 +182,7 @@ export default function DataTable<T extends object>({
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
           <span className="text-[var(--muted)]">Rows per page</span>
           <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input py-1 text-xs w-16">
@@ -190,7 +190,7 @@ export default function DataTable<T extends object>({
           </select>
         </div>
         <span className="text-[var(--muted)]">{sorted.length} rows</span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-end sm:self-auto">
           <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="btn-secondary px-2 py-1"><ChevronLeft size={12} /></button>
           <span>{page} / {totalPages}</span>
           <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="btn-secondary px-2 py-1"><ChevronRight size={12} /></button>

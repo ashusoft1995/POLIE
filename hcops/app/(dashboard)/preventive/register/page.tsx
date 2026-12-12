@@ -287,8 +287,8 @@ export default function PreventiveRegisterPage() {
               <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest border-b border-[var(--border)] pb-1">
                 Reporter Information
               </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
                     Reporter Full Name <span className="text-red-500">*</span>
                   </label>
@@ -309,7 +309,7 @@ export default function PreventiveRegisterPage() {
                   <input type="email" value={form.reporterEmail} onChange={e => setField("reporterEmail", e.target.value)}
                     placeholder="Optional" className="input w-full text-sm" />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
                     Reporter Address <span className="text-red-500">*</span>
                   </label>
@@ -323,7 +323,7 @@ export default function PreventiveRegisterPage() {
               <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest border-b border-[var(--border)] pb-1 pt-1">
                 Crime Details
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
                     Crime Type <span className="text-red-500">*</span>
@@ -343,7 +343,7 @@ export default function PreventiveRegisterPage() {
                     className={`input w-full text-sm ${errors.incidentDate ? "border-red-400" : ""}`} />
                   {errors.incidentDate && <p className="text-xs text-red-500 mt-0.5">{errors.incidentDate}</p>}
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
                     Incident Location <span className="text-red-500">*</span>
                   </label>
@@ -351,7 +351,7 @@ export default function PreventiveRegisterPage() {
                     placeholder="Street / area" className={`input w-full text-sm ${errors.incidentLocation ? "border-red-400" : ""}`} />
                   {errors.incidentLocation && <p className="text-xs text-red-500 mt-0.5">{errors.incidentLocation}</p>}
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
                     Description <span className="text-red-500">*</span>
                   </label>
@@ -360,12 +360,12 @@ export default function PreventiveRegisterPage() {
                     className={`input w-full text-sm resize-none ${errors.description ? "border-red-400" : ""}`} />
                   {errors.description && <p className="text-xs text-red-500 mt-0.5">{errors.description}</p>}
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">Suspect Description</label>
                   <textarea rows={2} value={form.suspectDescription} onChange={e => setField("suspectDescription", e.target.value)}
                     placeholder="Physical description, clothing, vehicle…" className="input w-full text-sm resize-none" />
                 </div>
-                <div className="col-span-2 flex items-center gap-2">
+                <div className="sm:col-span-2 flex items-center gap-2">
                   <input type="checkbox" id="isUrgent" checked={form.isUrgent}
                     onChange={e => setField("isUrgent", e.target.checked)}
                     className="w-4 h-4 accent-red-500 cursor-pointer" />

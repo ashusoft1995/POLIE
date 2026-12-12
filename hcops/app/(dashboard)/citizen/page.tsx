@@ -9,6 +9,7 @@ import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { SubmissionStatus } from "@/components/formSections";
 import type { SubmissionStatusType } from "@/components/formSections";
 import DataTable from "@/components/ui/DataTable";
+import DashboardHero from "@/components/dashboard/DashboardHero";
 
 const mockStatuses: SubmissionStatusType[] = [
   {
@@ -91,23 +92,19 @@ export default function CitizenDashboard() {
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="card relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] p-6 text-white shadow-xl hover-lift border-0"
       >
-        <div className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-white/5" />
-        <div className="relative">
-          <p className="text-blue-100 text-sm font-medium mb-1">Hossana City Police Station</p>
-          <h2 className="text-2xl font-extrabold leading-tight">Citizen Services</h2>
-          <p className="text-blue-100 text-sm mt-2 max-w-md">
-            Report incidents, track your cases, and connect with Hossana Police — safely and securely.
-          </p>
+        <DashboardHero
+          eyebrow="Hossana City Police Station"
+          title="Citizen Services"
+          description="Report incidents, track your cases, and connect with Hossana Police — safely and securely."
+        >
           {/* Emergency */}
           <div className="flex items-center gap-2 mt-4 bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 w-fit">
             <Phone size={16} className="shrink-0" />
             <span className="text-sm font-bold">Emergency Hotline:</span>
             <span className="text-xl font-extrabold tracking-widest">911</span>
           </div>
-        </div>
+        </DashboardHero>
       </motion.div>
 
       {/* ── My Submissions Status ─────────────────── */}

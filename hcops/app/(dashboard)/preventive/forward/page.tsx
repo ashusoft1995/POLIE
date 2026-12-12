@@ -174,7 +174,7 @@ export default function PreventiveForwardPage() {
         </ScrollReveal>
 
         {/* Summary */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { label: "Reports Available",  value: reports.length },
             { label: "Cases Created",      value: forwards.length },
@@ -199,12 +199,12 @@ export default function PreventiveForwardPage() {
               {forwards.slice(0, 10).map(fwd => (
                 <StaggerChild key={fwd.id}>
                   <motion.div whileHover={{ x: 3 }} className="card p-5">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2">
+                      <div className="min-w-0">
                         <h4 className="text-sm font-bold text-[var(--navy)]">{fwd.title}</h4>
                         <p className="text-xs text-[var(--muted)] font-mono">{fwd.caseNumber}</p>
                       </div>
-                      <span className={`badge ${STATUS_COLORS[fwd.status] ?? "badge-gray"}`}>
+                      <span className={`badge self-start shrink-0 ${STATUS_COLORS[fwd.status] ?? "badge-gray"}`}>
                         {fwd.status?.replace(/_/g, " ")}
                       </span>
                     </div>
@@ -230,7 +230,7 @@ export default function PreventiveForwardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-[440px] z-10 overflow-hidden border border-[var(--border)]"
+            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-[440px] z-10 max-h-[90dvh] overflow-y-auto border border-[var(--border)]"
             role="dialog">
             <div className="h-[3px] bg-gradient-to-r from-[#2563EB] to-[#1D4ED8]" />
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
@@ -358,7 +358,7 @@ export default function PreventiveForwardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setViewItem(null)} />
           <motion.div initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-sm p-5 z-10"
+            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-sm p-5 z-10 max-h-[90dvh] overflow-y-auto"
             role="dialog">
             <button onClick={() => setViewItem(null)} className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={16} />

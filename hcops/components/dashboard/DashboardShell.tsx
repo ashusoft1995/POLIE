@@ -70,7 +70,7 @@ export default function DashboardShell({
 
       {/* ── Sidebar ── */}
       <div className={`hidden lg:flex flex-col shrink-0 h-full overflow-y-auto sticky top-0 z-30 transition-all duration-300
-        ${mounted && sidebarCollapsed ? "w-16" : "w-64"}`}>
+        ${mounted && sidebarCollapsed ? "w-16" : "w-56"}`}>
         <Sidebar
           items={navItems}
           roleLabel={roleLabel}

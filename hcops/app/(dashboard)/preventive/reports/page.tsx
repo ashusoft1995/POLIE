@@ -124,7 +124,7 @@ export default function PreventiveReportsPage() {
             {reports.map(rep => (
               <StaggerChild key={rep.id}>
                 <motion.div whileHover={{ x: 3 }} className="card p-5">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                         rep.isUrgent ? "bg-red-100 dark:bg-red-900/20" : "bg-[var(--green-light)]"
@@ -146,7 +146,7 @@ export default function PreventiveReportsPage() {
                         <p className="text-xs text-[var(--muted)] mt-0.5">Reporter: {rep.reporterName}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                    <div className="flex items-center gap-2 flex-wrap justify-start sm:justify-end">
                       <span className={`badge ${STATUS_COLORS[rep.status] ?? "badge-gray"} text-[11px]`}>
                         {rep.status.replace(/_/g, " ")}
                       </span>
@@ -192,7 +192,7 @@ export default function PreventiveReportsPage() {
             </div>
             <h3 className="text-base font-bold text-[var(--navy)]">{viewItem.crimeType}</h3>
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
-            <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mb-3">
               {[
                 ["Reporter",  viewItem.reporterName],
                 ["Phone",     viewItem.reporterPhone],

@@ -206,7 +206,7 @@ function CriminalsInner() {
               </StaggerChild>
             ))}
             {filtered.length === 0 && !loading && (
-              <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">
+              <div className="col-span-full text-center py-16 text-[var(--muted)] text-sm">
                 {reports.length === 0
                   ? "No criminal records yet. File a crime report to add one."
                   : "No records match your filters."}

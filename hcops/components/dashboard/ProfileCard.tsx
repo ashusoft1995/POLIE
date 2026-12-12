@@ -231,13 +231,13 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Full Name" required id="pcName" type="text" placeholder="Min 4 letters"
               value={draft.name} onChange={e => set("name", (e.target as HTMLInputElement).value)}
-              error={errors.name} className="col-span-2" />
+              error={errors.name} className="sm:col-span-2" />
             <FormField label="Email" required id="pcEmail" type="email" placeholder="user@domain.gov.et"
               value={draft.email} onChange={e => set("email", (e.target as HTMLInputElement).value)}
-              error={errors.email} className="col-span-2" />
+              error={errors.email} className="sm:col-span-2" />
             <FormField label="Phone" required id="pcPhone" type="tel" placeholder="09XXXXXXXX"
               value={draft.phone} onChange={e => set("phone", (e.target as HTMLInputElement).value)}
               error={errors.phone} hint="09 or 07, 10 digits" />
@@ -252,8 +252,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
               error={errors.department} />
             <FormField label="Location" required id="pcLoc" type="text" placeholder="Hossana City"
               value={draft.location} onChange={e => set("location", (e.target as HTMLInputElement).value)}
-              error={errors.location} className="col-span-2" />
-            <div className="col-span-2">
+              error={errors.location} className="sm:col-span-2" />
+            <div className="sm:col-span-2">
               <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Bio</label>
               <textarea rows={2} value={draft.bio} onChange={e => set("bio", e.target.value)}
                 className="input h-auto px-3 py-2 resize-none text-sm w-full" placeholder="Short bio…" />
