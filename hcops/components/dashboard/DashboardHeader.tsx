@@ -1,5 +1,5 @@
-﻿"use client";
-import { useState, useEffect, useCallback } from "react";
+"use client";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -30,6 +30,23 @@ const colorDot: Record<string, string> = {
   pink: "bg-[var(--pink)]",
   blue: "bg-blue-500",
 };
+
+const SEEN_NOTIFICATIONS_KEY = "hcops_seen_notifs";
+
+function readSeenNotificationIds(): Set<string> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(SEEN_NOTIFICATIONS_KEY) || "[]");
+    return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenNotificationIds(ids: Iterable<string>) {
+  try {
+    localStorage.setItem(SEEN_NOTIFICATIONS_KEY, JSON.stringify([...ids]));
+  } catch { }
+}
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -67,22 +84,22 @@ export default function DashboardHeader({
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [searchVal, setSearchVal] = useState("");
   const isCitizen = profileHref === "/citizen/profile";
+  const notifOpenRef = useRef(false);
 
   const unread = notifs.filter(n => !n.read).length;
 
   function closeAll() {
     setProfileOpen(false);
     setLangOpen(false);
+    notifOpenRef.current = false;
     setNotifOpen(false);
   }
 
   function markAllRead() {
     setNotifs(ns => ns.map(n => ({ ...n, read: true })));
-    // Persist seen IDs so they stay read after refresh
-    try {
-      const ids = notifs.map(n => n.id);
-      localStorage.setItem("hcops_seen_notifs", JSON.stringify(ids));
-    } catch { }
+    const seenIds = readSeenNotificationIds();
+    notifs.forEach(n => seenIds.add(n.id));
+    saveSeenNotificationIds(seenIds);
   }
 
   const fetchNotifications = useCallback(async () => {
@@ -117,13 +134,14 @@ export default function DashboardHeader({
 
     const seen = new Set<string>();
     const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 8);
+    const seenIds = readSeenNotificationIds();
+    if (notifOpenRef.current) {
+      unique.forEach(n => seenIds.add(n.id));
+      saveSeenNotificationIds(seenIds);
+    }
     setNotifs(prev => {
       const readMap = new Map(prev.map(n => [n.id, n.read]));
-      let seenIds: string[] = [];
-      try { seenIds = JSON.parse(localStorage.getItem("hcops_seen_notifs") || "[]"); } catch { }
-      const seenSet = new Set(seenIds);
-      // seenSet wins — if user already saw it, it stays read forever
-      return unique.map(n => ({ ...n, read: seenSet.has(n.id) || readMap.get(n.id) || false }));
+      return unique.map(n => ({ ...n, read: seenIds.has(n.id) || readMap.get(n.id) || false }));
     });
   }, []);
 
@@ -239,7 +257,13 @@ export default function DashboardHeader({
 
           {/* ── Notifications Bell ───────────────────────── */}
           <div className="relative shrink-0">
-            <button onClick={() => { closeAll(); setNotifOpen(o => !o); if (!notifOpen) setNotifs(ns => { const updated = ns.map(n => ({ ...n, read: true })); try { localStorage.setItem("hcops_seen_notifs", JSON.stringify(updated.map(n => n.id))); } catch { } return updated; }); }}
+            <button onClick={() => {
+              const opening = !notifOpen;
+              closeAll();
+              notifOpenRef.current = opening;
+              setNotifOpen(opening);
+              if (opening) markAllRead();
+            }}
               aria-label="Notifications" aria-expanded={notifOpen}
               className="relative p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <Bell size={17} />
@@ -257,7 +281,7 @@ export default function DashboardHeader({
                   {/* Full-screen backdrop on mobile, partial on desktop */}
                   <div
                     className="fixed inset-0 z-40"
-                    onClick={() => setNotifOpen(false)}
+                    onClick={() => { notifOpenRef.current = false; setNotifOpen(false); }}
                     aria-hidden="true"
                   />
 
@@ -286,7 +310,7 @@ export default function DashboardHeader({
                       <div className="flex items-center gap-2">
                         <button onClick={fetchNotifications} className="text-[11px] text-[var(--muted)] hover:text-[var(--green)]">Refresh</button>
                         <button onClick={markAllRead} className="text-[11px] font-semibold text-[var(--green)] hover:underline">Mark read</button>
-                        <button onClick={() => setNotifOpen(false)} className="p-1 text-[var(--muted)] hover:text-[var(--navy)] rounded-lg ml-1">
+                        <button onClick={() => { notifOpenRef.current = false; setNotifOpen(false); }} className="p-1 text-[var(--muted)] hover:text-[var(--navy)] rounded-lg ml-1">
                           <X size={14} />
                         </button>
                       </div>
@@ -302,11 +326,10 @@ export default function DashboardHeader({
                           <button key={n.id} type="button"
                             onClick={() => {
                               setNotifs(ns => ns.map(x => x.id === n.id ? { ...x, read: true } : x));
-                              try {
-                                const seenIds = new Set<string>(JSON.parse(localStorage.getItem("hcops_seen_notifs") || "[]"));
-                                seenIds.add(n.id);
-                                localStorage.setItem("hcops_seen_notifs", JSON.stringify([...seenIds]));
-                              } catch { }
+                              const seenIds = readSeenNotificationIds();
+                              seenIds.add(n.id);
+                              saveSeenNotificationIds(seenIds);
+                              notifOpenRef.current = false;
                               setNotifOpen(false);
                               if (n.href && !isCitizen) router.push(n.href);
                               else setActiveNotification(n);
