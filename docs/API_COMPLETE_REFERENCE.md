@@ -453,42 +453,36 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ---
 
 ### POST /api/auth/register
-**Register new user**
+**Register a citizen account**
 
 ```http
 POST /api/auth/register HTTP/1.1
 Content-Type: application/json
 
 {
-  "email": "newuser@police.gov",
+  "email": "citizen@example.com",
   "password": "SecurePassword123",
-  "fullName": "John Detective",
-  "phone": "0911234567",
-  "role": "DETECTIVE"
+  "fullName": "Example Citizen"
 }
 ```
+
+The public endpoint always assigns the `CITIZEN` role. Passwords must contain at least 8 characters, email addresses are limited to 60 characters, and full names to 100 characters.
 
 **Response (201 Created):**
 ```json
 {
-  "userId": 2,
-  "email": "newuser@police.gov",
-  "fullName": "John Detective",
-  "role": "DETECTIVE",
-  "createdAt": "2026-11-29T10:30:00Z"
+  "success": true,
+  "message": "Account created. Please sign in.",
+  "data": null
 }
 ```
 
-**Response (409 Conflict):**
+**Response (400 Bad Request):** Invalid details or an email that is already registered.
+
 ```json
 {
   "status": "error",
-  "code": "CONFLICT",
-  "message": "Email already registered",
-  "details": {
-    "field": "email",
-    "value": "newuser@police.gov"
-  }
+  "message": "Username or email is already registered."
 }
 ```
 

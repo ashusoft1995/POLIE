@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Eye, EyeOff, AlertCircle, X, Mail, ArrowLeft, CheckCircle, Clock,
 } from "lucide-react";
-import { loginApi, roleDashboardMap, forgotPasswordApi } from "@/lib/api";
+import { loginApi, roleDashboardMap, forgotPasswordApi, registerCitizenApi } from "@/lib/api";
 import { mockUsers, roleRedirectMap } from "@/lib/mock-data/auth";
 import { saveSession, saveCitizenSession, isSessionAlive } from "@/lib/session";
 
@@ -259,10 +259,13 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
@@ -278,6 +281,35 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "signup") {
+      if (!fullName.trim() || !email.trim() || password.length < 8) {
+        setError("Enter your full name, a valid email, and a password of at least 8 characters.");
+        return;
+      }
+      setError("");
+      setSuccess("");
+      setLoading(true);
+      try {
+        const result = await registerCitizenApi({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          password,
+        });
+        setMode("login");
+        setPassword("");
+        setSuccess(result.message || "Account created. Sign in to continue.");
+      } catch (registrationError) {
+        setError(
+          registrationError instanceof Error
+            ? registrationError.message
+            : "Unable to create your account. Please try again.",
+        );
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!email.trim() || !password) {
       setError("Please enter your email and password.");
       return;
@@ -371,17 +403,43 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           <p className="text-[10px] sm:text-[11px] font-bold text-purple-300 tracking-[0.18em] uppercase">
             Hossana City Police
           </p>
-          <h1 className="text-[20px] sm:text-[22px] font-bold text-white mt-1.5 sm:mt-2 tracking-tight">
-            Sign In
+        </div>
+
+        <div className="mb-5 flex border-b border-white/15" role="tablist" aria-label="Account options">
+          {(["login", "signup"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={mode === tab}
+              onClick={() => {
+                setMode(tab);
+                setError("");
+                setSuccess("");
+              }}
+              className={`w-1/2 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+                mode === tab
+                  ? "border-purple-300 text-white"
+                  : "border-transparent text-purple-300/70 hover:text-white"
+              }`}
+            >
+              {tab === "login" ? "Login" : "Sign Up"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mb-4 text-center">
+          <h1 className="text-[20px] sm:text-[22px] font-bold text-white tracking-tight">
+            {mode === "login" ? "Sign In" : "Create Citizen Account"}
           </h1>
-          <p className="text-[10px] sm:text-[11px] text-purple-300/70 mt-0.5 sm:mt-1">
-            Use your official credentials
+          <p className="text-[10px] sm:text-[11px] text-purple-300/70 mt-1">
+            {mode === "login" ? "Use your official credentials" : "Sign up for citizen services"}
           </p>
         </div>
 
         {/* Session expired banner */}
         <AnimatePresence>
-          {sessionExpired && (
+          {mode === "login" && sessionExpired && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -399,14 +457,38 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         </AnimatePresence>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-3 sm:space-y-4">
+          {mode === "signup" && (
+            <div>
+              <label htmlFor="signup-full-name" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
+                Full Name
+              </label>
+              <input
+                id="signup-full-name"
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                required
+                value={fullName}
+                onChange={(event) => setFullName(event.target.value)}
+                className={glassInput}
+                style={glassInputStyle}
+                onFocus={onFocusBorder}
+                onBlur={onBlurBorder}
+                placeholder="Your full name"
+              />
+            </div>
+          )}
+
           {/* Email / Username */}
           <div>
-            <label className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
-              Email or Username
+            <label htmlFor="account-email" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
+              {mode === "login" ? "Email or Username" : "Email"}
             </label>
             <input
-              type="text"
-              autoComplete="username"
+              id="account-email"
+              type={mode === "login" ? "text" : "email"}
+              autoComplete={mode === "login" ? "username" : "email"}
+              maxLength={mode === "signup" ? 60 : undefined}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -415,19 +497,20 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               style={glassInputStyle}
               onFocus={onFocusBorder}
               onBlur={onBlurBorder}
-              placeholder="admin@hossana.gov.et"
+              placeholder={mode === "login" ? "admin@hossana.gov.et" : "you@example.com"}
             />
           </div>
 
           {/* Password */}
           <div>
             <label className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
-              Password
+              Password{mode === "signup" ? " (8+ characters)" : ""}
             </label>
             <div className="relative">
               <input
                 type={showPw ? "text" : "password"}
-                autoComplete="current-password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={mode === "signup" ? 8 : undefined}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -446,7 +529,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <div className="mt-1.5 sm:mt-2 text-right">
+            {mode === "login" && <div className="mt-1.5 sm:mt-2 text-right">
               <button
                 type="button"
                 onClick={() => setShowForgot(true)}
@@ -454,8 +537,23 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               >
                 Forgot Password?
               </button>
-            </div>
+            </div>}
           </div>
+
+          <AnimatePresence>
+            {success && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                role="status"
+                className="flex items-center gap-2 rounded-lg border border-green-300/30 bg-green-500/15 px-3 py-2 text-[10px] sm:text-[11px] text-green-200"
+              >
+                <CheckCircle size={13} className="shrink-0" />
+                {success}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Error */}
           <AnimatePresence>
@@ -482,7 +580,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.97 }}
-            disabled={loading || !email || !password}
+            disabled={loading || !email || !password || (mode === "signup" && !fullName.trim())}
             className="w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               background: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)",
@@ -493,15 +591,15 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             {loading ? (
               <>
                 <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />{" "}
-                Signing in…
+                {mode === "login" ? "Signing in…" : "Creating account…"}
               </>
             ) : (
-              "Sign In"
+              mode === "login" ? "Sign In" : "Create Account"
             )}
           </motion.button>
 
           {/* Citizen access */}
-          <div className="text-center pt-1">
+          {mode === "login" && <div className="text-center pt-1">
             <p className="text-[10px] sm:text-[11px] text-purple-300/70">Are you a citizen?</p>
             <button
               type="button"
@@ -513,7 +611,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             >
               Access Citizen Services →
             </button>
-          </div>
+          </div>}
         </form>
       </motion.div>
 

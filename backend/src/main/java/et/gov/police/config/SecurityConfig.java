@@ -58,19 +58,27 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/cases", "/api/cases/**").authenticated()
+                .requestMatchers("/api/cases", "/api/cases/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/crime-reports", "/api/crime-reports/**").permitAll()
                 .requestMatchers("/api/traffic-reports", "/api/traffic-reports/**").permitAll()
                 .requestMatchers("/api/missing-persons", "/api/missing-persons/**").permitAll()
                 .requestMatchers("/api/nominations", "/api/nominations/**").permitAll()
-                .requestMatchers("/api/leave-requests", "/api/leave-requests/**").authenticated()
-                .requestMatchers("/api/employees", "/api/employees/**").authenticated()
-                .requestMatchers("/api/employee-records", "/api/employee-records/**").authenticated()
-                .requestMatchers("/api/payroll", "/api/payroll/**").authenticated()
-                .requestMatchers("/api/evidence", "/api/evidence/**").authenticated()
-                .requestMatchers("/api/court-referrals", "/api/court-referrals/**").authenticated()
+                .requestMatchers("/api/leave-requests", "/api/leave-requests/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers("/api/employees", "/api/employees/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers("/api/employee-records", "/api/employee-records/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers("/api/payroll", "/api/payroll/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers("/api/evidence", "/api/evidence/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers("/api/court-referrals", "/api/court-referrals/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/error").permitAll()
-                .anyRequest().authenticated()
+                .anyRequest().hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

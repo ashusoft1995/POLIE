@@ -30,6 +30,23 @@ export async function loginApi(payload: LoginPayload): Promise<{ success: boolea
   return res.json();
 }
 
+export async function registerCitizenApi(payload: {
+  fullName: string;
+  email: string;
+  password: string;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${BASE_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result: { success: boolean; message: string } = await res.json();
+  if (!res.ok || !result.success) {
+    throw new Error(result.message || "Unable to create your account.");
+  }
+  return result;
+}
+
 // ── Forgot Password — Step 1: Request OTP ───────────────────────
 export async function forgotPasswordApi(email: string): Promise<{ success: boolean; message: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/forgot-password`, {
@@ -64,6 +81,7 @@ export async function resetPasswordApi(
 
 // ── Role → Dashboard redirect map ───────────────────────────────
 export const roleDashboardMap: Record<string, string> = {
+  CITIZEN:       "/citizen",
   // Backend format (uppercase)
   POLICE_HEAD:   "/police-head",
   DETECTIVE:     "/detective",
@@ -71,6 +89,7 @@ export const roleDashboardMap: Record<string, string> = {
   TRAFFIC:       "/traffic",
   HR:            "/hr",
   SYSTEM_ADMIN:  "/system-admin",
+  citizen:       "/citizen",
   // Mock / frontend format (lowercase)
   "police-head": "/police-head",
   "detective":   "/detective",

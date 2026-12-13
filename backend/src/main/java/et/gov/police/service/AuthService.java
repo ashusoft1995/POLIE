@@ -1,6 +1,7 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.ApiResponse;
+import et.gov.police.dto.CitizenRegistrationRequest;
 import et.gov.police.dto.EmployeeRegistrationRequest;
 import et.gov.police.dto.ForgotPasswordRequest;
 import et.gov.police.dto.LoginRequest;
@@ -150,5 +151,31 @@ public class AuthService {
         user.setBadge(request.getBadge());
         user.setRank(request.getRank());
         return userRepository.save(user);
+    }
+
+    public User registerCitizen(CitizenRegistrationRequest request) {
+        if (request == null
+                || request.getFullName() == null || request.getFullName().isBlank()
+                || request.getEmail() == null || request.getEmail().isBlank()
+                || request.getPassword() == null || request.getPassword().length() < 8) {
+            throw new ValidationException("Full name, email, and a password of at least 8 characters are required.");
+        }
+
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String fullName = request.getFullName().trim();
+        if (email.length() > 60 || fullName.length() > 100) {
+            throw new ValidationException("Email must be at most 60 characters and full name at most 100 characters.");
+        }
+        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new ValidationException("Please enter a valid email address.");
+        }
+
+        EmployeeRegistrationRequest registration = new EmployeeRegistrationRequest();
+        registration.setUsername(email);
+        registration.setEmail(email);
+        registration.setPassword(request.getPassword());
+        registration.setFullName(fullName);
+        registration.setRole(Role.CITIZEN.name());
+        return register(registration);
     }
 }

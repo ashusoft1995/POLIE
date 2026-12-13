@@ -6,5 +6,6 @@ public enum Role {
     PREVENTIVE,
     TRAFFIC,
     HR,
-    SYSTEM_ADMIN
+    SYSTEM_ADMIN,
+    CITIZEN
 }
