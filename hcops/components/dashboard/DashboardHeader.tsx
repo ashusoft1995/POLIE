@@ -63,8 +63,10 @@ export default function DashboardHeader({
   const [profileOpen, setProfileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [activeNotification, setActiveNotification] = useState<Notification | null>(null);
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [searchVal, setSearchVal] = useState("");
+  const isCitizen = profileHref === "/citizen/profile";
 
   const unread = notifs.filter(n => !n.read).length;
 
@@ -297,9 +299,19 @@ export default function DashboardHeader({
                       ) : notifs.map(n => {
                         const Icon = n.icon;
                         return (
-                          <div key={n.id}
-                            onClick={() => { setNotifs(ns => ns.map(x => x.id === n.id ? { ...x, read: true } : x)); if (n.href) { setNotifOpen(false); router.push(n.href); } }}
-                            className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--surface2)] ${!n.read ? "bg-[var(--surface2)]" : ""}`}>
+                          <button key={n.id} type="button"
+                            onClick={() => {
+                              setNotifs(ns => ns.map(x => x.id === n.id ? { ...x, read: true } : x));
+                              try {
+                                const seenIds = new Set<string>(JSON.parse(localStorage.getItem("hcops_seen_notifs") || "[]"));
+                                seenIds.add(n.id);
+                                localStorage.setItem("hcops_seen_notifs", JSON.stringify([...seenIds]));
+                              } catch { }
+                              setNotifOpen(false);
+                              if (n.href && !isCitizen) router.push(n.href);
+                              else setActiveNotification(n);
+                            }}
+                            className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--surface2)] ${!n.read ? "bg-[var(--surface2)]" : ""}`}>
                             <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5
                               ${n.color === "pink" ? "bg-red-100 text-red-500" : n.color === "yellow" ? "bg-amber-100 text-amber-500" : n.color === "blue" ? "bg-blue-100 text-blue-500" : "bg-green-100 text-green-600"}`}>
                               <Icon size={12} />
@@ -307,13 +319,13 @@ export default function DashboardHeader({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-1">
                                 <p className={`text-xs font-semibold truncate ${!n.read ? "text-[var(--navy)]" : "text-[var(--charcoal)]"}`}>{n.title}</p>
-                                {n.href && <span className="text-[9px] text-[var(--green)] font-bold shrink-0 ml-1">View</span>}
+                                <span className="text-[9px] text-[var(--green)] font-bold shrink-0 ml-1">{n.href && !isCitizen ? "View" : "Details"}</span>
                               </div>
                               <p className="text-[11px] text-[var(--slate)] leading-relaxed mt-0.5 line-clamp-2">{n.body}</p>
                               <p className="text-[10px] text-[var(--muted)] mt-1">{n.time}</p>
                             </div>
                             {!n.read && <span className={`w-2 h-2 rounded-full mt-2 shrink-0 ${colorDot[n.color]}`} />}
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -405,6 +417,64 @@ export default function DashboardHeader({
         </div>
 
       </header>
+
+      <AnimatePresence>
+        {activeNotification && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+            onClick={() => setActiveNotification(null)}
+          >
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="notification-detail-title"
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <activeNotification.icon size={19} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Notification</p>
+                    <h2 id="notification-detail-title" className="mt-0.5 text-base font-bold text-[var(--navy)]">
+                      {activeNotification.title}
+                    </h2>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close notification"
+                  onClick={() => setActiveNotification(null)}
+                  className="rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface2)] hover:text-[var(--navy)]"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+              <div className="px-5 py-5">
+                <p className="text-sm leading-6 text-[var(--charcoal)]">{activeNotification.body}</p>
+                <p className="mt-4 text-xs text-[var(--muted)]">{activeNotification.time}</p>
+              </div>
+              <div className="border-t border-[var(--border)] px-5 py-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveNotification(null)}
+                  className="btn-primary w-full rounded-xl text-sm"
+                >
+                  Got it
+                </button>
+              </div>
+            </motion.section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
