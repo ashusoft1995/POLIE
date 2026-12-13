@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`${apiUrl}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ identifier: username, password }),
         signal: AbortSignal.timeout(4000),
       });
       const result = await response.json();
@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 2. Mock fallback
     const id = username.trim().toLowerCase();
     const mockUser = mockUsers.find(
-      u => (u.email.toLowerCase() === id || u.name.toLowerCase() === id) && u.password === password
+      u => (u.email.toLowerCase() === id || u.username.toLowerCase() === id || u.name.toLowerCase() === id) && u.password === password
     );
     if (mockUser) {
       const authUser: User = {

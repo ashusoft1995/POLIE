@@ -9,6 +9,7 @@ import et.gov.police.repository.MissingPersonRepository;
 import et.gov.police.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,6 +21,8 @@ import java.util.UUID;
 public class MissingPersonService {
     private final MissingPersonRepository missingPersonRepository;
     private final UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     public MissingPersonService(MissingPersonRepository missingPersonRepository, UserRepository userRepository) {
         this.missingPersonRepository = missingPersonRepository;
@@ -49,7 +52,10 @@ public class MissingPersonService {
         person.setStatus(MissingPerson.ReportStatus.ACTIVE);
         person.setCaseNumber("MIS-" + LocalDateTime.now().getYear() + "-"
                 + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
-        return missingPersonRepository.save(person);
+        MissingPerson saved = missingPersonRepository.save(person);
+        notifyReporter(saved, "Missing person report received",
+                "Your report " + saved.getCaseNumber() + " was received and is active.");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +91,18 @@ public class MissingPersonService {
         if (notes != null && !notes.isBlank()) {
             person.setInvestigationNotes(notes.trim());
         }
-        return missingPersonRepository.save(person);
+        MissingPerson saved = missingPersonRepository.save(person);
+        notifyReporter(saved, "Missing person report update",
+                "Your report " + saved.getCaseNumber() + " status is " + status.name().replace("_", " ") + ".");
+        return saved;
+    }
+
+    private void notifyReporter(MissingPerson person, String title, String details) {
+        if (emailService != null && person.getReporterEmail() != null && !person.getReporterEmail().isBlank()) {
+            emailService.sendNotificationEmail(
+                    person.getReporterEmail(), person.getReporterName(), title,
+                    title, details);
+        }
     }
 
     @Transactional(readOnly = true)

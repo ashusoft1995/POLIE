@@ -57,6 +57,7 @@ function Blobs() {
   );
 }
 function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
   const [fpEmail, setFpEmail] = useState("");
   const [fpLoading, setFpLoading] = useState(false);
   const [fpError, setFpError] = useState("");
@@ -167,7 +168,10 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 Check your email inbox for the 6-digit OTP.
               </p>
               <button
-                onClick={onClose}
+                onClick={() => {
+                  onClose();
+                  router.push(`/forgot-password?email=${encodeURIComponent(fpEmail.trim())}`);
+                }}
                 className="mt-2 sm:mt-3 w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs font-bold"
                 style={{
                   background:
@@ -879,7 +883,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             disabled={
               loading ||
               (mode === "login" && (!email || !password)) ||
-              (mode === "signup" && otpSent && (otp.length !== 6 || resendCountdown === 0))
+              (mode === "signup" && otpSent && otp.length !== 6)
             }
             className="w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{

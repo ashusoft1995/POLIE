@@ -18,14 +18,26 @@ const STORAGE_KEY = "hcops_citizen_profile";
 
 export default function CitizenProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
+  const [storageKey, setStorageKey] = useState(STORAGE_KEY);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      const scope = encodeURIComponent(
+        sessionUser.id?.toString() || sessionUser.email?.trim().toLowerCase() || sessionUser.username?.trim() || "citizen"
+      );
+      const key = `${STORAGE_KEY}:${scope}`;
+      setStorageKey(key);
+      const saved = localStorage.getItem(key);
       if (saved) {
         setProfile(JSON.parse(saved));
       } else {
-        setProfile(DEFAULT_PROFILE);
+        setProfile({
+          ...DEFAULT_PROFILE,
+          name: sessionUser.fullName ?? sessionUser.name ?? "",
+          email: sessionUser.email ?? "",
+          phone: "",
+        });
       }
     } catch {
       setProfile(DEFAULT_PROFILE);
@@ -37,7 +49,7 @@ export default function CitizenProfilePage() {
   return (
     <CitizenProfileCard
       initial={profile}
-      storageKey={STORAGE_KEY}
+      storageKey={storageKey}
     />
   );
 }

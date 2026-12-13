@@ -20,6 +20,7 @@ import java.time.Year;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 @Transactional
@@ -27,6 +28,8 @@ public class CourtReferralService {
     private final CourtReferralRepository courtReferralRepository;
     private final CaseRepository caseRepository;
     private final UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     public CourtReferralService(
             CourtReferralRepository courtReferralRepository,
@@ -61,7 +64,10 @@ public class CourtReferralService {
         referral.setEvidenceSummary(request.getEvidenceSummary());
         referral.setSubmittedAt(LocalDateTime.now());
         referral.setStatus(CourtReferral.ReferralStatus.PENDING_APPROVAL);
-        return courtReferralRepository.save(referral);
+        CourtReferral saved = courtReferralRepository.save(referral);
+        notifyDetective(saved, "Court referral submitted",
+                "Referral " + saved.getReferralNumber() + " was submitted for Police Head approval.");
+        return saved;
     }
 
     public CourtReferral approveReferral(Long id, ApproveReferralRequest request, Long headId) {
@@ -91,7 +97,21 @@ public class CourtReferralService {
             referral.setRejectionReason(request.getRejectionReason());
             referral.setRejectedAt(LocalDateTime.now());
         }
-        return courtReferralRepository.save(referral);
+        CourtReferral saved = courtReferralRepository.save(referral);
+        notifyDetective(saved, request.isApproved() ? "Court referral approved" : "Court referral rejected",
+                "Referral " + saved.getReferralNumber() + " is "
+                        + saved.getStatus().name().replace("_", " ").toLowerCase(Locale.ROOT) + ".");
+        return saved;
+    }
+
+    private void notifyDetective(CourtReferral referral, String title, String details) {
+        if (emailService != null && referral.getSubmittedByDetective() != null
+                && referral.getSubmittedByDetective().getEmail() != null) {
+            emailService.sendNotificationEmail(
+                    referral.getSubmittedByDetective().getEmail(),
+                    referral.getSubmittedByDetective().getFullName(),
+                    title, title, details);
+        }
     }
 
     public CourtReferral recordCourtSubmission(Long id, CourtSubmissionRequest request) {

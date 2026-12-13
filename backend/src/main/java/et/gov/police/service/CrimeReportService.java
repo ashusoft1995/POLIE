@@ -25,10 +25,15 @@ import java.util.UUID;
 public class CrimeReportService {
     private final CrimeReportRepository crimeReportRepository;
     private final UserRepository userRepository;
+    private final EmailService emailService;
 
-    public CrimeReportService(CrimeReportRepository crimeReportRepository, UserRepository userRepository) {
+    public CrimeReportService(
+            CrimeReportRepository crimeReportRepository,
+            UserRepository userRepository,
+            EmailService emailService) {
         this.crimeReportRepository = crimeReportRepository;
         this.userRepository = userRepository;
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +90,12 @@ public class CrimeReportService {
         report.setSubmittedAt(LocalDateTime.now());
         report.setCaseNumber("RPT-" + LocalDateTime.now().getYear() + "-"
                 + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
-        return crimeReportRepository.save(report);
+        CrimeReport saved = crimeReportRepository.save(report);
+        sendStatusNotification(
+                saved,
+                "Crime report received",
+                "Your report " + saved.getCaseNumber() + " was received and is pending review.");
+        return saved;
     }
 
     public CrimeReport createReport(CrimeReportRequest request) {
@@ -120,14 +130,21 @@ public class CrimeReportService {
         if (notes != null) {
             report.setOfficerNotes(notes);
         }
-        return crimeReportRepository.save(report);
+        CrimeReport saved = crimeReportRepository.save(report);
+        sendStatusNotification(saved, "Crime report update",
+                "Your report " + saved.getCaseNumber() + " is now under review.");
+        return saved;
     }
 
     public CrimeReport rejectReport(Long id, String reason) {
         CrimeReport report = getReportById(id);
         report.setStatus(CrimeReport.ReportStatus.REJECTED);
         report.setOfficerNotes(reason);
-        return crimeReportRepository.save(report);
+        CrimeReport saved = crimeReportRepository.save(report);
+        sendStatusNotification(saved, "Crime report update",
+                "Your report " + saved.getCaseNumber() + " was rejected."
+                        + (reason == null || reason.isBlank() ? "" : " Reason: " + reason));
+        return saved;
     }
 
     public CrimeReport assignOfficer(Long reportId, Long officerId) {
@@ -137,7 +154,10 @@ public class CrimeReportService {
         report.setAssignedOfficer(officer);
         report.setAssignedAt(LocalDateTime.now());
         report.setStatus(CrimeReport.ReportStatus.ASSIGNED);
-        return crimeReportRepository.save(report);
+        CrimeReport saved = crimeReportRepository.save(report);
+        sendStatusNotification(saved, "Crime report update",
+                "Your report " + saved.getCaseNumber() + " was assigned to an officer.");
+        return saved;
     }
 
     public CrimeReport updateStatus(Long id, CrimeReport.ReportStatus status, String notes) {
@@ -146,7 +166,10 @@ public class CrimeReportService {
         if (notes != null) {
             report.setOfficerNotes(notes);
         }
-        return crimeReportRepository.save(report);
+        CrimeReport saved = crimeReportRepository.save(report);
+        sendStatusNotification(saved, "Crime report update",
+                "Your report " + saved.getCaseNumber() + " status is now " + status.name().replace("_", " ") + ".");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -169,6 +192,16 @@ public class CrimeReportService {
     @Transactional(readOnly = true)
     public Long countByStatus(CrimeReport.ReportStatus status) {
         return crimeReportRepository.countByStatus(status);
+    }
+
+    private void sendStatusNotification(CrimeReport report, String title, String details) {
+        if (report.getReporterEmail() == null || report.getReporterEmail().isBlank()) return;
+        emailService.sendNotificationEmail(
+                report.getReporterEmail(),
+                report.getReporterName(),
+                title + " - " + report.getCaseNumber(),
+                title,
+                details);
     }
 
     private void applyRequest(CrimeReport report, CrimeReportRequest request) {

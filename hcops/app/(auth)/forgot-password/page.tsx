@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ArrowLeft, KeyRound, Eye, EyeOff, Lock } from "lucide-react";
 import { forgotPasswordApi, verifyOtpApi, resetPasswordApi } from "@/lib/api";
@@ -8,12 +8,13 @@ import { useTheme } from "@/lib/theme-context";
 
 type Step = "email" | "otp" | "reset";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { dark } = useTheme();
 
   const [step,       setStep]       = useState<Step>("email");
-  const [email,      setEmail]      = useState("");
+  const [email,      setEmail]      = useState(() => searchParams.get("email") ?? "");
   const [otp,        setOtp]        = useState("");
   const [newPw,      setNewPw]      = useState("");
   const [confirmPw,  setConfirmPw]  = useState("");
@@ -28,6 +29,10 @@ export default function ForgotPasswordPage() {
     setError(""); setLoading(true);
     try {
       const res = await forgotPasswordApi(email.trim());
+      if (!res.success) {
+        setError(res.message || "Unable to send the reset code.");
+        return;
+      }
       setMessage(res.message);
       setStep("otp");
     } catch {
@@ -48,6 +53,25 @@ export default function ForgotPasswordPage() {
     } finally { setLoading(false); }
   }
 
+  async function handleResendOtp() {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await forgotPasswordApi(email.trim());
+      if (!res.success) {
+        setError(res.message || "Unable to resend the reset code.");
+        return;
+      }
+      setOtp("");
+      setMessage(res.message);
+      setStep("otp");
+    } catch {
+      setError("Could not connect to the server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   /* ── Step 3: reset password ─────────────────────────────────── */
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
@@ -58,6 +82,7 @@ export default function ForgotPasswordPage() {
     try {
       const res = await resetPasswordApi(email.trim(), otp.trim(), newPw);
       if (!res.success) { setError(res.message); setLoading(false); return; }
+      setMessage("Password reset successfully.");
       router.replace("/login?passwordReset=1");
     } catch {
       setError("Could not connect to the server.");
@@ -154,7 +179,7 @@ export default function ForgotPasswordPage() {
                   <button type="submit" disabled={loading || otp.length !== 6} className="btn-primary w-full">
                     {loading ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Verifying…</> : "Verify OTP"}
                   </button>
-                  <button type="button" onClick={() => { setStep("email"); setOtp(""); setError(""); }}
+                  <button type="button" onClick={handleResendOtp} disabled={loading}
                     className="w-full text-sm text-[#2563EB] hover:underline">
                     ← Resend OTP
                   </button>
@@ -212,6 +237,14 @@ export default function ForgotPasswordPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+      <ForgotPasswordContent />
+    </Suspense>
   );
 }
 

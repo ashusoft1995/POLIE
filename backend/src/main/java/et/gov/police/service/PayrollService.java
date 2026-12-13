@@ -9,6 +9,7 @@ import et.gov.police.repository.PayrollRepository;
 import et.gov.police.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,6 +21,8 @@ import java.util.List;
 public class PayrollService {
     private final PayrollRepository payrollRepository;
     private final UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     public PayrollService(PayrollRepository payrollRepository, UserRepository userRepository) {
         this.payrollRepository = payrollRepository;
@@ -57,7 +60,11 @@ public class PayrollService {
         payroll.setStatus(Payroll.PaymentStatus.PENDING);
         payroll.setGeneratedAt(LocalDateTime.now());
         payroll.setProcessedBy(generator);
-        return payrollRepository.save(payroll);
+        Payroll saved = payrollRepository.save(payroll);
+        notifyEmployee(saved, "Payroll generated",
+                "Payroll for " + saved.getPayMonth() + "/" + saved.getPayYear()
+                        + " was generated. Net salary: " + saved.getNetSalary() + ".");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +116,11 @@ public class PayrollService {
                 payroll.setPaymentReference(paymentReference.trim());
             }
         }
-        return payrollRepository.save(payroll);
+        Payroll saved = payrollRepository.save(payroll);
+        notifyEmployee(saved, "Payroll status update",
+                "Payroll for " + saved.getPayMonth() + "/" + saved.getPayYear()
+                        + " status is " + status.name() + ".");
+        return saved;
     }
 
     private User getEnabledUser(Long id) {
@@ -122,6 +133,15 @@ public class PayrollService {
             throw new ValidationException("User account is disabled.");
         }
         return user;
+    }
+
+    private void notifyEmployee(Payroll payroll, String title, String details) {
+        if (emailService != null && payroll.getEmployee() != null
+                && payroll.getEmployee().getEmail() != null) {
+            emailService.sendNotificationEmail(
+                    payroll.getEmployee().getEmail(), payroll.getEmployee().getFullName(),
+                    title, title, details);
+        }
     }
 
     private void validateRequest(PayrollRequest request) {

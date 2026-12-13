@@ -308,6 +308,65 @@ table {
 .slide-in-from-top-2 { --tw-enter-translate-y: -0.5rem; }
 
 /* ============================================================
+   CONSISTENT DASHBOARD + AUTH RESPONSIVE BEHAVIOR
+   ============================================================ */
+
+.dashboard-main {
+  min-width: 0;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dashboard-main table {
+  min-width: 640px;
+}
+
+.dashboard-main [class*="grid-cols"] {
+  min-width: 0;
+}
+
+.dashboard-main input,
+.dashboard-main select,
+.dashboard-main textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-main {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-main {
+    padding: 0.75rem;
+  }
+
+  .dashboard-main .card {
+    border-radius: 0.875rem;
+  }
+
+  .dashboard-main [class*="grid-cols-"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dashboard-main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  [data-login-card] {
+    max-height: calc(100dvh - 1.5rem) !important;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* ============================================================
    PRINT
    ============================================================ */
 

@@ -7,12 +7,17 @@ import {
 } from "lucide-react";
 
 export default function CitizenLayout({ children }: { children: React.ReactNode }) {
-  // Read saved citizen name from localStorage so header shows real name not "WC"
   const [userName, setUserName] = useState("Citizen");
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("hcops_citizen_profile");
+      const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      if (sessionUser.fullName?.trim()) setUserName(sessionUser.fullName.trim());
+      if (sessionUser.username?.trim()) setUserName(sessionUser.fullName?.trim() || sessionUser.username.trim());
+      const scope = encodeURIComponent(
+        sessionUser.id?.toString() || sessionUser.email?.trim().toLowerCase() || sessionUser.username?.trim() || "citizen"
+      );
+      const saved = localStorage.getItem(`hcops_citizen_profile:${scope}`);
       if (saved) {
         const profile = JSON.parse(saved);
         if (profile?.name?.trim()) {

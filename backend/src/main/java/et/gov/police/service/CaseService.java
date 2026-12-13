@@ -21,6 +21,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 @Transactional
@@ -28,6 +29,8 @@ public class CaseService {
     private final CaseRepository caseRepository;
     private final CrimeReportRepository crimeReportRepository;
     private final UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     public CaseService(
             CaseRepository caseRepository,
@@ -95,7 +98,10 @@ public class CaseService {
                 caseEntity.setAssignedDetective(detective);
                 caseEntity.setAssignedAt(now);
                 updateReportAssignment(report, detective, now);
-                return caseRepository.save(caseEntity);
+                Case reassigned = caseRepository.save(caseEntity);
+                notifyDetective(reassigned, "Case reassigned",
+                        "Case " + reassigned.getCaseNumber() + " was reassigned to you.");
+                return reassigned;
             }
         }
 
@@ -117,7 +123,10 @@ public class CaseService {
             updateReportAssignment(report, detective, now);
         }
 
-        return caseRepository.save(caseEntity);
+        Case saved = caseRepository.save(caseEntity);
+        notifyDetective(saved, "New case assigned",
+                "Case " + saved.getCaseNumber() + " was assigned to you.");
+        return saved;
     }
 
     public Case updateCaseStatus(Long id, Case.CaseStatus status) {
@@ -128,7 +137,20 @@ public class CaseService {
         }
         Case caseEntity = getCaseById(id);
         caseEntity.setStatus(status);
-        return caseRepository.save(caseEntity);
+        Case saved = caseRepository.save(caseEntity);
+        notifyDetective(saved, "Case status update",
+                "Case " + saved.getCaseNumber() + " status is " + status.name().replace("_", " ") + ".");
+        return saved;
+    }
+
+    private void notifyDetective(Case caseEntity, String title, String details) {
+        if (emailService != null && caseEntity.getAssignedDetective() != null
+                && caseEntity.getAssignedDetective().getEmail() != null) {
+            emailService.sendNotificationEmail(
+                    caseEntity.getAssignedDetective().getEmail(),
+                    caseEntity.getAssignedDetective().getFullName(),
+                    title, title, details);
+        }
     }
 
     public Case updateInvestigationNotes(Long id, String notes) {

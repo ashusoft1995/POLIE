@@ -63,6 +63,49 @@ public class EmailService {
         }
     }
 
+    @Async
+    public void sendNotificationEmail(
+            String toEmail, String recipientName, String subject, String notificationTitle, String details) {
+        if (toEmail == null || toEmail.isBlank()) return;
+        try {
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom("hossannapolice@gmail.com", "Hossana City Police Station");
+            helper.setTo(toEmail.trim());
+            helper.setSubject(subject);
+            helper.setText("""
+                <!DOCTYPE html>
+                <html>
+                <body style="margin:0;padding:24px;font-family:Arial,sans-serif;background:#F4F7FB;">
+                  <div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:28px;border:1px solid #E2E8F0;">
+                    <h1 style="margin:0 0 12px;color:#102A43;font-size:20px;">Hossana City Police</h1>
+                    <p style="color:#334E68;">Dear %s,</p>
+                    <h2 style="color:#2563EB;font-size:16px;">%s</h2>
+                    <p style="color:#475569;line-height:1.6;">%s</p>
+                    <p style="color:#94A3B8;font-size:12px;margin-top:24px;">This is an automated police-service notification.</p>
+                  </div>
+                </body>
+                </html>
+                """.formatted(
+                        escapeHtml(recipientName),
+                        escapeHtml(notificationTitle),
+                        escapeHtml(details).replace("\n", "<br>")),
+                    true);
+            mailSender.send(message);
+            log.info("Notification email sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send notification email to {}", toEmail, e);
+        }
+    }
+
+    private String escapeHtml(String value) {
+        if (value == null) return "";
+        return value
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+
     private String buildOtpHtml(String name, String otp) {
         return """
             <!DOCTYPE html>

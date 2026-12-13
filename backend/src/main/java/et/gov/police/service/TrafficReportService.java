@@ -20,6 +20,8 @@ public class TrafficReportService {
 
     @Autowired
     private TrafficReportRepository trafficReportRepository;
+    @Autowired
+    private EmailService emailService;
 
     /** POST /api/traffic-reports */
     public TrafficReport submitReport(TrafficReportRequest request) {
@@ -60,6 +62,8 @@ public class TrafficReportService {
 
         TrafficReport saved = trafficReportRepository.save(r);
         log.info("Traffic report saved — id: {}, reportNumber: {}", saved.getId(), saved.getReportNumber());
+        notifyReporter(saved, "Traffic report received",
+                "Your report " + saved.getReportNumber() + " was received and is pending review.");
         return saved;
     }
 
@@ -78,11 +82,22 @@ public class TrafficReportService {
         TrafficReport r = getReportById(id);
         r.setStatus(status);
         if (notes != null) r.setOfficerNotes(notes);
-        return trafficReportRepository.save(r);
+        TrafficReport saved = trafficReportRepository.save(r);
+        notifyReporter(saved, "Traffic report update",
+                "Your report " + saved.getReportNumber() + " status is " + status.name().replace("_", " ") + ".");
+        return saved;
     }
 
     public List<TrafficReport> getOfficerReports(Long officerId) {
         return trafficReportRepository.findAll(Sort.by("submittedAt").descending());
+    }
+
+    private void notifyReporter(TrafficReport report, String title, String details) {
+        if (emailService != null && report.getReporterEmail() != null && !report.getReporterEmail().isBlank()) {
+            emailService.sendNotificationEmail(
+                    report.getReporterEmail(), report.getReporterName(), title,
+                    title, details);
+        }
     }
 
     private String nullSafe(String value, String fallback) {

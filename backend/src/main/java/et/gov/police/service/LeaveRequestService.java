@@ -9,6 +9,7 @@ import et.gov.police.repository.LeaveRequestRepository;
 import et.gov.police.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,6 +22,8 @@ import java.util.Locale;
 public class LeaveRequestService {
     private final LeaveRequestRepository leaveRequestRepository;
     private final UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     public LeaveRequestService(LeaveRequestRepository leaveRequestRepository, UserRepository userRepository) {
         this.leaveRequestRepository = leaveRequestRepository;
@@ -40,7 +43,10 @@ public class LeaveRequestService {
         leave.setContactDuringLeave(request.getContactDuringLeave());
         leave.setStatus(LeaveRequest.LeaveStatus.PENDING);
         leave.setRequestedAt(LocalDateTime.now());
-        return leaveRequestRepository.save(leave);
+        LeaveRequest saved = leaveRequestRepository.save(leave);
+        notifyEmployee(saved, "Leave request submitted",
+                "Your leave request for " + saved.getNumberOfDays() + " day(s) was submitted.");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -70,7 +76,10 @@ public class LeaveRequestService {
         leave.setApprovedBy(getEnabledUser(approverId));
         leave.setReviewedAt(LocalDateTime.now());
         leave.setReviewNotes(notes);
-        return leaveRequestRepository.save(leave);
+        LeaveRequest saved = leaveRequestRepository.save(leave);
+        notifyEmployee(saved, "Leave request approved",
+                "Your leave request from " + saved.getStartDate() + " to " + saved.getEndDate() + " was approved.");
+        return saved;
     }
 
     public LeaveRequest rejectLeaveRequest(Long id, Long approverId, String notes) {
@@ -79,7 +88,11 @@ public class LeaveRequestService {
         leave.setApprovedBy(getEnabledUser(approverId));
         leave.setReviewedAt(LocalDateTime.now());
         leave.setReviewNotes(notes);
-        return leaveRequestRepository.save(leave);
+        LeaveRequest saved = leaveRequestRepository.save(leave);
+        notifyEmployee(saved, "Leave request rejected",
+                "Your leave request was rejected."
+                        + (notes == null || notes.isBlank() ? "" : " Reason: " + notes));
+        return saved;
     }
 
     private LeaveRequest requirePending(Long id) {
@@ -88,6 +101,15 @@ public class LeaveRequestService {
             throw new ValidationException("Only pending leave requests can be reviewed.");
         }
         return leave;
+    }
+
+    private void notifyEmployee(LeaveRequest leave, String title, String details) {
+        if (emailService != null && leave.getEmployee() != null
+                && leave.getEmployee().getEmail() != null) {
+            emailService.sendNotificationEmail(
+                    leave.getEmployee().getEmail(), leave.getEmployee().getFullName(),
+                    title, title, details);
+        }
     }
 
     private User getEnabledUser(Long id) {

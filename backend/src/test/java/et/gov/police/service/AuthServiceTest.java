@@ -2,6 +2,8 @@ package et.gov.police.service;
 
 import et.gov.police.dto.CitizenRegistrationRequest;
 import et.gov.police.dto.CitizenSignupOtpRequest;
+import et.gov.police.dto.ResetPasswordRequest;
+import et.gov.police.dto.VerifyOtpRequest;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.CitizenSignupChallenge;
 import et.gov.police.model.Role;
@@ -141,6 +143,55 @@ class AuthServiceTest {
         assertTrue(result.getMessage().contains("Resend"));
         verify(signupChallengeRepository, never()).delete(challenge);
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void passwordResetOtpLookupNormalizesEmailCase() {
+        User user = User.builder()
+                .username("citizen1")
+                .email("citizen@example.com")
+                .password("old-password")
+                .fullName("Citizen Example")
+                .role(Role.CITIZEN)
+                .build();
+        user.setResetOtp("123456");
+        user.setResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
+        when(userRepository.findByEmail("citizen@example.com")).thenReturn(Optional.of(user));
+
+        VerifyOtpRequest request = new VerifyOtpRequest();
+        request.setEmail(" Citizen@Example.com ");
+        request.setOtp("123456");
+
+        var result = authService.verifyOtp(request);
+
+        assertTrue(result.isSuccess());
+    }
+
+    @Test
+    void resetPasswordNormalizesEmailAndUpdatesPassword() {
+        User user = User.builder()
+                .username("citizen1")
+                .email("citizen@example.com")
+                .password("old-password")
+                .fullName("Citizen Example")
+                .role(Role.CITIZEN)
+                .build();
+        user.setResetOtp("123456");
+        user.setResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
+        when(userRepository.findByEmail("citizen@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("new-password")).thenReturn("hashed-new-password");
+
+        ResetPasswordRequest request = new ResetPasswordRequest();
+        request.setEmail(" Citizen@Example.com ");
+        request.setOtp("123456");
+        request.setNewPassword("new-password");
+
+        var result = authService.resetPassword(request);
+
+        assertTrue(result.isSuccess());
+        assertEquals("hashed-new-password", user.getPassword());
+        assertEquals(null, user.getResetOtp());
+        assertEquals(null, user.getResetOtpExpiry());
     }
 
     @Test

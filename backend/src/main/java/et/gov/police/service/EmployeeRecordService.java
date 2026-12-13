@@ -16,11 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 @Transactional
 public class EmployeeRecordService {
     private final EmployeeRepository employeeRepository;
+    @Autowired
+    private EmailService emailService;
 
     public EmployeeRecordService(EmployeeRepository employeeRepository) {
         this.employeeRepository = employeeRepository;
@@ -67,7 +70,10 @@ public class EmployeeRecordService {
         employee.setEmploymentStatus(Employee.EmploymentStatus.PENDING_APPROVAL);
         employee.setRegisteredBy(registeredBy);
 
-        return EmployeeRecordResponse.from(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+        notifyEmployee(saved, "Staff registration submitted",
+                "Your staff registration for badge " + saved.getBadgeNumber() + " is pending Police Head approval.");
+        return EmployeeRecordResponse.from(saved);
     }
 
     public EmployeeRecordResponse reviewRecord(Long id, EmployeeReviewRequest request, User reviewer) {
@@ -95,7 +101,20 @@ public class EmployeeRecordService {
         employee.setReviewRemarks(request.remarks() == null || request.remarks().isBlank()
                 ? null
                 : request.remarks().trim());
-        return EmployeeRecordResponse.from(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+        notifyEmployee(saved, request.approved() ? "Staff registration approved" : "Staff registration rejected",
+                request.approved()
+                        ? "Your staff registration for badge " + saved.getBadgeNumber() + " was approved."
+                        : "Your staff registration was rejected."
+                                + (request.remarks() == null ? "" : " Reason: " + request.remarks()));
+        return EmployeeRecordResponse.from(saved);
+    }
+
+    private void notifyEmployee(Employee employee, String title, String details) {
+        if (emailService != null && employee.getEmail() != null && !employee.getEmail().isBlank()) {
+            emailService.sendNotificationEmail(
+                    employee.getEmail(), employee.getFullName(), title, title, details);
+        }
     }
 
     private Employee.Gender parseGender(String gender) {

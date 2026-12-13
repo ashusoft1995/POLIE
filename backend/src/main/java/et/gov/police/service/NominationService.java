@@ -7,6 +7,7 @@ import et.gov.police.model.Nomination;
 import et.gov.police.repository.NominationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.UUID;
 @Transactional
 public class NominationService {
     private final NominationRepository nominationRepository;
+    @Autowired
+    private EmailService emailService;
 
     public NominationService(NominationRepository nominationRepository) {
         this.nominationRepository = nominationRepository;
@@ -38,7 +41,10 @@ public class NominationService {
         nomination.setStatus(Nomination.NominationStatus.PENDING);
         nomination.setSubmittedAt(LocalDateTime.now());
         nomination.setNominationNumber("NOM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
-        return nominationRepository.save(nomination);
+        Nomination saved = nominationRepository.save(nomination);
+        notifyNominator(saved, "Officer nomination received",
+                "Your nomination " + saved.getNominationNumber() + " was received and is pending review.");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +66,10 @@ public class NominationService {
         nomination.setStatus(status);
         nomination.setReviewedAt(LocalDateTime.now());
         nomination.setReviewNotes(notes);
-        return nominationRepository.save(nomination);
+        Nomination saved = nominationRepository.save(nomination);
+        notifyNominator(saved, "Officer nomination update",
+                "Your nomination " + saved.getNominationNumber() + " status is " + status.name().replace("_", " ") + ".");
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +84,15 @@ public class NominationService {
 
     public void deleteNomination(Long id) {
         nominationRepository.delete(getNominationById(id));
+    }
+
+    private void notifyNominator(Nomination nomination, String title, String details) {
+        if (emailService != null && nomination.getNominatorEmail() != null
+                && !nomination.getNominatorEmail().isBlank()) {
+            emailService.sendNotificationEmail(
+                    nomination.getNominatorEmail(), nomination.getNominatorName(),
+                    title, title, details);
+        }
     }
 
     private void validateRequest(NominationRequest request) {

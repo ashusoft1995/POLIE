@@ -8,12 +8,25 @@ export type CitizenService = "crime" | "traffic" | "missing" | "nomination";
 
 type StoredSubmission = Submission & { service: CitizenService };
 
-const STORAGE_KEY = "hcops_citizen_submissions";
+const BASE_STORAGE_KEY = "hcops_citizen_submissions";
 const CHANGE_EVENT = "hcops-citizen-submissions-change";
+
+function getCitizenStorageKey(): string {
+  try {
+    const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+    const scope = encodeURIComponent(
+      user.id?.toString() || user.email?.trim().toLowerCase() || user.username?.trim() || "citizen"
+    );
+    return `${BASE_STORAGE_KEY}:${scope}`;
+  } catch {
+    return `${BASE_STORAGE_KEY}:citizen`;
+  }
+}
 
 function readStoredSubmissions(): StoredSubmission[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const key = getCitizenStorageKey();
+    const stored = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(stored)
       ? stored.filter((entry): entry is StoredSubmission =>
           entry &&
@@ -36,7 +49,7 @@ export function saveCitizenSubmission(
   try {
     const submissions = readStoredSubmissions();
     localStorage.setItem(
-      STORAGE_KEY,
+      getCitizenStorageKey(),
       JSON.stringify([{ ...submission, service }, ...submissions.filter((item) => item.id !== submission.id)])
     );
     window.dispatchEvent(new Event(CHANGE_EVENT));

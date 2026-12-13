@@ -69,6 +69,7 @@ public class AuthService {
         }
 
         user.setLastLoginAt(LocalDateTime.now());
+        userRepository.save(user);
         String role = user.getRole().name();
         LoginResponse response = LoginResponse.builder()
                 .accessToken(tokenProvider.generateAccessToken(user.getUsername(), role))
@@ -107,7 +108,8 @@ public class AuthService {
         if (request == null) {
             return ApiResponse.error("Email and code are required.");
         }
-        User user = userRepository.findByEmail(request.getEmail())
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(email)
                 .orElse(null);
         if (user == null || !user.isResetOtpValid(request.getOtp())) {
             return ApiResponse.error("Invalid or expired reset code.");
@@ -119,7 +121,8 @@ public class AuthService {
         if (request == null) {
             return ApiResponse.error("Email, code, and new password are required.");
         }
-        User user = userRepository.findByEmail(request.getEmail())
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(email)
                 .orElse(null);
         if (user == null || !user.isResetOtpValid(request.getOtp())) {
             return ApiResponse.error("Invalid or expired reset code.");
