@@ -24,6 +24,7 @@ interface DataTableProps<T> {
   loading?: boolean;
   error?: string | null;
   pageSizeOptions?: number[];
+  showPageSizeLabel?: boolean;
 }
 
 function getCell<T>(row: T, key: keyof T | string): unknown {
@@ -33,7 +34,7 @@ function getCell<T>(row: T, key: keyof T | string): unknown {
 export default function DataTable<T extends object>({
   data, columns, pageSize: initialPageSize = 10, searchable = true, selectable = false, compact = false,
   expandable = false, renderExpanded, toolbar, emptyMessage = "No data", loading = false,
-  error = null, pageSizeOptions = [5, 10, 25, 50],
+  error = null, pageSizeOptions = [5, 10, 25, 50], showPageSizeLabel = true,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -190,10 +191,11 @@ export default function DataTable<T extends object>({
           <span className="font-semibold text-[var(--navy)]">{sorted.length}</span> rows
         </p>
         <label className="flex w-fit items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-xs font-medium text-[var(--slate)]">
-          Rows per page
+          {showPageSizeLabel && <span>Rows per page</span>}
           <select
             value={pageSize}
             onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+            aria-label="Rows per page"
             className="h-8 min-w-16 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-2 text-sm font-semibold text-[var(--navy)] outline-none focus:border-[var(--green)] focus:ring-2 focus:ring-blue-500/20"
           >
             {pageSizeOptions.map((n) => <option key={n} value={n}>{n}</option>)}

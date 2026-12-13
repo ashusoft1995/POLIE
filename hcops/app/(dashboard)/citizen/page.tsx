@@ -124,6 +124,7 @@ export default function CitizenDashboard() {
               },
             ]}
             pageSize={5}
+            showPageSizeLabel={false}
             emptyMessage="No submissions yet"
           />
         </div>
