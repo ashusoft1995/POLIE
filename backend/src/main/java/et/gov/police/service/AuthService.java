@@ -147,6 +147,7 @@ public class AuthService {
         user.setEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setFullName(request.getFullName().trim());
+        user.setPhone(request.getPhone());
         user.setRole(role);
         user.setBadge(request.getBadge());
         user.setRank(request.getRank());
@@ -156,23 +157,34 @@ public class AuthService {
     public User registerCitizen(CitizenRegistrationRequest request) {
         if (request == null
                 || request.getFullName() == null || request.getFullName().isBlank()
+                || request.getUsername() == null || request.getUsername().isBlank()
                 || request.getEmail() == null || request.getEmail().isBlank()
+                || request.getPhone() == null
                 || request.getPassword() == null || request.getPassword().length() < 8) {
-            throw new ValidationException("Full name, email, and a password of at least 8 characters are required.");
+            throw new ValidationException("Full name, username, email, phone, and a password of at least 8 characters are required.");
         }
 
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         String fullName = request.getFullName().trim();
-        if (email.length() > 60 || fullName.length() > 100) {
-            throw new ValidationException("Email must be at most 60 characters and full name at most 100 characters.");
+        String username = request.getUsername().trim();
+        String phone = request.getPhone().trim();
+        if (email.length() > 60 || fullName.length() > 100 || username.length() > 60) {
+            throw new ValidationException("Email and username must be at most 60 characters, and full name at most 100 characters.");
+        }
+        if (username.length() < 4) {
+            throw new ValidationException("Username must be at least 4 characters.");
         }
         if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
             throw new ValidationException("Please enter a valid email address.");
         }
+        if (!phone.matches("^0[79]\\d{8}$")) {
+            throw new ValidationException("Phone number must be 10 digits and start with 09 or 07.");
+        }
 
         EmployeeRegistrationRequest registration = new EmployeeRegistrationRequest();
-        registration.setUsername(email);
+        registration.setUsername(username);
         registration.setEmail(email);
+        registration.setPhone(phone);
         registration.setPassword(request.getPassword());
         registration.setFullName(fullName);
         registration.setRole(Role.CITIZEN.name());

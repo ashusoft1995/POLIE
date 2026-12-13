@@ -461,12 +461,14 @@ Content-Type: application/json
 
 {
   "email": "citizen@example.com",
+  "username": "citizen1",
+  "phone": "0912345678",
   "password": "SecurePassword123",
   "fullName": "Example Citizen"
 }
 ```
 
-The public endpoint always assigns the `CITIZEN` role. Passwords must contain at least 8 characters, email addresses are limited to 60 characters, and full names to 100 characters.
+The public endpoint always assigns the `CITIZEN` role. Usernames must be at least 4 characters, email addresses must be valid and at most 60 characters, phone numbers must be 10 digits starting with `09` or `07`, passwords must contain at least 8 characters, and full names are limited to 100 characters.
 
 **Response (201 Created):**
 ```json

@@ -36,6 +36,9 @@ public class User {
     @Column(length = 100)
     private String fullName;
 
+    @Column(length = 20)
+    private String phone;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;
@@ -78,6 +81,7 @@ public class User {
         this.email                = b.email;
         this.password             = b.password;
         this.fullName             = b.fullName;
+        this.phone                = b.phone;
         this.role                 = b.role;
         this.badge                = b.badge;
         this.rank                 = b.rank;
@@ -93,6 +97,7 @@ public class User {
         private String  email;
         private String  password;
         private String  fullName;
+        private String  phone;
         private Role    role;
         private String  badge;
         private String  rank;
@@ -104,6 +109,7 @@ public class User {
         public Builder email(String v)               { this.email = v; return this; }
         public Builder password(String v)            { this.password = v; return this; }
         public Builder fullName(String v)            { this.fullName = v; return this; }
+        public Builder phone(String v)               { this.phone = v; return this; }
         public Builder role(Role v)                  { this.role = v; return this; }
         public Builder badge(String v)               { this.badge = v; return this; }
         public Builder rank(String v)                { this.rank = v; return this; }
@@ -118,6 +124,7 @@ public class User {
     public String        getEmail()               { return email; }
     public String        getPassword()            { return password; }
     public String        getFullName()            { return fullName; }
+    public String        getPhone()               { return phone; }
     public Role          getRole()                { return role; }
     public String        getBadge()               { return badge; }
     public String        getRank()                { return rank; }
@@ -136,6 +143,7 @@ public class User {
     public void setEmail(String v)                    { this.email = v; }
     public void setPassword(String v)                 { this.password = v; }
     public void setFullName(String v)                 { this.fullName = v; }
+    public void setPhone(String v)                    { this.phone = v; }
     public void setRole(Role v)                       { this.role = v; }
     public void setBadge(String v)                    { this.badge = v; }
     public void setRank(String v)                     { this.rank = v; }

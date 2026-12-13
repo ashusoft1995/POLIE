@@ -32,7 +32,9 @@ export async function loginApi(payload: LoginPayload): Promise<{ success: boolea
 
 export async function registerCitizenApi(payload: {
   fullName: string;
+  username: string;
   email: string;
+  phone: string;
   password: string;
 }): Promise<{ success: boolean; message: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/register`, {

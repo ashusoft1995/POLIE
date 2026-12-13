@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { loginApi, roleDashboardMap, forgotPasswordApi, registerCitizenApi } from "@/lib/api";
 import { mockUsers, roleRedirectMap } from "@/lib/mock-data/auth";
-import { saveSession, saveCitizenSession, isSessionAlive } from "@/lib/session";
+import { saveSession, isSessionAlive } from "@/lib/session";
 
 const glassInput =
   "w-full px-3 md:px-4 py-2.5 md:py-3 text-sm md:text-base text-white rounded-lg md:rounded-xl outline-none transition-all";
@@ -262,6 +262,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
@@ -282,8 +284,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (mode === "signup") {
-      if (!fullName.trim() || !email.trim() || password.length < 8) {
-        setError("Enter your full name, a valid email, and a password of at least 8 characters.");
+      if (!fullName.trim() || username.trim().length < 4 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !/^0[79]\d{8}$/.test(phone) || password.length < 8) {
+        setError("Enter your full name, a username with at least 4 characters, a valid email, a phone number starting with 09 or 07, and a password of at least 8 characters.");
         return;
       }
       setError("");
@@ -292,17 +294,23 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
       try {
         const result = await registerCitizenApi({
           fullName: fullName.trim(),
+          username: username.trim(),
           email: email.trim(),
+          phone,
           password,
         });
         setMode("login");
         setPassword("");
+        setEmail(email.trim());
         setSuccess(result.message || "Account created. Sign in to continue.");
       } catch (registrationError) {
+        const message = registrationError instanceof Error
+          ? registrationError.message
+          : "Unable to create your account. Please try again.";
         setError(
-          registrationError instanceof Error
-            ? registrationError.message
-            : "Unable to create your account. Please try again.",
+          /already registered|already exists/i.test(message)
+            ? "This email or username already exists."
+            : message,
         );
       } finally {
         setLoading(false);
@@ -326,7 +334,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         router.replace(roleDashboardMap[user.role] ?? "/");
         return;
       }
-      setError(res.message || "Invalid username or password.");
+      setError("Incorrect username or password.");
     } catch {
       // Backend unreachable — try local mock accounts
       const id = email.trim().toLowerCase();
@@ -342,7 +350,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         router.replace(roleRedirectMap[found.role] ?? "/");
         return;
       }
-      setError("Invalid username or password.");
+      setError("Incorrect username or password.");
     } finally {
       setLoading(false);
     }
@@ -375,7 +383,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="relative w-full sm:w-full max-w-[360px] rounded-2xl sm:rounded-3xl px-5 sm:px-7 py-6 sm:py-8"
+        className="relative w-full sm:w-full max-w-[360px] rounded-2xl sm:rounded-3xl px-5 sm:px-7 py-5 sm:py-6"
         style={{
           background: "rgba(255,255,255,0.07)",
           backdropFilter: "blur(24px)",
@@ -386,7 +394,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         }}
       >
         {/* Logo */}
-        <div className="flex flex-col items-center mb-4 sm:mb-5">
+        <div className="flex flex-col items-center mb-3 sm:mb-4">
           <div
             className="w-12 sm:w-14 h-12 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center mb-2 sm:mb-3 shadow-lg overflow-hidden"
             style={{
@@ -405,7 +413,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           </p>
         </div>
 
-        <div className="mb-5 flex border-b border-white/15" role="tablist" aria-label="Account options">
+        <div className="mb-5 flex justify-center gap-8" role="tablist" aria-label="Account options">
           {(["login", "signup"] as const).map((tab) => (
             <button
               key={tab}
@@ -417,10 +425,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setError("");
                 setSuccess("");
               }}
-              className={`w-1/2 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+              className={`px-2 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${
                 mode === tab
-                  ? "border-purple-300 text-white"
-                  : "border-transparent text-purple-300/70 hover:text-white"
+                  ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
+                  : "font-semibold text-purple-100 hover:text-white"
               }`}
             >
               {tab === "login" ? "Login" : "Sign Up"}
@@ -479,6 +487,29 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             </div>
           )}
 
+          {mode === "signup" && (
+            <div>
+              <label htmlFor="signup-username" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
+                Username (at least 4 characters)
+              </label>
+              <input
+                id="signup-username"
+                type="text"
+                autoComplete="username"
+                minLength={4}
+                maxLength={60}
+                required
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                className={glassInput}
+                style={glassInputStyle}
+                onFocus={onFocusBorder}
+                onBlur={onBlurBorder}
+                placeholder="Choose a username"
+              />
+            </div>
+          )}
+
           {/* Email / Username */}
           <div>
             <label htmlFor="account-email" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
@@ -500,6 +531,30 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               placeholder={mode === "login" ? "admin@hossana.gov.et" : "you@example.com"}
             />
           </div>
+
+          {mode === "signup" && (
+            <div>
+              <label htmlFor="signup-phone" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
+                Phone (09 or 07, 10 digits)
+              </label>
+              <input
+                id="signup-phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="numeric"
+                pattern="0[79][0-9]{8}"
+                maxLength={10}
+                required
+                value={phone}
+                onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
+                className={glassInput}
+                style={glassInputStyle}
+                onFocus={onFocusBorder}
+                onBlur={onBlurBorder}
+                placeholder="09XXXXXXXX or 07XXXXXXXX"
+              />
+            </div>
+          )}
 
           {/* Password */}
           <div>
@@ -580,7 +635,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.97 }}
-            disabled={loading || !email || !password || (mode === "signup" && !fullName.trim())}
+            disabled={loading || !email || !password || (mode === "signup" && (!fullName.trim() || !username.trim() || !phone))}
             className="w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               background: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)",
@@ -598,20 +653,6 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             )}
           </motion.button>
 
-          {/* Citizen access */}
-          {mode === "login" && <div className="text-center pt-1">
-            <p className="text-[10px] sm:text-[11px] text-purple-300/70">Are you a citizen?</p>
-            <button
-              type="button"
-              onClick={() => {
-                saveCitizenSession();
-                router.replace("/citizen");
-              }}
-              className="text-[10px] sm:text-[11px] text-purple-300 hover:text-white underline underline-offset-2 transition-colors mt-0.5"
-            >
-              Access Citizen Services →
-            </button>
-          </div>}
         </form>
       </motion.div>
 
