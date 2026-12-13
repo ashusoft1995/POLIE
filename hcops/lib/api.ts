@@ -36,15 +36,48 @@ export async function registerCitizenApi(payload: {
   email: string;
   phone: string;
   password: string;
-}): Promise<{ success: boolean; message: string }> {
+}): Promise<{ success: boolean; message: string; data?: { resendAfterSeconds: number } }> {
   const res = await fetch(`${BASE_URL}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const result: { success: boolean; message: string } = await res.json();
+  const result = await res.json();
   if (!res.ok || !result.success) {
-    throw new Error(result.message || "Unable to create your account.");
+    throw new Error(result.message || "Unable to send a verification code.");
+  }
+  return result;
+}
+
+export async function verifyCitizenRegistrationOtp(payload: {
+  email: string;
+  otp: string;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${BASE_URL}/api/auth/register/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await res.json();
+  if (!res.ok || !result.success) {
+    throw new Error(result.message || "Unable to verify the code.");
+  }
+  return result;
+}
+
+export async function resendCitizenRegistrationOtp(email: string): Promise<{
+  success: boolean;
+  message: string;
+  data?: { resendAfterSeconds: number };
+}> {
+  const res = await fetch(`${BASE_URL}/api/auth/register/resend`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const result = await res.json();
+  if (!res.ok || !result.success) {
+    throw new Error(result.message || "Unable to resend the verification code.");
   }
   return result;
 }

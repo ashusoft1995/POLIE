@@ -21,7 +21,7 @@ export default function LoginModal() {
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/70 px-3 py-4 backdrop-blur-sm sm:px-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/70 px-3 py-2 backdrop-blur-sm sm:px-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) router.replace("/");
       }}
@@ -30,8 +30,8 @@ export default function LoginModal() {
         role="dialog"
         aria-modal="true"
         aria-label="Sign in"
-        className="relative my-auto w-full max-w-[420px] overflow-y-auto rounded-3xl"
-        style={{ maxHeight: "calc(100dvh - 2rem)" }}
+        className="relative my-auto w-full max-w-[380px] overflow-hidden rounded-3xl"
+        style={{ maxHeight: "calc(100dvh - 1rem)" }}
       >
         <Suspense fallback={null}>
           <LoginFormPage asModal />

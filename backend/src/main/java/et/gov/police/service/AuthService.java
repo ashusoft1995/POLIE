@@ -2,6 +2,7 @@ package et.gov.police.service;
 
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.CitizenRegistrationRequest;
+import et.gov.police.dto.CitizenSignupOtpRequest;
 import et.gov.police.dto.EmployeeRegistrationRequest;
 import et.gov.police.dto.ForgotPasswordRequest;
 import et.gov.police.dto.LoginRequest;
@@ -11,15 +12,19 @@ import et.gov.police.dto.VerifyOtpRequest;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Role;
 import et.gov.police.model.User;
+import et.gov.police.model.CitizenSignupChallenge;
+import et.gov.police.repository.CitizenSignupChallengeRepository;
 import et.gov.police.repository.UserRepository;
 import et.gov.police.security.JwtTokenProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -30,13 +35,16 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final EmailService emailService;
+    private final CitizenSignupChallengeRepository signupChallengeRepository;
 
     public AuthService(
             UserRepository userRepository,
+            CitizenSignupChallengeRepository signupChallengeRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider tokenProvider,
             EmailService emailService) {
         this.userRepository = userRepository;
+        this.signupChallengeRepository = signupChallengeRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
         this.emailService = emailService;
@@ -48,8 +56,11 @@ public class AuthService {
             return ApiResponse.error("Username/email and password are required.");
         }
 
-        User user = userRepository.findByUsernameOrEmail(request.getIdentifier().trim())
-                .orElse(null);
+        String identifier = request.getIdentifier().trim();
+        User user = userRepository.findByUsernameOrEmail(identifier)
+                .orElseGet(() -> userRepository
+                        .findByEmail(identifier.toLowerCase(Locale.ROOT))
+                        .orElse(null));
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             return ApiResponse.error("Invalid username/email or password.");
         }
@@ -154,7 +165,109 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    public User registerCitizen(CitizenRegistrationRequest request) {
+    public void startCitizenRegistration(CitizenRegistrationRequest request) {
+        CitizenRegistrationRequest normalized = validateCitizenRegistration(request);
+        LocalDateTime now = LocalDateTime.now();
+        signupChallengeRepository.deleteByExpiresAtBefore(now.minusMinutes(15));
+        if (userRepository.existsByEmail(normalized.getEmail())) {
+            throw new ValidationException("This email is already registered.");
+        }
+        if (userRepository.existsByUsername(normalized.getUsername())) {
+            throw new ValidationException("This username is already registered.");
+        }
+
+        Optional<CitizenSignupChallenge> byEmail =
+                signupChallengeRepository.findByEmail(normalized.getEmail());
+        Optional<CitizenSignupChallenge> byUsername =
+                signupChallengeRepository.findByUsername(normalized.getUsername());
+        if (byUsername.isPresent()
+                && (byEmail.isEmpty() || !byUsername.get().getId().equals(byEmail.get().getId()))) {
+            throw new ValidationException("This username already has a pending verification.");
+        }
+
+        CitizenSignupChallenge challenge = byEmail.orElseGet(CitizenSignupChallenge::new);
+        if (challenge.getId() != null && challenge.getResendAvailableAt().isAfter(now)) {
+            throw new ValidationException("A verification code was already sent. Please wait before requesting another.");
+        }
+        applyCitizenRegistration(challenge, normalized);
+        String otp = newSignupOtp();
+        challenge.setOtpHash(passwordEncoder.encode(otp));
+        challenge.setExpiresAt(now.plusSeconds(60));
+        challenge.setResendAvailableAt(now.plusSeconds(60));
+        challenge.setFailedAttempts(0);
+        signupChallengeRepository.save(challenge);
+        emailService.sendCitizenSignupOtp(challenge.getEmail(), challenge.getFullName(), otp);
+    }
+
+    public ApiResponse<Void> verifyCitizenRegistration(CitizenSignupOtpRequest request) {
+        if (request == null || request.getEmail() == null || request.getOtp() == null
+                || !request.getOtp().matches("\\d{6}")) {
+            return ApiResponse.error("Enter the six-digit verification code.");
+        }
+
+        CitizenSignupChallenge challenge = signupChallengeRepository
+                .findByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT))
+                .orElse(null);
+        if (challenge == null) {
+            return ApiResponse.error("No pending registration was found. Start sign up again.");
+        }
+        if (!challenge.getExpiresAt().isAfter(LocalDateTime.now())) {
+            return ApiResponse.error("The verification code expired. Resend a code to continue.");
+        }
+        if (!passwordEncoder.matches(request.getOtp(), challenge.getOtpHash())) {
+            int failedAttempts = challenge.getFailedAttempts() + 1;
+            if (failedAttempts >= 5) {
+                signupChallengeRepository.delete(challenge);
+                return ApiResponse.error("Too many incorrect codes. Start sign up again.");
+            }
+            challenge.setFailedAttempts(failedAttempts);
+            signupChallengeRepository.save(challenge);
+            return ApiResponse.error("Incorrect verification code.");
+        }
+        if (userRepository.existsByEmail(challenge.getEmail())
+                || userRepository.existsByUsername(challenge.getUsername())) {
+            signupChallengeRepository.delete(challenge);
+            return ApiResponse.error("This email or username is already registered.");
+        }
+
+        User user = new User();
+        user.setUsername(challenge.getUsername());
+        user.setEmail(challenge.getEmail());
+        user.setPassword(challenge.getPasswordHash());
+        user.setFullName(challenge.getFullName());
+        user.setPhone(challenge.getPhone());
+        user.setRole(Role.CITIZEN);
+        userRepository.save(user);
+        signupChallengeRepository.delete(challenge);
+        return ApiResponse.success("Email verified. Your citizen account has been created.");
+    }
+
+    public void resendCitizenRegistrationOtp(CitizenSignupOtpRequest request) {
+        if (request == null || request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new ValidationException("Email is required.");
+        }
+        CitizenSignupChallenge challenge = signupChallengeRepository
+                .findByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ValidationException("No pending registration was found."));
+        LocalDateTime now = LocalDateTime.now();
+        if (challenge.getResendAvailableAt().isAfter(now)) {
+            throw new ValidationException("Please wait before requesting another verification code.");
+        }
+        String otp = newSignupOtp();
+        challenge.setOtpHash(passwordEncoder.encode(otp));
+        challenge.setExpiresAt(now.plusSeconds(60));
+        challenge.setResendAvailableAt(now.plusSeconds(60));
+        challenge.setFailedAttempts(0);
+        signupChallengeRepository.save(challenge);
+        emailService.sendCitizenSignupOtp(challenge.getEmail(), challenge.getFullName(), otp);
+    }
+
+    @Scheduled(fixedDelay = 60_000)
+    public void deleteExpiredCitizenSignupChallenges() {
+        signupChallengeRepository.deleteByExpiresAtBefore(LocalDateTime.now().minusMinutes(15));
+    }
+
+    private CitizenRegistrationRequest validateCitizenRegistration(CitizenRegistrationRequest request) {
         if (request == null
                 || request.getFullName() == null || request.getFullName().isBlank()
                 || request.getUsername() == null || request.getUsername().isBlank()
@@ -174,6 +287,9 @@ public class AuthService {
         if (username.length() < 4) {
             throw new ValidationException("Username must be at least 4 characters.");
         }
+        if (!fullName.matches("^[\\p{L}]+(?:[ '\\u2019-][\\p{L}]+)*$")) {
+            throw new ValidationException("Full name may contain letters, spaces, apostrophes, or hyphens only.");
+        }
         if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
             throw new ValidationException("Please enter a valid email address.");
         }
@@ -181,13 +297,23 @@ public class AuthService {
             throw new ValidationException("Phone number must be 10 digits and start with 09 or 07.");
         }
 
-        EmployeeRegistrationRequest registration = new EmployeeRegistrationRequest();
-        registration.setUsername(username);
-        registration.setEmail(email);
-        registration.setPhone(phone);
-        registration.setPassword(request.getPassword());
-        registration.setFullName(fullName);
-        registration.setRole(Role.CITIZEN.name());
-        return register(registration);
+        request.setEmail(email);
+        request.setFullName(fullName);
+        request.setUsername(username);
+        request.setPhone(phone);
+        return request;
+    }
+
+    private void applyCitizenRegistration(
+            CitizenSignupChallenge challenge, CitizenRegistrationRequest request) {
+        challenge.setEmail(request.getEmail());
+        challenge.setUsername(request.getUsername());
+        challenge.setFullName(request.getFullName());
+        challenge.setPhone(request.getPhone());
+        challenge.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+    }
+
+    private String newSignupOtp() {
+        return String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
     }
 }

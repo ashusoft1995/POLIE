@@ -5,7 +5,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Eye, EyeOff, AlertCircle, X, Mail, ArrowLeft, CheckCircle, Clock,
 } from "lucide-react";
-import { loginApi, roleDashboardMap, forgotPasswordApi, registerCitizenApi } from "@/lib/api";
+import {
+  loginApi,
+  roleDashboardMap,
+  forgotPasswordApi,
+  registerCitizenApi,
+  resendCitizenRegistrationOtp,
+  verifyCitizenRegistrationOtp,
+} from "@/lib/api";
 import { mockUsers, roleRedirectMap } from "@/lib/mock-data/auth";
 import { saveSession, isSessionAlive } from "@/lib/session";
 
@@ -15,6 +22,9 @@ const glassInputStyle = {
   background: "rgba(255,255,255,0.07)",
   border: "1.5px solid rgba(255,255,255,0.15)",
 };
+const fullNamePattern = /^[\p{L}]+(?:[ '\u2019-][\p{L}]+)*$/u;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phonePattern = /^0[79]\d{8}$/;
 function onFocusBorder(e: React.FocusEvent<HTMLInputElement>) {
   e.currentTarget.style.border = "1.5px solid rgba(167,139,250,0.7)";
 }
@@ -264,6 +274,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
+  const [signupSubmitted, setSignupSubmitted] = useState(false);
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const [otpSent, setOtpSent] = useState(false);
+  const [registrationEmail, setRegistrationEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [resendCountdown, setResendCountdown] = useState(0);
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
@@ -271,6 +287,52 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
+  const signupFieldErrors = {
+    fullName: !fullName.trim()
+      ? "Full name is required."
+      : !fullNamePattern.test(fullName.trim())
+        ? "Use letters, spaces, apostrophes, or hyphens only."
+        : "",
+    username: username.trim().length < 4 ? "Username must be at least 4 characters." : "",
+    email: !emailPattern.test(email.trim()) ? "Enter a valid email address." : "",
+    phone: !phonePattern.test(phone) ? "Use a 10-digit number starting with 09 or 07." : "",
+    password: password.length < 8 ? "Password must be at least 8 characters." : "",
+  };
+  const formInputClass =
+    mode === "signup"
+      ? "w-full px-3 py-2 text-sm text-white rounded-lg outline-none transition-all"
+      : glassInput;
+
+  useEffect(() => {
+    if (resendCountdown <= 0) return;
+    const timer = window.setTimeout(
+      () => setResendCountdown((seconds) => Math.max(0, seconds - 1)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [resendCountdown]);
+
+  function signupFieldMessage(field: keyof typeof signupFieldErrors) {
+    return (signupSubmitted || touchedFields[field]) ? signupFieldErrors[field] : "";
+  }
+
+  function signupFieldStyle(field: keyof typeof signupFieldErrors) {
+    return signupFieldMessage(field)
+      ? { ...glassInputStyle, border: "1.5px solid #f87171" }
+      : glassInputStyle;
+  }
+
+  function handleSignupFieldBlur(
+    field: keyof typeof signupFieldErrors,
+    event: React.FocusEvent<HTMLInputElement>,
+  ) {
+    setTouchedFields((fields) => ({ ...fields, [field]: true }));
+    if (signupFieldErrors[field]) {
+      event.currentTarget.style.border = "1.5px solid #f87171";
+    } else {
+      onBlurBorder(event);
+    }
+  }
 
   // If already logged in, skip the login page entirely
   useEffect(() => {
@@ -284,14 +346,35 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (mode === "signup") {
-      if (!fullName.trim() || username.trim().length < 4 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !/^0[79]\d{8}$/.test(phone) || password.length < 8) {
-        setError("Enter your full name, a username with at least 4 characters, a valid email, a phone number starting with 09 or 07, and a password of at least 8 characters.");
-        return;
-      }
       setError("");
       setSuccess("");
+      if (!otpSent) {
+        setSignupSubmitted(true);
+        if (Object.values(signupFieldErrors).some(Boolean)) return;
+      } else if (!/^\d{6}$/.test(otp)) {
+        setError("Enter the six-digit verification code.");
+        return;
+      } else if (resendCountdown === 0) {
+        setError("The verification code expired. Resend a code to continue.");
+        return;
+      }
+
       setLoading(true);
       try {
+        if (otpSent) {
+          const result = await verifyCitizenRegistrationOtp({
+            email: registrationEmail,
+            otp,
+          });
+          setMode("login");
+          setOtpSent(false);
+          setPassword("");
+          setOtp("");
+          setEmail(registrationEmail);
+          setSuccess(result.message || "Email verified. Your account is ready. Sign in to continue.");
+          return;
+        }
+
         const result = await registerCitizenApi({
           fullName: fullName.trim(),
           username: username.trim(),
@@ -299,14 +382,15 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           phone,
           password,
         });
-        setMode("login");
-        setPassword("");
-        setEmail(email.trim());
-        setSuccess(result.message || "Account created. Sign in to continue.");
+        setRegistrationEmail(email.trim().toLowerCase());
+        setOtpSent(true);
+        setOtp("");
+        setResendCountdown(result.data?.resendAfterSeconds ?? 60);
+        setSuccess(result.message || "A six-digit verification code was sent to your email.");
       } catch (registrationError) {
         const message = registrationError instanceof Error
           ? registrationError.message
-          : "Unable to create your account. Please try again.";
+          : "Unable to complete sign up. Please try again.";
         setError(
           /already registered|already exists/i.test(message)
             ? "This email or username already exists."
@@ -356,9 +440,29 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
     }
   }
 
+  async function handleResendSignupOtp() {
+    setError("");
+    setSuccess("");
+    setLoading(true);
+    try {
+      const result = await resendCitizenRegistrationOtp(registrationEmail);
+      setOtp("");
+      setResendCountdown(result.data?.resendAfterSeconds ?? 60);
+      setSuccess(result.message || "A new verification code was sent to your email.");
+    } catch (resendError) {
+      setError(
+        resendError instanceof Error
+          ? resendError.message
+          : "Unable to resend the verification code.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div
-      className={`${asModal ? "relative" : "min-h-screen"} flex items-center justify-center px-3 sm:px-4 overflow-hidden py-6 sm:py-0`}
+      className={`${asModal ? "relative" : "min-h-screen"} flex items-center justify-center px-3 sm:px-4 overflow-hidden ${asModal ? "py-2" : "py-6 sm:py-0"}`}
       style={
         asModal
           ? undefined
@@ -383,8 +487,17 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="relative w-full sm:w-full max-w-[360px] rounded-2xl sm:rounded-3xl px-5 sm:px-7 py-5 sm:py-6"
+        className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${
+          mode === "signup"
+            ? `overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-4 ${
+                asModal ? "max-h-[calc(100dvh-2rem)]" : "max-h-[calc(100dvh-3rem)]"
+              }`
+            : "px-5 py-5 sm:px-7 sm:py-6"
+        }`}
         style={{
+          maxHeight: mode === "signup"
+            ? `calc(100dvh - ${asModal ? "2rem" : "3rem"})`
+            : undefined,
           background: "rgba(255,255,255,0.07)",
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
@@ -394,9 +507,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         }}
       >
         {/* Logo */}
-        <div className="flex flex-col items-center mb-3 sm:mb-4">
+        <div className={`flex flex-col items-center ${mode === "signup" ? "mb-2" : "mb-3 sm:mb-4"}`}>
           <div
-            className="w-12 sm:w-14 h-12 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center mb-2 sm:mb-3 shadow-lg overflow-hidden"
+            className={`${mode === "signup" ? "w-9 h-9 rounded-lg mb-1.5" : "w-12 sm:w-14 h-12 sm:h-14 rounded-xl sm:rounded-2xl mb-2 sm:mb-3"} flex items-center justify-center shadow-lg overflow-hidden`}
             style={{
               background: "rgba(255,255,255,0.10)",
               border: "1.5px solid rgba(255,255,255,0.18)",
@@ -405,15 +518,15 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             <img
               src="/images/hossana-logo.svg"
               alt="Hossana Police"
-              className="w-8 sm:w-10 h-8 sm:h-10 object-contain"
+              className={`${mode === "signup" ? "w-6 h-6" : "w-8 sm:w-10 h-8 sm:h-10"} object-contain`}
             />
           </div>
-          <p className="text-[10px] sm:text-[11px] font-bold text-purple-300 tracking-[0.18em] uppercase">
+          <p className={`${mode === "signup" ? "text-[9px]" : "text-[10px] sm:text-[11px]"} font-bold text-purple-300 tracking-[0.18em] uppercase`}>
             Hossana City Police
           </p>
         </div>
 
-        <div className="mb-5 flex justify-center gap-8" role="tablist" aria-label="Account options">
+        <div className={`${mode === "signup" ? "mb-2 gap-6" : "mb-5 gap-8"} flex justify-center`} role="tablist" aria-label="Account options">
           {(["login", "signup"] as const).map((tab) => (
             <button
               key={tab}
@@ -425,7 +538,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setError("");
                 setSuccess("");
               }}
-              className={`px-2 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${
+              className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${
                 mode === tab
                   ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
                   : "font-semibold text-purple-100 hover:text-white"
@@ -436,11 +549,15 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           ))}
         </div>
 
-        <div className="mb-4 text-center">
-          <h1 className="text-[20px] sm:text-[22px] font-bold text-white tracking-tight">
-            {mode === "login" ? "Sign In" : "Create Citizen Account"}
+        <div className={`${mode === "signup" ? "mb-2" : "mb-4"} text-center`}>
+          <h1 className={`${mode === "signup" ? "text-[18px]" : "text-[20px] sm:text-[22px]"} font-bold text-white tracking-tight`}>
+            {mode === "login"
+              ? "Sign In"
+              : otpSent
+                ? "Verify Your Email"
+                : "Create Citizen Account"}
           </h1>
-          <p className="text-[10px] sm:text-[11px] text-purple-300/70 mt-1">
+          <p className={`${mode === "signup" ? "text-[10px] mt-0.5" : "text-[10px] sm:text-[11px] mt-1"} text-purple-300/70`}>
             {mode === "login" ? "Use your official credentials" : "Sign up for citizen services"}
           </p>
         </div>
@@ -464,8 +581,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           )}
         </AnimatePresence>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-3 sm:space-y-4">
-          {mode === "signup" && (
+        <form onSubmit={handleSubmit} noValidate className={mode === "signup" ? "space-y-2" : "space-y-3 sm:space-y-4"}>
+          {mode === "signup" && !otpSent && (
             <div>
               <label htmlFor="signup-full-name" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
                 Full Name
@@ -477,17 +594,29 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 maxLength={100}
                 required
                 value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                className={glassInput}
-                style={glassInputStyle}
-                onFocus={onFocusBorder}
-                onBlur={onBlurBorder}
+                aria-invalid={Boolean(signupFieldMessage("fullName"))}
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                  setTouchedFields((fields) => ({ ...fields, fullName: true }));
+                  setError("");
+                }}
+                className={formInputClass}
+                style={signupFieldStyle("fullName")}
+                onFocus={(event) => {
+                  event.currentTarget.style.border = signupFieldMessage("fullName")
+                    ? "1.5px solid #f87171"
+                    : "1.5px solid rgba(167,139,250,0.7)";
+                }}
+                onBlur={(event) => handleSignupFieldBlur("fullName", event)}
                 placeholder="Your full name"
               />
+              {signupFieldMessage("fullName") && (
+                <p className="mt-1 text-[10px] text-red-300">{signupFieldMessage("fullName")}</p>
+              )}
             </div>
           )}
 
-          {mode === "signup" && (
+          {mode === "signup" && !otpSent && (
             <div>
               <label htmlFor="signup-username" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
                 Username (at least 4 characters)
@@ -500,18 +629,30 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 maxLength={60}
                 required
                 value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                className={glassInput}
-                style={glassInputStyle}
-                onFocus={onFocusBorder}
-                onBlur={onBlurBorder}
+                aria-invalid={Boolean(signupFieldMessage("username"))}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  setTouchedFields((fields) => ({ ...fields, username: true }));
+                  setError("");
+                }}
+                className={formInputClass}
+                style={signupFieldStyle("username")}
+                onFocus={(event) => {
+                  event.currentTarget.style.border = signupFieldMessage("username")
+                    ? "1.5px solid #f87171"
+                    : "1.5px solid rgba(167,139,250,0.7)";
+                }}
+                onBlur={(event) => handleSignupFieldBlur("username", event)}
                 placeholder="Choose a username"
               />
+              {signupFieldMessage("username") && (
+                <p className="mt-1 text-[10px] text-red-300">{signupFieldMessage("username")}</p>
+              )}
             </div>
           )}
 
           {/* Email / Username */}
-          <div>
+          {(mode === "login" || !otpSent) && <div>
             <label htmlFor="account-email" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
               {mode === "login" ? "Email or Username" : "Email"}
             </label>
@@ -522,17 +663,38 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               maxLength={mode === "signup" ? 60 : undefined}
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (mode === "signup") {
+                  setTouchedFields((fields) => ({ ...fields, email: true }));
+                }
+                setError("");
+              }}
               suppressHydrationWarning
-              className={glassInput}
-              style={glassInputStyle}
-              onFocus={onFocusBorder}
-              onBlur={onBlurBorder}
+              className={formInputClass}
+              style={mode === "signup" ? signupFieldStyle("email") : glassInputStyle}
+              aria-invalid={mode === "signup" ? Boolean(signupFieldMessage("email")) : undefined}
+              onFocus={(event) => {
+                if (mode === "signup") {
+                  event.currentTarget.style.border = signupFieldMessage("email")
+                    ? "1.5px solid #f87171"
+                    : "1.5px solid rgba(167,139,250,0.7)";
+                } else {
+                  onFocusBorder(event);
+                }
+              }}
+              onBlur={(event) => {
+                if (mode === "signup") handleSignupFieldBlur("email", event);
+                else onBlurBorder(event);
+              }}
               placeholder={mode === "login" ? "admin@hossana.gov.et" : "you@example.com"}
             />
-          </div>
+            {mode === "signup" && signupFieldMessage("email") && (
+              <p className="mt-1 text-[10px] text-red-300">{signupFieldMessage("email")}</p>
+            )}
+          </div>}
 
-          {mode === "signup" && (
+          {mode === "signup" && !otpSent && (
             <div>
               <label htmlFor="signup-phone" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
                 Phone (09 or 07, 10 digits)
@@ -546,18 +708,76 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 maxLength={10}
                 required
                 value={phone}
-                onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
-                className={glassInput}
+                aria-invalid={Boolean(signupFieldMessage("phone"))}
+                onChange={(event) => {
+                  setPhone(event.target.value.replace(/\D/g, "").slice(0, 10));
+                  setTouchedFields((fields) => ({ ...fields, phone: true }));
+                  setError("");
+                }}
+                className={formInputClass}
+                style={signupFieldStyle("phone")}
+                onFocus={(event) => {
+                  event.currentTarget.style.border = signupFieldMessage("phone")
+                    ? "1.5px solid #f87171"
+                    : "1.5px solid rgba(167,139,250,0.7)";
+                }}
+                onBlur={(event) => handleSignupFieldBlur("phone", event)}
+                placeholder="09XXXXXXXX or 07XXXXXXXX"
+              />
+              {signupFieldMessage("phone") && (
+                <p className="mt-1 text-[10px] text-red-300">{signupFieldMessage("phone")}</p>
+              )}
+            </div>
+          )}
+
+          {mode === "signup" && otpSent && (
+            <div>
+              <label htmlFor="signup-otp" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
+                Six-digit email verification code
+              </label>
+              <input
+                id="signup-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                value={otp}
+                onChange={(event) => {
+                  setOtp(event.target.value.replace(/\D/g, "").slice(0, 6));
+                  setError("");
+                }}
+                className={`${formInputClass} text-center text-lg tracking-[0.4em]`}
                 style={glassInputStyle}
                 onFocus={onFocusBorder}
                 onBlur={onBlurBorder}
-                placeholder="09XXXXXXXX or 07XXXXXXXX"
+                placeholder="000000"
               />
+              <p className="mt-1 text-center text-[10px] text-purple-200/80">
+                Enter the code sent to {registrationEmail}
+              </p>
+              <p role="status" className={`mt-1 text-center text-[10px] ${resendCountdown > 0 ? "text-purple-200/70" : "font-semibold text-red-300"}`}>
+                {resendCountdown > 0
+                  ? `Code expires in ${resendCountdown} seconds.`
+                  : "Code expired. Resend a new code to continue."}
+              </p>
+              <div className="mt-2 flex items-center justify-center gap-1 text-xs">
+                <span className="text-purple-200/80">Didn&apos;t receive it?</span>
+                <button
+                  type="button"
+                  disabled={resendCountdown > 0 || loading}
+                  onClick={handleResendSignupOtp}
+                  className="font-semibold text-white underline underline-offset-2 disabled:cursor-not-allowed disabled:text-purple-300/50 disabled:no-underline"
+                >
+                  {resendCountdown > 0 ? `Resend in ${resendCountdown}s` : "Resend code"}
+                </button>
+              </div>
             </div>
           )}
 
           {/* Password */}
-          <div>
+          {(mode === "login" || !otpSent) && <div>
             <label className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
               Password{mode === "signup" ? " (8+ characters)" : ""}
             </label>
@@ -568,12 +788,30 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 minLength={mode === "signup" ? 8 : undefined}
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={mode === "signup" ? Boolean(signupFieldMessage("password")) : undefined}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (mode === "signup") {
+                    setTouchedFields((fields) => ({ ...fields, password: true }));
+                  }
+                  setError("");
+                }}
                 suppressHydrationWarning
-                className={`${glassInput} pr-10`}
-                style={glassInputStyle}
-                onFocus={onFocusBorder}
-                onBlur={onBlurBorder}
+                className={`${formInputClass} pr-10`}
+                style={mode === "signup" ? signupFieldStyle("password") : glassInputStyle}
+                onFocus={(event) => {
+                  if (mode === "signup") {
+                    event.currentTarget.style.border = signupFieldMessage("password")
+                      ? "1.5px solid #f87171"
+                      : "1.5px solid rgba(167,139,250,0.7)";
+                  } else {
+                    onFocusBorder(event);
+                  }
+                }}
+                onBlur={(event) => {
+                  if (mode === "signup") handleSignupFieldBlur("password", event);
+                  else onBlurBorder(event);
+                }}
                 placeholder="••••••••"
               />
               <button
@@ -593,7 +831,11 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 Forgot Password?
               </button>
             </div>}
+            {mode === "signup" && signupFieldMessage("password") && (
+              <p className="mt-1 text-[10px] text-red-300">{signupFieldMessage("password")}</p>
+            )}
           </div>
+          }
 
           <AnimatePresence>
             {success && (
@@ -635,7 +877,11 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.97 }}
-            disabled={loading || !email || !password || (mode === "signup" && (!fullName.trim() || !username.trim() || !phone))}
+            disabled={
+              loading ||
+              (mode === "login" && (!email || !password)) ||
+              (mode === "signup" && otpSent && (otp.length !== 6 || resendCountdown === 0))
+            }
             className="w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               background: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)",
@@ -646,10 +892,18 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             {loading ? (
               <>
                 <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />{" "}
-                {mode === "login" ? "Signing in…" : "Creating account…"}
+                {mode === "login"
+                  ? "Signing in…"
+                  : otpSent
+                    ? "Verifying code…"
+                    : "Sending verification code…"}
               </>
             ) : (
-              mode === "login" ? "Sign In" : "Create Account"
+              mode === "login"
+                ? "Sign In"
+                : otpSent
+                  ? "Verify and Create Account"
+                  : "Send Verification Code"
             )}
           </motion.button>
 

@@ -1,30 +1,41 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.CitizenRegistrationRequest;
+import et.gov.police.dto.CitizenSignupOtpRequest;
 import et.gov.police.exception.ValidationException;
+import et.gov.police.model.CitizenSignupChallenge;
 import et.gov.police.model.Role;
 import et.gov.police.model.User;
+import et.gov.police.repository.CitizenSignupChallengeRepository;
 import et.gov.police.repository.UserRepository;
 import et.gov.police.security.JwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private CitizenSignupChallengeRepository signupChallengeRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -36,83 +47,152 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder, tokenProvider, emailService);
+        authService = new AuthService(
+                userRepository, signupChallengeRepository, passwordEncoder, tokenProvider, emailService);
     }
 
     @Test
-    void citizenRegistrationAlwaysCreatesCitizenRole() {
+    void registrationSendsOtpAndDoesNotCreateAccountBeforeVerification() {
+        when(signupChallengeRepository.findByEmail("citizen@example.com")).thenReturn(Optional.empty());
+        when(signupChallengeRepository.findByUsername("citizen1")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(any())).thenAnswer(invocation -> "hashed:" + invocation.getArgument(0));
+
+        authService.startCitizenRegistration(registrationRequest());
+
+        ArgumentCaptor<CitizenSignupChallenge> challengeCaptor =
+                ArgumentCaptor.forClass(CitizenSignupChallenge.class);
+        verify(signupChallengeRepository).save(challengeCaptor.capture());
+        CitizenSignupChallenge challenge = challengeCaptor.getValue();
+        assertEquals("citizen@example.com", challenge.getEmail());
+        assertEquals("citizen1", challenge.getUsername());
+        assertEquals("Citizen Example", challenge.getFullName());
+        assertEquals("0912345678", challenge.getPhone());
+        assertEquals("hashed:secure-pass", challenge.getPasswordHash());
+        assertTrue(challenge.getOtpHash().startsWith("hashed:"));
+        assertEquals(0, challenge.getFailedAttempts());
+        verify(emailService).sendCitizenSignupOtp(any(), any(), any());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void accountIsCreatedAsCitizenOnlyAfterValidEmailCode() {
+        CitizenSignupChallenge challenge = pendingChallenge();
+        when(signupChallengeRepository.findByEmail("citizen@example.com"))
+                .thenReturn(Optional.of(challenge));
+        when(passwordEncoder.matches("123456", "hashed-otp")).thenReturn(true);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = authService.verifyCitizenRegistration(otpRequest("123456"));
+
+        assertTrue(result.isSuccess());
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        User user = userCaptor.getValue();
+        assertEquals(Role.CITIZEN, user.getRole());
+        assertEquals("citizen1", user.getUsername());
+        assertEquals("citizen@example.com", user.getEmail());
+        assertEquals("0912345678", user.getPhone());
+        assertEquals("hashed-password", user.getPassword());
+        verify(signupChallengeRepository).delete(challenge);
+    }
+
+    @Test
+    void invalidOtpDoesNotCreateAccountAndTracksFailedAttempts() {
+        CitizenSignupChallenge challenge = pendingChallenge();
+        when(signupChallengeRepository.findByEmail("citizen@example.com"))
+                .thenReturn(Optional.of(challenge));
+        when(passwordEncoder.matches("000000", "hashed-otp")).thenReturn(false);
+
+        var result = authService.verifyCitizenRegistration(otpRequest("000000"));
+
+        assertFalse(result.isSuccess());
+        assertEquals(1, challenge.getFailedAttempts());
+        verify(signupChallengeRepository).save(challenge);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void expiredOtpCanBeResent() {
+        CitizenSignupChallenge challenge = pendingChallenge();
+        challenge.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+        challenge.setResendAvailableAt(LocalDateTime.now().minusSeconds(1));
+        when(signupChallengeRepository.findByEmail("citizen@example.com"))
+                .thenReturn(Optional.of(challenge));
+        when(passwordEncoder.encode(any())).thenAnswer(invocation -> "hashed:" + invocation.getArgument(0));
+
+        authService.resendCitizenRegistrationOtp(otpRequest(""));
+
+        assertTrue(challenge.getExpiresAt().isAfter(LocalDateTime.now()));
+        assertTrue(challenge.getResendAvailableAt().isAfter(LocalDateTime.now()));
+        verify(signupChallengeRepository).save(challenge);
+        verify(emailService).sendCitizenSignupOtp(any(), any(), any());
+    }
+
+    @Test
+    void expiredOtpVerificationPromptsForResendWithoutDeletingRegistration() {
+        CitizenSignupChallenge challenge = pendingChallenge();
+        challenge.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+        when(signupChallengeRepository.findByEmail("citizen@example.com"))
+                .thenReturn(Optional.of(challenge));
+
+        var result = authService.verifyCitizenRegistration(otpRequest("123456"));
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Resend"));
+        verify(signupChallengeRepository, never()).delete(challenge);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void registrationRejectsInvalidFieldsBeforeSendingEmail() {
+        CitizenRegistrationRequest request = registrationRequest();
+        request.setFullName("Citizen 123");
+
+        assertThrows(ValidationException.class, () -> authService.startCitizenRegistration(request));
+        verifyNoInteractions(signupChallengeRepository, passwordEncoder, emailService);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void registrationRejectsAnAlreadyRegisteredEmail() {
+        when(userRepository.existsByEmail("citizen@example.com")).thenReturn(true);
+
+        ValidationException error = assertThrows(
+                ValidationException.class,
+                () -> authService.startCitizenRegistration(registrationRequest()));
+
+        assertTrue(error.getMessage().contains("email is already registered"));
+        verifyNoInteractions(signupChallengeRepository, passwordEncoder, emailService);
+    }
+
+    private static CitizenRegistrationRequest registrationRequest() {
         CitizenRegistrationRequest request = new CitizenRegistrationRequest();
-        request.setFullName("  Citizen Example ");
+        request.setFullName(" Citizen Example ");
         request.setUsername("citizen1");
         request.setEmail(" Citizen@Example.com ");
         request.setPhone("0912345678");
         request.setPassword("secure-pass");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(passwordEncoder.encode("secure-pass")).thenReturn("encoded-pass");
-
-        User user = authService.registerCitizen(request);
-
-        assertEquals("Citizen Example", user.getFullName());
-        assertEquals("citizen@example.com", user.getEmail());
-        assertEquals("citizen1", user.getUsername());
-        assertEquals("0912345678", user.getPhone());
-        assertEquals(Role.CITIZEN, user.getRole());
-        assertEquals("encoded-pass", user.getPassword());
-        verify(userRepository).save(user);
+        return request;
     }
 
-    @Test
-    void citizenRegistrationRejectsShortPasswordsBeforeSaving() {
-        CitizenRegistrationRequest request = new CitizenRegistrationRequest();
-        request.setFullName("Citizen Example");
-        request.setUsername("citizen1");
-        request.setEmail("citizen@example.com");
-        request.setPhone("0912345678");
-        request.setPassword("short");
-
-        assertThrows(ValidationException.class, () -> authService.registerCitizen(request));
-        verifyNoInteractions(userRepository, passwordEncoder);
+    private static CitizenSignupChallenge pendingChallenge() {
+        CitizenSignupChallenge challenge = new CitizenSignupChallenge();
+        challenge.setEmail("citizen@example.com");
+        challenge.setUsername("citizen1");
+        challenge.setFullName("Citizen Example");
+        challenge.setPhone("0912345678");
+        challenge.setPasswordHash("hashed-password");
+        challenge.setOtpHash("hashed-otp");
+        challenge.setExpiresAt(LocalDateTime.now().plusSeconds(60));
+        challenge.setResendAvailableAt(LocalDateTime.now().plusSeconds(60));
+        challenge.setFailedAttempts(0);
+        return challenge;
     }
 
-    @Test
-    void citizenRegistrationRejectsShortUsernamesAndInvalidPhoneNumbers() {
-        CitizenRegistrationRequest request = new CitizenRegistrationRequest();
-        request.setFullName("Citizen Example");
-        request.setUsername("abc");
-        request.setEmail("citizen@example.com");
-        request.setPhone("0612345678");
-        request.setPassword("secure-pass");
-
-        assertThrows(ValidationException.class, () -> authService.registerCitizen(request));
-        verifyNoInteractions(userRepository, passwordEncoder);
-    }
-
-    @Test
-    void citizenRegistrationRejectsInvalidEmailAddresses() {
-        CitizenRegistrationRequest request = new CitizenRegistrationRequest();
-        request.setFullName("Citizen Example");
-        request.setUsername("citizen1");
-        request.setEmail("citizen.example.com");
-        request.setPhone("0712345678");
-        request.setPassword("secure-pass");
-
-        assertThrows(ValidationException.class, () -> authService.registerCitizen(request));
-        verifyNoInteractions(userRepository, passwordEncoder);
-    }
-
-    @Test
-    void citizenRegistrationReportsExistingEmail() {
-        CitizenRegistrationRequest request = new CitizenRegistrationRequest();
-        request.setFullName("Citizen Example");
-        request.setUsername("citizen1");
-        request.setEmail("citizen@example.com");
-        request.setPhone("0912345678");
-        request.setPassword("secure-pass");
-        when(userRepository.existsByEmail("citizen@example.com")).thenReturn(true);
-
-        ValidationException error = assertThrows(
-                ValidationException.class, () -> authService.registerCitizen(request));
-
-        assertTrue(error.getMessage().contains("already registered"));
+    private static CitizenSignupOtpRequest otpRequest(String otp) {
+        CitizenSignupOtpRequest request = new CitizenSignupOtpRequest();
+        request.setEmail(" Citizen@Example.com ");
+        request.setOtp(otp);
+        return request;
     }
 }

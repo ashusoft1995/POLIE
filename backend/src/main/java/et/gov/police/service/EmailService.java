@@ -7,6 +7,8 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import et.gov.police.exception.RegistrationEmailException;
+
 @Service
 public class EmailService {
 
@@ -34,6 +36,30 @@ public class EmailService {
 
         } catch (Exception e) {
             log.error("Failed to send OTP email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    public void sendCitizenSignupOtp(String toEmail, String fullName, String otp) {
+        try {
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom("hossannapolice@gmail.com", "Hossana City Police Station");
+            helper.setTo(toEmail);
+            helper.setSubject("Verify your citizen account");
+            helper.setText("""
+                Hello %s,
+
+                Your Hossana City Police citizen-account verification code is:
+
+                %s
+
+                This code expires in 60 seconds. You can request another code after it expires.
+                If you did not request this account, you can ignore this email.
+                """.formatted(fullName, otp));
+            mailSender.send(message);
+        } catch (Exception e) {
+            log.error("Failed to send citizen registration verification email", e);
+            throw new RegistrationEmailException(e);
         }
     }
 

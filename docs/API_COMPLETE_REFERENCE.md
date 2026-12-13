@@ -453,7 +453,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ---
 
 ### POST /api/auth/register
-**Register a citizen account**
+**Start citizen registration by email verification**
 
 ```http
 POST /api/auth/register HTTP/1.1
@@ -468,25 +468,34 @@ Content-Type: application/json
 }
 ```
 
-The public endpoint always assigns the `CITIZEN` role. Usernames must be at least 4 characters, email addresses must be valid and at most 60 characters, phone numbers must be 10 digits starting with `09` or `07`, passwords must contain at least 8 characters, and full names are limited to 100 characters.
+This sends a six-digit OTP to the email address and does not create an account yet. Codes expire after 60 seconds; another code can be requested after expiry. Usernames must be at least 4 characters, email addresses must be valid and at most 60 characters, phone numbers must be 10 digits starting with `09` or `07`, passwords must contain at least 8 characters, and full names may contain letters, spaces, apostrophes, or hyphens only.
 
-**Response (201 Created):**
+**Response (200 OK):**
 ```json
 {
   "success": true,
-  "message": "Account created. Please sign in.",
-  "data": null
+  "message": "Verification code sent to your email.",
+  "data": { "resendAfterSeconds": 60 }
 }
 ```
 
-**Response (400 Bad Request):** Invalid details or an email that is already registered.
+### POST /api/auth/register/verify
+Verifies the emailed code and creates the citizen account. The public endpoint always assigns the `CITIZEN` role.
 
-```json
+```http
+POST /api/auth/register/verify HTTP/1.1
+Content-Type: application/json
+
 {
-  "status": "error",
-  "message": "Username or email is already registered."
+  "email": "citizen@example.com",
+  "otp": "123456"
 }
 ```
+
+The code is limited to five verification attempts. An expired code can be resent; exhausted attempts require starting registration again.
+
+### POST /api/auth/register/resend
+Accepts `{ "email": "citizen@example.com" }` and sends another OTP after the 60-second expiry/cooldown.
 
 ---
 

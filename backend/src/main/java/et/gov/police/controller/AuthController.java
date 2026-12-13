@@ -1,11 +1,14 @@
 package et.gov.police.controller;
 
 import et.gov.police.dto.*;
+import et.gov.police.exception.RegistrationEmailException;
 import et.gov.police.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -25,11 +28,37 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<Void>> registerCitizen(
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> registerCitizen(
             @RequestBody CitizenRegistrationRequest request) {
-        authService.registerCitizen(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.<Void>success("Account created. Please sign in."));
+        try {
+            authService.startCitizenRegistration(request);
+            return ResponseEntity.ok(ApiResponse.success(
+                    "Verification code sent to your email.", Map.of("resendAfterSeconds", 60)));
+        } catch (RegistrationEmailException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.<Map<String, Integer>>error(e.getMessage()));
+        }
+    }
+
+    @PostMapping("/register/verify")
+    public ResponseEntity<ApiResponse<Void>> verifyCitizenRegistration(
+            @RequestBody CitizenSignupOtpRequest request) {
+        ApiResponse<Void> response = authService.verifyCitizenRegistration(request);
+        return ResponseEntity.status(response.isSuccess() ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST)
+                .body(response);
+    }
+
+    @PostMapping("/register/resend")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> resendCitizenRegistrationOtp(
+            @RequestBody CitizenSignupOtpRequest request) {
+        try {
+            authService.resendCitizenRegistrationOtp(request);
+            return ResponseEntity.ok(ApiResponse.success(
+                    "A new verification code was sent.", Map.of("resendAfterSeconds", 60)));
+        } catch (RegistrationEmailException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.<Map<String, Integer>>error(e.getMessage()));
+        }
     }
 
     @PostMapping("/forgot-password")
