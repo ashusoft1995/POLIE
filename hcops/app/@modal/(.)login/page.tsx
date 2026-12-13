@@ -1,31 +1,28 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { LoginFormPage } from "@/components/auth/LoginFormPage";
 
 export default function LoginModal() {
-  const router = useRouter();
-
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        router.push("/");
+        window.location.replace("/");
       }
     }
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [router]);
+  }, []);
 
   return (
     <div
       role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/70 px-3 py-2 backdrop-blur-sm sm:px-6"
-      onClick={(event) => {
+      onClickCapture={(event) => {
         if (!(event.target instanceof Element)) return;
         if (event.target.closest("[data-forgot-password-modal]")) return;
-        if (!event.target.closest("[data-login-card]")) router.replace("/");
+        if (!event.target.closest("[data-login-card]")) window.location.replace("/");
       }}
     >
       <section
