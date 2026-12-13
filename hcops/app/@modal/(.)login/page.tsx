@@ -23,7 +23,9 @@ export default function LoginModal() {
       role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/70 px-3 py-2 backdrop-blur-sm sm:px-6"
       onClick={(event) => {
-        if (event.target === event.currentTarget) router.replace("/");
+        if (!(event.target instanceof Element)) return;
+        if (event.target.closest("[data-forgot-password-modal]")) return;
+        if (!event.target.closest("[data-login-card]")) router.replace("/");
       }}
     >
       <section

@@ -84,6 +84,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   return (
     <motion.div
       key="fp-backdrop"
+      data-forgot-password-modal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -488,6 +489,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
+        data-login-card
         className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${
           mode === "signup"
             ? "max-h-[420px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
