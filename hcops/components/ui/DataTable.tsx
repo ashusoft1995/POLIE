@@ -66,6 +66,8 @@ export default function DataTable<T extends object>({
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const pageData = sorted.slice((page - 1) * pageSize, page * pageSize);
+  const firstRow = sorted.length === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastRow = Math.min(page * pageSize, sorted.length);
 
   function toggleSort(key: string) {
     if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -182,18 +184,41 @@ export default function DataTable<T extends object>({
         </table>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-[var(--muted)]">Rows per page</span>
-          <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input py-1 text-xs w-16">
+      <div className="grid gap-3 border-t border-[var(--border)] pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
+        <p className="text-xs text-[var(--slate)]" aria-live="polite">
+          Showing <span className="font-semibold text-[var(--navy)]">{firstRow}–{lastRow}</span> of{" "}
+          <span className="font-semibold text-[var(--navy)]">{sorted.length}</span> rows
+        </p>
+        <label className="flex w-fit items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-xs font-medium text-[var(--slate)]">
+          Rows per page
+          <select
+            value={pageSize}
+            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+            className="h-8 min-w-16 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-2 text-sm font-semibold text-[var(--navy)] outline-none focus:border-[var(--green)] focus:ring-2 focus:ring-blue-500/20"
+          >
             {pageSizeOptions.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
-        </div>
-        <span className="text-[var(--muted)]">{sorted.length} rows</span>
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="btn-secondary px-2 py-1"><ChevronLeft size={12} /></button>
-          <span>{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="btn-secondary px-2 py-1"><ChevronRight size={12} /></button>
+        </label>
+        <div className="flex items-center justify-between gap-3 sm:justify-self-end">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            aria-label="Previous page"
+            className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft size={14} /> <span>Previous</span>
+          </button>
+          <span className="min-w-20 text-center text-xs font-medium text-[var(--slate)]" aria-live="polite">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            aria-label="Next page"
+            className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span>Next</span> <ChevronRight size={14} />
+          </button>
         </div>
       </div>
     </div>
