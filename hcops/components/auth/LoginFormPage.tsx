@@ -255,7 +255,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] text-purple-300 hover:text-white transition-colors pt-1"
+                className="w-full flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] text-white transition-colors pt-1"
               >
                 <ArrowLeft size={12} /> Back to Login
               </button>
@@ -542,7 +542,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${
                 mode === tab
                   ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
-                  : "font-semibold text-purple-100 hover:text-white"
+                  : "font-semibold text-white hover:text-white"
               }`}
             >
               {tab === "login" ? "Login" : "Sign Up"}
@@ -825,7 +825,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               <button
                 type="button"
                 onClick={() => setShowForgot(true)}
-                className="text-[10px] sm:text-[11px] text-purple-300 hover:text-white transition-colors hover:underline underline-offset-2"
+                className="text-[10px] sm:text-[11px] font-semibold text-white hover:underline underline-offset-2"
               >
                 Forgot Password?
               </button>
