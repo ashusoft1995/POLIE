@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, ArrowLeft, CheckCircle2, KeyRound, Eye, EyeOff, Lock } from "lucide-react";
+import { Mail, ArrowLeft, KeyRound, Eye, EyeOff, Lock } from "lucide-react";
 import { forgotPasswordApi, verifyOtpApi, resetPasswordApi } from "@/lib/api";
 import { useTheme } from "@/lib/theme-context";
 
-type Step = "email" | "otp" | "reset" | "done";
+type Step = "email" | "otp" | "reset";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -58,14 +58,14 @@ export default function ForgotPasswordPage() {
     try {
       const res = await resetPasswordApi(email.trim(), otp.trim(), newPw);
       if (!res.success) { setError(res.message); setLoading(false); return; }
-      setStep("done");
+      router.replace("/login?passwordReset=1");
     } catch {
       setError("Could not connect to the server.");
     } finally { setLoading(false); }
   }
 
   const stepLabels = ["Request OTP", "Verify OTP", "New Password"];
-  const stepIndex  = step === "email" ? 0 : step === "otp" ? 1 : step === "reset" ? 2 : 3;
+  const stepIndex  = step === "email" ? 0 : step === "otp" ? 1 : 2;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F4F7FB] px-4 py-12">
@@ -86,23 +86,21 @@ export default function ForgotPasswordPage() {
             <p className="text-xs text-blue-100 mt-1">Hossana City Police Station</p>
 
             {/* Stepper */}
-            {step !== "done" && (
-              <div className="flex items-center gap-2 mt-5">
-                {stepLabels.map((label, i) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
-                      i < stepIndex   ? "bg-[#15803D] text-white" :
-                      i === stepIndex ? "bg-white text-[#102A43]" :
-                      "bg-white/20 text-white/60"
-                    }`}>
-                      <span>{i < stepIndex ? "✓" : i + 1}</span>
-                      <span className="hidden sm:inline">{label}</span>
-                    </div>
-                    {i < 2 && <div className={`w-6 h-px ${i < stepIndex ? "bg-white" : "bg-white/30"}`} />}
+            <div className="flex items-center gap-2 mt-5">
+              {stepLabels.map((label, i) => (
+                <div key={label} className="flex items-center gap-2">
+                  <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                    i < stepIndex   ? "bg-[#15803D] text-white" :
+                    i === stepIndex ? "bg-white text-[#102A43]" :
+                    "bg-white/20 text-white/60"
+                  }`}>
+                    <span>{i < stepIndex ? "✓" : i + 1}</span>
+                    <span className="hidden sm:inline">{label}</span>
                   </div>
-                ))}
-              </div>
-            )}
+                  {i < 2 && <div className={`w-6 h-px ${i < stepIndex ? "bg-white" : "bg-white/30"}`} />}
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="px-7 py-7">
@@ -201,33 +199,15 @@ export default function ForgotPasswordPage() {
                 </motion.form>
               )}
 
-              {/* ── Step 4: Done ── */}
-              {step === "done" && (
-                <motion.div key="done" initial={{ opacity:0, scale:.9 }} animate={{ opacity:1, scale:1 }}
-                  className="text-center py-6 space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                    <CheckCircle2 size={36} className="text-[#15803D]" />
-                  </div>
-                  <h3 className="text-xl font-bold text-[#243B53]">Password Reset!</h3>
-                  <p className="text-sm text-[#64748B]">
-                    Your password has been updated. You can now log in with your new password.
-                  </p>
-                  <button onClick={() => router.push("/login")} className="btn-primary w-full">
-                    Go to Login
-                  </button>
-                </motion.div>
-              )}
             </AnimatePresence>
 
             {/* Back to login */}
-            {step !== "done" && (
-              <div className="mt-5 text-center">
-                <button onClick={() => router.push("/login")}
-                  className="text-xs text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 mx-auto transition-colors">
-                  <ArrowLeft size={12} /> Back to Login
-                </button>
-              </div>
-            )}
+            <div className="mt-5 text-center">
+              <button onClick={() => router.push("/login")}
+                className="text-xs text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 mx-auto transition-colors">
+                <ArrowLeft size={12} /> Back to Login
+              </button>
+            </div>
           </div>
         </div>
       </motion.div>

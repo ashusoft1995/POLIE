@@ -287,6 +287,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
+  const passwordReset = searchParams.get("passwordReset") === "1";
   const signupFieldErrors = {
     fullName: !fullName.trim()
       ? "Full name is required."
@@ -489,12 +490,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         transition={{ duration: 0.4, ease: "easeOut" }}
         className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${
           mode === "signup"
-            ? "max-h-[340px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
+            ? "max-h-[420px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
             : "px-5 py-5 sm:px-7 sm:py-6"
         }`}
         style={{
           maxHeight: mode === "signup"
-            ? `min(340px, calc(100dvh - ${asModal ? "2rem" : "3rem"}))`
+            ? `min(420px, calc(100dvh - ${asModal ? "2rem" : "3rem"}))`
             : undefined,
           background: "rgba(255,255,255,0.07)",
           backdropFilter: "blur(24px)",
@@ -834,7 +835,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           }
 
           <AnimatePresence>
-            {success && (
+            {(success || (mode === "login" && passwordReset)) && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
@@ -843,7 +844,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 className="flex items-center gap-2 rounded-lg border border-green-300/30 bg-green-500/15 px-3 py-2 text-[10px] sm:text-[11px] text-green-200"
               >
                 <CheckCircle size={13} className="shrink-0" />
-                {success}
+                {success || "Your password was changed. Sign in with your new password."}
               </motion.div>
             )}
           </AnimatePresence>
