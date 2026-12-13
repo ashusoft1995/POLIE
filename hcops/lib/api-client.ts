@@ -78,6 +78,10 @@ export const casesApi = {
   updateStatus:    (id: number, status: string)    => api.put<any>(`/api/cases/${id}/status?status=${status}`),
   updateNotes:     (id: number, notes: string)     => api.put<any>(`/api/cases/${id}/notes`, notes),
   close:           (id: number, status: string, notes: string) => api.post<any>(`/api/cases/${id}/close?status=${status}`, notes),
+  requestClosure:  (id: number, body: { summary: string; finalFindings: string }) =>
+    api.post<any>(`/api/cases/${id}/closure-request`, body),
+  reviewClosure:   (id: number, body: { approved: boolean; remarks: string }) =>
+    api.put<any>(`/api/cases/${id}/closure-review`, body),
   countByStatus:   (s: string)                     => api.get<number>(`/api/cases/stats/count/${s}`),
   getById:         (id: number)                    => api.get<any>(`/api/cases/${id}`),
 };
@@ -122,11 +126,16 @@ export interface EmployeeRecord {
   joiningDate: string;
   employmentStatus: string;
   createdAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewRemarks: string | null;
 }
 
 export const employeeRecordApi = {
   getAll:  ()                         => api.get<EmployeeRecord[]>("/api/employee-records"),
   create:  (body: Record<string, unknown>) => api.post<EmployeeRecord>("/api/employee-records", body),
+  review:  (id: number, body: { approved: boolean; remarks?: string }) =>
+    api.put<EmployeeRecord>(`/api/employee-records/${id}/review`, body),
 };
 
 // Leave requests
@@ -190,9 +199,8 @@ export const trafficApi = {
 // Court referrals
 export const courtReferralApi = {
   getAll:   ()                            => api.get<any[]>("/api/court-referrals"),
-  submit:   (body: any, detectiveId: number) => api.post<any>(`/api/court-referrals?detectiveId=${detectiveId}`, body),
-  approve:  (id: number, headId: number, body: any) =>
-    api.put<any>(`/api/court-referrals/${id}/approve?headId=${headId}`, body),
+  submit:   (body: any)                   => api.post<any>("/api/court-referrals", body),
+  approve:  (id: number, body: any)       => api.put<any>(`/api/court-referrals/${id}/approve`, body),
 };
 
 // Auth

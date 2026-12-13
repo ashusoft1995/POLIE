@@ -1,19 +1,42 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle, XCircle, Eye, FileText, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
+import { CheckCircle, XCircle, FileText, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ToastContainer, { ToastMessage, useAutoDismiss } from "@/components/ui/toast";
-import { mockClosureRequests } from "@/lib/mock-data/cases";
-import type { ClosureRequest } from "@/types";
+import { casesApi } from "@/lib/api-client";
+
+type ClosureReviewItem = {
+  id: number;
+  status: "Pending" | "Approved" | "Rejected";
+  caseTitle: string;
+  caseNumber: string;
+  detective: string;
+  requestDate: string;
+  summary: string;
+  findings: string;
+};
+
+type ClosureCaseRecord = {
+  id: number;
+  status: string;
+  title: string;
+  caseNumber: string;
+  closureRequestedAt?: string | null;
+  closureReviewApproved?: boolean | null;
+  closureRequestSummary?: string | null;
+  closureRequestFindings?: string | null;
+  assignedDetective?: { fullName?: string | null } | null;
+};
 
 export default function ClosureReviewPage() {
-  const [requests, setRequests] = useState<ClosureRequest[]>(mockClosureRequests);
-  const [expanded, setExpanded] = useState<string | null>(mockClosureRequests[0]?.id ?? null);
+  const [requests, setRequests] = useState<ClosureReviewItem[]>([]);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const [actionType, setActionType] = useState<Record<string, "approve" | "reject" | null>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [submitting, setSubmitting] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) => {
     const id = Date.now().toString();
@@ -26,13 +49,49 @@ export default function ClosureReviewPage() {
 
   useAutoDismiss(toasts, removeToast);
 
-  function handleAction(requestId: string) {
+  const fetchRequests = useCallback(async () => {
+    try {
+      const cases: ClosureCaseRecord[] = await casesApi.getAll();
+      const closureCases = cases
+        .filter((c) => c.closureRequestedAt)
+        .map((c): ClosureReviewItem => ({
+          id: c.id,
+          status: c.status === "PENDING_CLOSURE_REVIEW"
+            ? "Pending"
+            : c.closureReviewApproved === true
+              ? "Approved"
+              : c.closureReviewApproved === false
+                ? "Rejected"
+                : "Pending",
+          caseTitle: c.title,
+          caseNumber: c.caseNumber,
+          detective: c.assignedDetective?.fullName ?? "Assigned detective",
+          requestDate: c.closureRequestedAt ?? "",
+          summary: c.closureRequestSummary ?? "",
+          findings: c.closureRequestFindings ?? "",
+        }));
+      setRequests(closureCases);
+      setExpanded(closureCases.find((r) => r.status === "Pending")?.id ?? null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRequests().catch(() => addToast("error", "Could not load closure requests from the server."));
+  }, [addToast, fetchRequests]);
+
+  async function handleAction(requestId: number) {
     const type = actionType[requestId];
     if (!type) return;
     if (type === "reject" && !reasons[requestId]?.trim()) return;
 
     setSubmitting(requestId);
-    setTimeout(() => {
+    try {
+      await casesApi.reviewClosure(requestId, {
+        approved: type === "approve",
+        remarks: reasons[requestId]?.trim() ?? "",
+      });
       setRequests((prev) =>
         prev.map((r) =>
           r.id === requestId
@@ -43,12 +102,16 @@ export default function ClosureReviewPage() {
       setSubmitting(null);
       setExpanded(null);
       addToast(
-        type === "approve" ? "success" : "error",
+        "success",
         type === "approve"
           ? `Closure approved — case has been officially closed.`
           : `Closure rejected — detective has been notified to continue investigation.`
       );
-    }, 700);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save the closure decision.");
+    } finally {
+      setSubmitting(null);
+    }
   }
 
   const pending = requests.filter((r) => r.status === "Pending");
@@ -82,7 +145,9 @@ export default function ClosureReviewPage() {
         </div>
 
         {/* Pending requests */}
-        {pending.length === 0 && (
+        {loading ? (
+          <div className="card p-10 text-center text-sm text-[#64748B]">Loading closure requests…</div>
+        ) : pending.length === 0 && (
           <div className="card p-10 text-center">
             <CheckCircle size={36} className="mx-auto text-[#16A34A] mb-3" />
             <p className="font-semibold text-[#1E293B]">No pending closure requests</p>
@@ -110,7 +175,7 @@ export default function ClosureReviewPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#1E293B] truncate">{req.caseTitle}</p>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Requested by <span className="font-medium">{req.detective}</span> · {req.requestDate}
+                    {req.caseNumber} · Requested by <span className="font-medium">{req.detective}</span> · {new Date(req.requestDate).toLocaleDateString()}
                   </p>
                 </div>
               </div>
@@ -137,29 +202,20 @@ export default function ClosureReviewPage() {
                     {/* Summary */}
                     <div className="mt-4">
                       <p className="text-xs font-semibold text-[#64748B] uppercase tracking-wide mb-1.5">
-                        Detective's Summary
+                        Detective&apos;s Summary
                       </p>
                       <p className="text-sm text-[#334155] leading-relaxed bg-slate-50 rounded-xl p-3">
                         {req.summary}
                       </p>
                     </div>
 
-                    {/* Evidence list */}
                     <div>
                       <p className="text-xs font-semibold text-[#64748B] uppercase tracking-wide mb-1.5">
-                        Attached Evidence ({req.evidence.length} items)
+                        Final Findings
                       </p>
-                      <ul className="space-y-1.5">
-                        {req.evidence.map((ev, i) => (
-                          <li
-                            key={i}
-                            className="flex items-center gap-2 text-sm text-[#334155] bg-slate-50 rounded-lg px-3 py-2"
-                          >
-                            <Eye size={13} className="text-[#16A34A] shrink-0" />
-                            {ev}
-                          </li>
-                        ))}
-                      </ul>
+                      <p className="text-sm text-[#334155] leading-relaxed bg-slate-50 rounded-xl p-3 whitespace-pre-wrap">
+                        {req.findings}
+                      </p>
                     </div>
 
                     {/* Decision */}
@@ -286,7 +342,7 @@ export default function ClosureReviewPage() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-[#1E293B] truncate">{req.caseTitle}</p>
-                    <p className="text-xs text-[#64748B]">{req.detective} · {req.requestDate}</p>
+                    <p className="text-xs text-[#64748B]">{req.detective} · {new Date(req.requestDate).toLocaleDateString()}</p>
                   </div>
                   <StatusBadge label={req.status} />
                 </div>

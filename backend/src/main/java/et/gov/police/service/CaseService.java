@@ -1,6 +1,8 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.CaseRequest;
+import et.gov.police.dto.CaseClosureRequest;
+import et.gov.police.dto.CaseClosureReviewRequest;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Case;
@@ -119,11 +121,13 @@ public class CaseService {
     }
 
     public Case updateCaseStatus(Long id, Case.CaseStatus status) {
+        if (status == Case.CaseStatus.PENDING_CLOSURE_REVIEW
+                || status == Case.CaseStatus.CLOSED_SOLVED
+                || status == Case.CaseStatus.CLOSED_UNSOLVED) {
+            throw new ValidationException("This case status can only be set through the closure review workflow.");
+        }
         Case caseEntity = getCaseById(id);
         caseEntity.setStatus(status);
-        if (status == Case.CaseStatus.CLOSED_SOLVED || status == Case.CaseStatus.CLOSED_UNSOLVED) {
-            caseEntity.setClosedAt(LocalDateTime.now());
-        }
         return caseRepository.save(caseEntity);
     }
 
@@ -133,14 +137,93 @@ public class CaseService {
         return caseRepository.save(caseEntity);
     }
 
-    public Case closeCase(Long id, Case.CaseStatus status, String closureNotes) {
+    public Case closeCase(Long id, Case.CaseStatus status, String closureNotes, User reviewer) {
         if (status != Case.CaseStatus.CLOSED_SOLVED && status != Case.CaseStatus.CLOSED_UNSOLVED) {
             throw new ValidationException("Case status must be CLOSED_SOLVED or CLOSED_UNSOLVED.");
         }
         Case caseEntity = getCaseById(id);
+        if (caseEntity.getStatus() != Case.CaseStatus.PENDING_CLOSURE_REVIEW) {
+            throw new ValidationException("Only a pending closure request can be approved.");
+        }
         caseEntity.setStatus(status);
         caseEntity.setClosureNotes(closureNotes);
-        caseEntity.setClosedAt(LocalDateTime.now());
+        LocalDateTime reviewedAt = LocalDateTime.now();
+        caseEntity.setClosedAt(reviewedAt);
+        caseEntity.setClosureReviewApproved(true);
+        caseEntity.setClosureReviewedAt(reviewedAt);
+        caseEntity.setClosureReviewedBy(reviewer);
+        caseEntity.setClosureReviewRemarks(closureNotes);
+        return caseRepository.save(caseEntity);
+    }
+
+    public Case submitClosureRequest(Long id, CaseClosureRequest request, User detective) {
+        if (request == null || request.summary() == null || request.summary().trim().length() < 20
+                || request.finalFindings() == null || request.finalFindings().trim().length() < 20) {
+            throw new ValidationException("A summary and final findings of at least 20 characters are required.");
+        }
+        if (detective.getRole() != Role.DETECTIVE || !detective.isEnabled()) {
+            throw new ValidationException("Only an active detective can request case closure.");
+        }
+
+        Case caseEntity = getCaseById(id);
+        if (caseEntity.getAssignedDetective() == null
+                || !caseEntity.getAssignedDetective().getId().equals(detective.getId())) {
+            throw new ValidationException("Only the assigned detective can request closure for this case.");
+        }
+        if (caseEntity.getStatus() == Case.CaseStatus.PENDING_CLOSURE_REVIEW
+                || caseEntity.getStatus() == Case.CaseStatus.PENDING_COURT
+                || caseEntity.getStatus() == Case.CaseStatus.CLOSED_SOLVED
+                || caseEntity.getStatus() == Case.CaseStatus.CLOSED_UNSOLVED
+                || caseEntity.getStatus() == Case.CaseStatus.SUSPENDED) {
+            throw new ValidationException("This case cannot be submitted for closure in its current status.");
+        }
+
+        caseEntity.setClosureRequestSummary(request.summary().trim());
+        caseEntity.setClosureRequestFindings(request.finalFindings().trim());
+        caseEntity.setClosureRequestedAt(LocalDateTime.now());
+        caseEntity.setClosureReviewedAt(null);
+        caseEntity.setClosureReviewApproved(null);
+        caseEntity.setClosureReviewedBy(null);
+        caseEntity.setClosureReviewRemarks(null);
+        caseEntity.setClosureNotes(null);
+        caseEntity.setStatus(Case.CaseStatus.PENDING_CLOSURE_REVIEW);
+        return caseRepository.save(caseEntity);
+    }
+
+    public Case reviewClosureRequest(Long id, CaseClosureReviewRequest request, User reviewer) {
+        if (request == null || request.approved() == null) {
+            throw new ValidationException("A closure decision is required.");
+        }
+        if (!request.approved() && (request.remarks() == null || request.remarks().isBlank())) {
+            throw new ValidationException("A reason is required when rejecting a closure request.");
+        }
+        if (reviewer.getRole() != Role.POLICE_HEAD || !reviewer.isEnabled()) {
+            throw new ValidationException("Only an active Police Head can review closure requests.");
+        }
+
+        Case caseEntity = getCaseById(id);
+        if (caseEntity.getStatus() != Case.CaseStatus.PENDING_CLOSURE_REVIEW) {
+            throw new ValidationException("Only pending closure requests can be reviewed.");
+        }
+
+        LocalDateTime reviewedAt = LocalDateTime.now();
+        caseEntity.setClosureReviewApproved(request.approved());
+        caseEntity.setClosureReviewedAt(reviewedAt);
+        caseEntity.setClosureReviewedBy(reviewer);
+        caseEntity.setClosureReviewRemarks(request.remarks() == null || request.remarks().isBlank()
+                ? null
+                : request.remarks().trim());
+        if (request.approved()) {
+            caseEntity.setStatus(Case.CaseStatus.CLOSED_SOLVED);
+            caseEntity.setClosedAt(reviewedAt);
+            caseEntity.setClosureNotes(request.remarks() == null || request.remarks().isBlank()
+                    ? null
+                    : request.remarks().trim());
+        } else {
+            caseEntity.setStatus(Case.CaseStatus.UNDER_INVESTIGATION);
+            caseEntity.setClosedAt(null);
+            caseEntity.setClosureNotes(request.remarks().trim());
+        }
         return caseRepository.save(caseEntity);
     }
 

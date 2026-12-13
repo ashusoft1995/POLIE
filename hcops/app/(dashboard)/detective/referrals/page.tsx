@@ -78,9 +78,7 @@ export default function CourtReferralsPage() {
 
     setLoading(true);
     try {
-      const user = JSON.parse(sessionStorage.getItem("hcops_user") || "{}");
-      const detectiveId = user.id ?? 2;
-      const result = await courtReferralApi.submit(formData, detectiveId);
+      const result = await courtReferralApi.submit(formData);
       showToast(`Court referral submitted! Reference: ${(result as any).referralNumber}`, "success");
       setIsModalOpen(false);
       setFormData({ caseId:"", investigationSummary:"", recommendedCharges:"", witnessDetails:"", evidenceSummary:"" });

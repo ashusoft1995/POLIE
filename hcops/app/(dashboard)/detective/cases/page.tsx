@@ -11,6 +11,7 @@ import { mockCases } from "@/lib/mock-data/cases";
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "badge-yellow",
   "UNDER_INVESTIGATION": "badge-blue",
+  "PENDING_CLOSURE_REVIEW": "badge-pink",
   "PENDING_COURT": "badge-pink",
   "CLOSED_SOLVED": "badge-green",
   "CLOSED_UNSOLVED": "badge-gray",
@@ -70,7 +71,7 @@ export default function DetectiveCasesPage() {
     investigating: cases.filter(
       (c) => c.status === "UNDER_INVESTIGATION" || c.status === "Under Investigation"
     ).length,
-    pending: cases.filter((c) => c.status === "PENDING_COURT" || c.status === "Pending Closure")
+    pending: cases.filter((c) => c.status === "PENDING_CLOSURE_REVIEW" || c.status === "Pending Closure")
       .length,
     closed: cases.filter((c) => c.status === "CLOSED_SOLVED" || c.status === "Closed").length,
   };
@@ -149,7 +150,7 @@ export default function DetectiveCasesPage() {
               <option value="All">All Statuses</option>
               <option value="OPEN">Open</option>
               <option value="UNDER_INVESTIGATION">Under Investigation</option>
-              <option value="PENDING_COURT">Pending Closure</option>
+              <option value="PENDING_CLOSURE_REVIEW">Pending Closure</option>
               <option value="CLOSED_SOLVED">Closed</option>
             </select>
           </div>

@@ -41,10 +41,10 @@ export default function CasesPage() {
         crimeType:         c.caseType,
         reportedDate:      c.createdAt?.split("T")[0] ?? "",
         location:          c.location ?? "",
-        status:            c.status === "OPEN" ? "Open" : c.status === "UNDER_INVESTIGATION" ? "Under Investigation" : c.status === "PENDING_COURT" ? "Pending Closure" : c.status === "CLOSED_SOLVED" ? "Closed" : c.status,
+        status:            c.status === "OPEN" ? "Open" : c.status === "UNDER_INVESTIGATION" ? "Under Investigation" : c.status === "PENDING_CLOSURE_REVIEW" ? "Pending Closure" : c.status === "PENDING_COURT" ? "Sent to Court" : c.status === "CLOSED_SOLVED" ? "Closed" : c.status,
         priority:          c.priority === "HIGH" ? "High" : c.priority === "MEDIUM" ? "Medium" : "Low",
         assignedDetective: c.assignedDetective?.fullName,
-        closureRequested:  false,
+        closureRequested:  c.status === "PENDING_CLOSURE_REVIEW",
       })));
     } catch {
       setCases(mockCases);

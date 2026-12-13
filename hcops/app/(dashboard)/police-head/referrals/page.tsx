@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Check, X, Eye, FileText, Clock, CheckCircle, XCircle } from "lucide-react";
 import Modal from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -32,49 +32,25 @@ export default function PoliceHeadReferralsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
   const [approvalData, setApprovalData] = useState({
     approved: true,
     headRemarks: "",
     rejectionReason: "",
   });
 
-  useEffect(() => {
-    fetchReferrals();
-  }, []);
-
-  const fetchReferrals = async () => {
+  const fetchReferrals = useCallback(async () => {
     try {
       const data = await courtReferralApi.getAll();
-      setReferrals(data as any[]);
-      return;
-    } catch {}
-    // Mock fallback
-    setReferrals([
-      {
-        id: 1,
-        referralNumber: "REF-2024-101",
-        status: "PENDING_APPROVAL",
-        submittedAt: "2024-11-25T10:30:00",
-        caseEntity: { caseNumber: "TRK-2024-001", title: "Armed Robbery at Market", caseType: "Robbery" },
-        submittedByDetective: { fullName: "Det. Abebe Girma", badge: "DET-012" },
-        investigationSummary: "Suspect identified via CCTV. Three witnesses interviewed and statements recorded. Physical evidence collected from scene.",
-        recommendedCharges: "Armed robbery under Article 670 of the Ethiopian Criminal Code.",
-        witnessDetails: "Three witnesses: Kebede A., Meron T., Almaz B. All corroborate the incident.",
-        evidenceSummary: "CCTV footage (2h), fingerprints, stolen items recovered.",
-      },
-      {
-        id: 2,
-        referralNumber: "REF-2024-098",
-        status: "APPROVED",
-        submittedAt: "2024-11-20T14:15:00",
-        caseEntity: { caseNumber: "TRK-2024-004", title: "Fraud and Document Forgery", caseType: "Fraud" },
-        submittedByDetective: { fullName: "Det. Abebe Girma", badge: "DET-012" },
-        investigationSummary: "Forged documents recovered. Financial trail documented.",
-        recommendedCharges: "Fraud and document forgery under Articles 681-683.",
-        evidenceSummary: "Forged documents (12 pages), bank records, digital forensics report.",
-      },
-    ]);
-  };
+      setReferrals(data);
+    } finally {
+      setFetching(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReferrals().catch(() => showToast("Unable to load court referrals from the server.", "error"));
+  }, [fetchReferrals, showToast]);
 
   const handleApproval = async () => {
     if (!selectedReferral) return;
@@ -83,26 +59,22 @@ export default function PoliceHeadReferralsPage() {
 
     setLoading(true);
     try {
-      const user = JSON.parse(sessionStorage.getItem("hcops_user") || "{}");
-      const headId = user.id ?? 1;
-      await courtReferralApi.approve(selectedReferral.id, headId, approvalData);
-      showToast(approvalData.approved ? "Referral approved successfully!" : "Referral rejected", "success");
-      setIsApprovalModalOpen(false);
-      setIsModalOpen(false);
-      setApprovalData({ approved: true, headRemarks: "", rejectionReason: "" });
-      fetchReferrals();
-      return;
-    } catch {
-      // Mock fallback — update local state
-      setReferrals(rs => rs.map(r =>
-        r.id === selectedReferral.id
-          ? { ...r, status: approvalData.approved ? "APPROVED" : "REJECTED" }
-          : r
+      const updatedReferral = await courtReferralApi.approve(selectedReferral.id, approvalData);
+      setReferrals((items) => items.map((item) =>
+        item.id === selectedReferral.id ? updatedReferral : item
       ));
       showToast(approvalData.approved ? "Referral approved successfully!" : "Referral rejected", "success");
       setIsApprovalModalOpen(false);
       setIsModalOpen(false);
       setApprovalData({ approved: true, headRemarks: "", rejectionReason: "" });
+      try {
+        setFetching(true);
+        await fetchReferrals();
+      } catch {
+        showToast("Decision saved, but the referral list could not be refreshed.", "error");
+      }
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not save the referral decision.", "error");
     } finally {
       setLoading(false);
     }
@@ -194,7 +166,11 @@ export default function PoliceHeadReferralsPage() {
       </div>
 
       {/* Pending Referrals */}
-      {pendingReferrals.length > 0 && (
+      {fetching ? (
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800">
+          Loading referrals…
+        </div>
+      ) : pendingReferrals.length > 0 && (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
             Pending Approval ({pendingReferrals.length})
@@ -242,7 +218,9 @@ export default function PoliceHeadReferralsPage() {
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
           All Referrals
         </h2>
-        {referrals.length === 0 ? (
+        {fetching ? (
+          <div className="text-center py-12 text-gray-500">Loading referrals…</div>
+        ) : referrals.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="mx-auto mb-4 text-gray-400" size={48} />
             <p className="text-gray-600 dark:text-gray-400">No referrals yet</p>

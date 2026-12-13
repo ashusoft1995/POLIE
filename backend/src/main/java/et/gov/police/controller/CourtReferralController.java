@@ -9,6 +9,7 @@ import et.gov.police.model.CourtReferral.ReferralStatus;
 import et.gov.police.service.CourtReferralService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,10 +29,10 @@ public class CourtReferralController {
     @PreAuthorize("hasRole('DETECTIVE')")
     public ResponseEntity<ApiResponse<CourtReferral>> submitReferral(
         @RequestBody CourtReferralRequest request,
-        @RequestParam Long detectiveId
+        Authentication authentication
     ) {
         try {
-            CourtReferral referral = courtReferralService.submitReferral(request, detectiveId);
+            CourtReferral referral = courtReferralService.submitReferral(request, getUser(authentication).getId());
             return ResponseEntity.ok(ApiResponse.success(
                 "Court referral submitted successfully",
                 referral
@@ -48,10 +49,10 @@ public class CourtReferralController {
     public ResponseEntity<ApiResponse<CourtReferral>> approveReferral(
         @PathVariable Long id,
         @RequestBody ApproveReferralRequest request,
-        @RequestParam Long headId
+        Authentication authentication
     ) {
         try {
-            CourtReferral referral = courtReferralService.approveReferral(id, request, headId);
+            CourtReferral referral = courtReferralService.approveReferral(id, request, getUser(authentication).getId());
             return ResponseEntity.ok(ApiResponse.success(
                 request.isApproved() ? "Referral approved" : "Referral rejected",
                 referral
@@ -136,5 +137,9 @@ public class CourtReferralController {
                 ApiResponse.error("Failed to retrieve referral: " + e.getMessage())
             );
         }
+    }
+
+    private et.gov.police.model.User getUser(Authentication authentication) {
+        return ((et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl) authentication.getPrincipal()).getUser();
     }
 }

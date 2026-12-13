@@ -81,7 +81,16 @@ public class Employee {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "employment_status", nullable = false, length = 20)
-    private EmploymentStatus employmentStatus = EmploymentStatus.ACTIVE;
+    private EmploymentStatus employmentStatus = EmploymentStatus.PENDING_APPROVAL;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by_id")
+    private User reviewedBy;
+
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "review_remarks", columnDefinition = "TEXT")
+    private String reviewRemarks;
 
     // ── Salary / Payroll base ────────────────────────────────────
     @Column(name = "basic_salary", precision = 10)
@@ -132,11 +141,13 @@ public class Employee {
     }
 
     public enum EmploymentStatus {
+        PENDING_APPROVAL,
         ACTIVE,
         ON_LEAVE,
         SUSPENDED,
         TERMINATED,
-        RETIRED
+        RETIRED,
+        REJECTED
     }
 
     // ── Constructors ─────────────────────────────────────────────
@@ -160,6 +171,9 @@ public class Employee {
     public LocalDate         getJoiningDate()               { return joiningDate; }
     public String            getContractType()              { return contractType; }
     public EmploymentStatus  getEmploymentStatus()          { return employmentStatus; }
+    public User              getReviewedBy()                 { return reviewedBy; }
+    public LocalDateTime     getReviewedAt()                 { return reviewedAt; }
+    public String            getReviewRemarks()               { return reviewRemarks; }
     public java.math.BigDecimal getBasicSalary()            { return basicSalary; }
     public String            getBankName()                  { return bankName; }
     public String            getBankAccount()               { return bankAccount; }
@@ -191,6 +205,9 @@ public class Employee {
     public void setJoiningDate(LocalDate v)                         { this.joiningDate = v; }
     public void setContractType(String v)                           { this.contractType = v; }
     public void setEmploymentStatus(EmploymentStatus v)             { this.employmentStatus = v; }
+    public void setReviewedBy(User v)                               { this.reviewedBy = v; }
+    public void setReviewedAt(LocalDateTime v)                      { this.reviewedAt = v; }
+    public void setReviewRemarks(String v)                           { this.reviewRemarks = v; }
     public void setBasicSalary(java.math.BigDecimal v)              { this.basicSalary = v; }
     public void setBankName(String v)                               { this.bankName = v; }
     public void setBankAccount(String v)                            { this.bankAccount = v; }

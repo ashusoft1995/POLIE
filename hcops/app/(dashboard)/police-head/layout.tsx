@@ -1,7 +1,7 @@
 "use client";
 import {
   LayoutDashboard, FolderOpen, CheckSquare,
-  Users, UserX, BarChart2, Settings, UserCircle, Scale, FileSearch,
+  Users, UserCheck, UserX, BarChart2, Settings, UserCircle, Scale, FileSearch,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
 import { translations } from "@/lib/i18n";
@@ -19,6 +19,7 @@ export default function PoliceHeadLayout({ children }: { children: React.ReactNo
     { labelKey: "closureReview", label: tr.closureReview, href: "/police-head/closure-review", icon: CheckSquare },
     { labelKey: "crimeReports", label: "Crime Reports", href: "/police-head/crime-reports", icon: FileSearch },
     { labelKey: "officerOverview", label: tr.officerOverview, href: "/police-head/officers", icon: Users },
+    { labelKey: "staffApprovals", label: "Staff Approvals", href: "/police-head/staff-approvals", icon: UserCheck },
     { labelKey: "missingPersons", label: tr.missingPersons, href: "/police-head/missing-persons", icon: UserX },
     { labelKey: "referrals", label: "Court Referrals", href: "/police-head/referrals", icon: Scale },
     { labelKey: "statisticalReports", label: tr.statisticalReports, href: "/police-head/reports", icon: BarChart2 },
@@ -32,6 +33,7 @@ export default function PoliceHeadLayout({ children }: { children: React.ReactNo
     "/police-head/closure-review": { title: tr.closureReview, breadcrumb: ["Police Head", tr.closureReview] },
     "/police-head/crime-reports": { title: "Crime Reports", breadcrumb: ["Police Head", "Crime Reports"] },
     "/police-head/officers": { title: tr.officerOverview, breadcrumb: ["Police Head", tr.officerOverview] },
+    "/police-head/staff-approvals": { title: "Staff Approvals", breadcrumb: ["Police Head", "Staff Approvals"] },
     "/police-head/missing-persons": { title: tr.missingPersons, breadcrumb: ["Police Head", tr.missingPersons] },
     "/police-head/referrals": { title: "Court Referrals", breadcrumb: ["Police Head", "Court Referrals"] },
     "/police-head/reports": { title: tr.statisticalReports, breadcrumb: ["Police Head", tr.statisticalReports] },

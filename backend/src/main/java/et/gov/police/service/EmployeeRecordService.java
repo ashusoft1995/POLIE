@@ -2,13 +2,18 @@ package et.gov.police.service;
 
 import et.gov.police.dto.EmployeeRecordResponse;
 import et.gov.police.dto.EmployeeRequest;
+import et.gov.police.dto.EmployeeReviewRequest;
+import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Employee;
+import et.gov.police.model.Role;
+import et.gov.police.model.User;
 import et.gov.police.repository.EmployeeRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -29,7 +34,7 @@ public class EmployeeRecordService {
                 .toList();
     }
 
-    public EmployeeRecordResponse createRecord(EmployeeRequest request) {
+    public EmployeeRecordResponse createRecord(EmployeeRequest request, User registeredBy) {
         if (employeeRepository.existsByBadgeNumber(request.getBadgeNumber().trim())) {
             throw new ValidationException("Badge number is already registered.");
         }
@@ -59,8 +64,37 @@ public class EmployeeRecordService {
         employee.setEmergencyContactPhone(blankToNull(request.getEmergencyContactPhone()));
         employee.setEmergencyContactRelation(blankToNull(request.getEmergencyContactRelation()));
         employee.setNotes(blankToNull(request.getNotes()));
-        employee.setEmploymentStatus(Employee.EmploymentStatus.ACTIVE);
+        employee.setEmploymentStatus(Employee.EmploymentStatus.PENDING_APPROVAL);
+        employee.setRegisteredBy(registeredBy);
 
+        return EmployeeRecordResponse.from(employeeRepository.save(employee));
+    }
+
+    public EmployeeRecordResponse reviewRecord(Long id, EmployeeReviewRequest request, User reviewer) {
+        if (request == null || request.approved() == null) {
+            throw new ValidationException("A staff approval decision is required.");
+        }
+        if (!request.approved() && (request.remarks() == null || request.remarks().isBlank())) {
+            throw new ValidationException("A reason is required when rejecting a staff record.");
+        }
+        if (reviewer.getRole() != Role.POLICE_HEAD || !reviewer.isEnabled()) {
+            throw new ValidationException("Only an active Police Head can review staff records.");
+        }
+
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff record not found."));
+        if (employee.getEmploymentStatus() != Employee.EmploymentStatus.PENDING_APPROVAL) {
+            throw new ValidationException("Only pending staff records can be reviewed.");
+        }
+
+        employee.setEmploymentStatus(request.approved()
+                ? Employee.EmploymentStatus.ACTIVE
+                : Employee.EmploymentStatus.REJECTED);
+        employee.setReviewedBy(reviewer);
+        employee.setReviewedAt(LocalDateTime.now());
+        employee.setReviewRemarks(request.remarks() == null || request.remarks().isBlank()
+                ? null
+                : request.remarks().trim());
         return EmployeeRecordResponse.from(employeeRepository.save(employee));
     }
 

@@ -58,6 +58,24 @@ public class Case {
     @Column(columnDefinition = "TEXT")
     private String closureNotes;
 
+    @Column(columnDefinition = "TEXT")
+    private String closureRequestSummary;
+
+    @Column(columnDefinition = "TEXT")
+    private String closureRequestFindings;
+
+    private LocalDateTime closureRequestedAt;
+    private LocalDateTime closureReviewedAt;
+    private Boolean closureReviewApproved;
+
+    @Column(columnDefinition = "TEXT")
+    private String closureReviewRemarks;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "closure_reviewed_by_id")
+    @JsonIgnoreProperties({"password","resetOtp","resetOtpExpiry","failedLoginAttempts","accountLocked","enabled","lastLoginAt","createdAt","updatedAt"})
+    private User closureReviewedBy;
+
     @OneToMany(mappedBy = "caseEntity", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Evidence> evidences = new ArrayList<>();
@@ -93,6 +111,7 @@ public class Case {
         UNDER_INVESTIGATION,
         PENDING_EVIDENCE,
         PENDING_COURT,
+        PENDING_CLOSURE_REVIEW,
         CLOSED_SOLVED,
         CLOSED_UNSOLVED,
         SUSPENDED
@@ -123,6 +142,13 @@ public class Case {
     public LocalDateTime getClosedAt() { return closedAt; }
     public String getInvestigationNotes() { return investigationNotes; }
     public String getClosureNotes() { return closureNotes; }
+    public String getClosureRequestSummary() { return closureRequestSummary; }
+    public String getClosureRequestFindings() { return closureRequestFindings; }
+    public LocalDateTime getClosureRequestedAt() { return closureRequestedAt; }
+    public LocalDateTime getClosureReviewedAt() { return closureReviewedAt; }
+    public Boolean getClosureReviewApproved() { return closureReviewApproved; }
+    public String getClosureReviewRemarks() { return closureReviewRemarks; }
+    public User getClosureReviewedBy() { return closureReviewedBy; }
     public List<Evidence> getEvidences() { return evidences; }
     public String getLocation() { return location; }
     public LocalDateTime getIncidentDate() { return incidentDate; }
@@ -144,6 +170,13 @@ public class Case {
     public void setClosedAt(LocalDateTime closedAt) { this.closedAt = closedAt; }
     public void setInvestigationNotes(String investigationNotes) { this.investigationNotes = investigationNotes; }
     public void setClosureNotes(String closureNotes) { this.closureNotes = closureNotes; }
+    public void setClosureRequestSummary(String closureRequestSummary) { this.closureRequestSummary = closureRequestSummary; }
+    public void setClosureRequestFindings(String closureRequestFindings) { this.closureRequestFindings = closureRequestFindings; }
+    public void setClosureRequestedAt(LocalDateTime closureRequestedAt) { this.closureRequestedAt = closureRequestedAt; }
+    public void setClosureReviewedAt(LocalDateTime closureReviewedAt) { this.closureReviewedAt = closureReviewedAt; }
+    public void setClosureReviewApproved(Boolean closureReviewApproved) { this.closureReviewApproved = closureReviewApproved; }
+    public void setClosureReviewRemarks(String closureReviewRemarks) { this.closureReviewRemarks = closureReviewRemarks; }
+    public void setClosureReviewedBy(User closureReviewedBy) { this.closureReviewedBy = closureReviewedBy; }
     public void setEvidences(List<Evidence> evidences) { this.evidences = evidences; }
     public void setLocation(String location) { this.location = location; }
     public void setIncidentDate(LocalDateTime incidentDate) { this.incidentDate = incidentDate; }

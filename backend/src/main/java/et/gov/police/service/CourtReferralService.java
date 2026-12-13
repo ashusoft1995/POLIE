@@ -68,6 +68,10 @@ public class CourtReferralService {
         if (request == null) {
             throw new ValidationException("Referral decision is required.");
         }
+        if (isBlank(request.getHeadRemarks())
+                || (!request.isApproved() && isBlank(request.getRejectionReason()))) {
+            throw new ValidationException("Remarks are required; rejected referrals also need a rejection reason.");
+        }
         User head = getActiveUser(headId, Role.POLICE_HEAD);
         CourtReferral referral = getReferralById(id);
         if (referral.getStatus() != CourtReferral.ReferralStatus.PENDING_APPROVAL

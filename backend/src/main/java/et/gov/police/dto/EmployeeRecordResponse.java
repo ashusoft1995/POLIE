@@ -19,7 +19,10 @@ public record EmployeeRecordResponse(
         String division,
         LocalDate joiningDate,
         Employee.EmploymentStatus employmentStatus,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String reviewedBy,
+        LocalDateTime reviewedAt,
+        String reviewRemarks) {
 
     public static EmployeeRecordResponse from(Employee employee) {
         return new EmployeeRecordResponse(
@@ -36,6 +39,9 @@ public record EmployeeRecordResponse(
                 employee.getDivision(),
                 employee.getJoiningDate(),
                 employee.getEmploymentStatus(),
-                employee.getCreatedAt());
+                employee.getCreatedAt(),
+                employee.getReviewedBy() == null ? null : employee.getReviewedBy().getFullName(),
+                employee.getReviewedAt(),
+                employee.getReviewRemarks());
     }
 }

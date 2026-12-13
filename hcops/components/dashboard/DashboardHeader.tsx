@@ -126,7 +126,7 @@ export default function DashboardHeader({
       });
     } catch { }
     try {
-      const cc = await casesApi.getByStatus("PENDING_COURT");
+      const cc = await casesApi.getByStatus("PENDING_CLOSURE_REVIEW");
       cc.slice(0, 2).forEach((c: any) => {
         items.push({ id: `cs-${c.id}`, title: "Closure Request", body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`, time: timeAgo(c.createdAt), read: false, color: "green", icon: AlertTriangle, href: `/police-head/closure-review?open=${c.id}` });
       });

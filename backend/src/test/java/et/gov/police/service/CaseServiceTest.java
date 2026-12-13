@@ -1,10 +1,13 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.CaseRequest;
+import et.gov.police.dto.CaseClosureRequest;
+import et.gov.police.dto.CaseClosureReviewRequest;
 import et.gov.police.model.Case;
 import et.gov.police.model.CrimeReport;
 import et.gov.police.model.Role;
 import et.gov.police.model.User;
+import et.gov.police.exception.ValidationException;
 import et.gov.police.repository.CaseRepository;
 import et.gov.police.repository.CrimeReportRepository;
 import et.gov.police.repository.UserRepository;
@@ -18,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -84,6 +88,46 @@ class CaseServiceTest {
         assertSame(detective, reassigned.getAssignedDetective());
         assertSame(detective, report.getAssignedOfficer());
         verify(caseRepository).save(existing);
+    }
+
+    @Test
+    void closureRequestRequiresPoliceHeadDecisionBeforeClosingCase() {
+        User detective = user(2L, Role.DETECTIVE);
+        User head = user(3L, Role.POLICE_HEAD);
+        Case caseEntity = new Case();
+        caseEntity.setId(7L);
+        caseEntity.setAssignedDetective(detective);
+        caseEntity.setStatus(Case.CaseStatus.UNDER_INVESTIGATION);
+        when(caseRepository.findById(7L)).thenReturn(Optional.of(caseEntity));
+        when(caseRepository.save(caseEntity)).thenReturn(caseEntity);
+
+        Case submitted = caseService.submitClosureRequest(7L,
+                new CaseClosureRequest("Investigation summary with enough detail.",
+                        "Final findings with enough detail to review."),
+                detective);
+
+        assertEquals(Case.CaseStatus.PENDING_CLOSURE_REVIEW, submitted.getStatus());
+        assertEquals("Investigation summary with enough detail.", submitted.getClosureRequestSummary());
+
+        Case approved = caseService.reviewClosureRequest(7L,
+                new CaseClosureReviewRequest(true, "Evidence reviewed."), head);
+        assertEquals(Case.CaseStatus.CLOSED_SOLVED, approved.getStatus());
+        assertEquals(true, approved.getClosureReviewApproved());
+        assertSame(head, approved.getClosureReviewedBy());
+    }
+
+    @Test
+    void closureRequestCanOnlyBeSubmittedByAssignedDetective() {
+        User detective = user(2L, Role.DETECTIVE);
+        Case caseEntity = new Case();
+        caseEntity.setId(7L);
+        caseEntity.setAssignedDetective(user(4L, Role.DETECTIVE));
+        when(caseRepository.findById(7L)).thenReturn(Optional.of(caseEntity));
+
+        assertThrows(ValidationException.class, () -> caseService.submitClosureRequest(7L,
+                new CaseClosureRequest("Investigation summary with enough detail.",
+                        "Final findings with enough detail to review."),
+                detective));
     }
 
     private static User user(Long id, Role role) {

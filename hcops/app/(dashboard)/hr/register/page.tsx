@@ -109,7 +109,7 @@ export default function HRRegisterPage() {
         department: form.department,
         joiningDate: form.joiningDate,
       });
-      addToast(`Staff record for ${form.fullName} created successfully.`, "success");
+      addToast(`Staff record for ${form.fullName} was submitted for Police Head approval.`, "success");
       setOpen(false);
       resetForm();
       void fetchOfficers();
@@ -153,10 +153,10 @@ export default function HRRegisterPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-[var(--navy)]">{officers.length}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Total Officers</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Total Staff Records</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-blue-600">{officers.filter((o) => o.department === "CID").length}</p>
@@ -166,6 +166,10 @@ export default function HRRegisterPage() {
             <p className="text-2xl font-extrabold text-green-600">{officers.filter((o) => o.department === "HR").length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">HR Staff</p>
           </motion.div>
+          <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
+            <p className="text-2xl font-extrabold text-amber-600">{officers.filter((o) => o.employmentStatus === "PENDING_APPROVAL").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Awaiting Head Approval</p>
+          </motion.div>
         </div>
 
         {/* Officers Table */}
@@ -174,7 +178,7 @@ export default function HRRegisterPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
-                  {["Badge", "Name", "Rank", "Department", "Email", "Registered"].map((h) => (
+                  {["Badge", "Name", "Rank", "Department", "Email", "Status", "Registered"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3 text-xs font-bold text-[var(--slate)] uppercase tracking-wide whitespace-nowrap"
@@ -187,7 +191,7 @@ export default function HRRegisterPage() {
               <tbody className="divide-y divide-[var(--border)]">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
+                    <td colSpan={7} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
                       Loading officers…
                     </td>
                   </tr>
@@ -203,13 +207,18 @@ export default function HRRegisterPage() {
                         <span className="badge badge-blue text-[11px]">{o.department}</span>
                       </td>
                       <td className="px-4 py-3 text-[var(--slate)]">{o.email}</td>
+                      <td className="px-4 py-3">
+                        <span className={`badge ${o.employmentStatus === "ACTIVE" ? "badge-green" : "badge-yellow"}`}>
+                          {o.employmentStatus.replace(/_/g, " ")}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-[var(--slate)]">{o.createdAt?.split("T")[0]}</td>
                     </tr>
                   ))
                 )}
                 {!loading && officers.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
+                    <td colSpan={7} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
                       No staff records found.
                     </td>
                   </tr>

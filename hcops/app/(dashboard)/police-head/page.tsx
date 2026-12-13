@@ -14,7 +14,7 @@ import {
   ResponsiveContainer, AreaChart, Area,
 } from "recharts";
 import {
-  mockCases, mockClosureRequests,
+  mockCases,
   mockActivityLog, mockCrimeChartData, mockCaseStatusPie,
 } from "@/lib/mock-data/cases";
 import { useTheme } from "@/lib/theme-context";
@@ -27,12 +27,11 @@ export default function PoliceHeadDashboard() {
   const tr = translations[lang];
   const stats = useDashboardStats();
 
-  const pendingClosure = mockClosureRequests.filter((c) => c.status === "Pending");
   const recentCases = mockCases.slice(0, 5);
 
   const kpis = [
     { label: tr.totalActiveCases, value: stats.openCases, trend: "up" as const, trendValue: tr.thisWeek, icon: FolderOpen, color: "blue" as const },
-    { label: tr.pendingClosure, value: stats.pendingCourt, trend: "neutral" as const, trendValue: tr.awaitingReview, icon: CheckSquare, color: "yellow" as const },
+    { label: tr.pendingClosure, value: stats.pendingClosure, trend: "neutral" as const, trendValue: tr.awaitingReview, icon: CheckSquare, color: "yellow" as const },
     { label: tr.officersOnDuty, value: stats.activeEmployees, trend: "up" as const, trendValue: tr.fromLastShift, icon: Users, color: "green" as const },
     { label: tr.highPriorityCases, value: stats.pendingReports, trend: "down" as const, trendValue: tr.fromYesterday, icon: AlertTriangle, color: "pink" as const },
   ];
@@ -71,11 +70,17 @@ export default function PoliceHeadDashboard() {
               >
                 <CheckSquare size={15} />
                 Review Closure
-                {pendingClosure.length > 0 && (
+                {stats.pendingClosure > 0 && (
                   <span className="bg-yellow-400 text-green-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                    {pendingClosure.length}
+                    {stats.pendingClosure}
                   </span>
                 )}
+              </Link>
+              <Link
+                href="/police-head/staff-approvals"
+                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+              >
+                Staff Approvals
               </Link>
               <Link
                 href="/police-head/crime-reports"

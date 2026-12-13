@@ -25,7 +25,7 @@ type Forward   = {
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "badge-yellow", UNDER_INVESTIGATION: "badge-blue",
-  PENDING_COURT: "badge-pink", CLOSED_SOLVED: "badge-green",
+  PENDING_CLOSURE_REVIEW: "badge-pink", PENDING_COURT: "badge-blue", CLOSED_SOLVED: "badge-green",
   CLOSED_UNSOLVED: "badge-gray", SUSPENDED: "badge-gray",
 };
 

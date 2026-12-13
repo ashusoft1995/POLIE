@@ -9,6 +9,7 @@ export interface DashboardStats {
   totalCases:        number;
   openCases:         number;
   pendingCourt:      number;
+  pendingClosure:    number;
   closedCases:       number;
   pendingReports:    number;
   urgentReports:     number;
@@ -23,7 +24,7 @@ export interface DashboardStats {
 }
 
 const DEFAULT: DashboardStats = {
-  totalCases:0, openCases:0, pendingCourt:0, closedCases:0,
+  totalCases:0, openCases:0, pendingCourt:0, pendingClosure:0, closedCases:0,
   pendingReports:0, urgentReports:0,
   totalEmployees:0, activeEmployees:0, pendingLeave:0,
   totalTraffic:0, pendingTraffic:0,
@@ -53,6 +54,7 @@ export function useDashboardStats(): DashboardStats {
         s.totalCases   = c.length;
         s.openCases    = c.filter(x => x.status === "OPEN" || x.status === "UNDER_INVESTIGATION").length;
         s.pendingCourt = c.filter(x => x.status === "PENDING_COURT").length;
+        s.pendingClosure = c.filter(x => x.status === "PENDING_CLOSURE_REVIEW").length;
         s.closedCases  = c.filter(x => x.status === "CLOSED_SOLVED" || x.status === "CLOSED_UNSOLVED").length;
       }
       if (reports.status === "fulfilled") {

@@ -52,11 +52,11 @@ export default function DetectiveClosurePage() {
         ? await casesApi.getByDetective(user.id)
         : await casesApi.getAll();
       const active = all.filter((c: any) =>
-        !["CLOSED_SOLVED", "CLOSED_UNSOLVED", "SUSPENDED"].includes(c.status)
+        !["PENDING_CLOSURE_REVIEW", "PENDING_COURT", "CLOSED_SOLVED", "CLOSED_UNSOLVED", "SUSPENDED"].includes(c.status)
       );
       setCases(active);
       // Cases already flagged for closure review
-      const pending = all.filter((c: any) => c.status === "PENDING_COURT");
+      const pending = all.filter((c: any) => c.status === "PENDING_CLOSURE_REVIEW");
       setPendingClosure(pending);
     } catch (err: any) {
       console.error("Error loading cases:", err);
@@ -85,13 +85,10 @@ export default function DetectiveClosurePage() {
     if (Object.keys(errs).length) { setErrors(errs); addToast("error", "Please fix the highlighted fields."); return; }
     setSubmitting(true);
     try {
-      // Set case status to PENDING_COURT — signals it's awaiting closure approval
-      await casesApi.updateStatus(Number(form.caseId), "PENDING_COURT");
-      // Store the summary in investigation notes
-      await casesApi.updateNotes(
-        Number(form.caseId),
-        `CLOSURE REQUEST:\n${form.summary}\n\nFINAL FINDINGS:\n${form.finalFindings}`
-      );
+      await casesApi.requestClosure(Number(form.caseId), {
+        summary: form.summary,
+        finalFindings: form.finalFindings,
+      });
       addToast("success", "Closure request submitted. Awaiting Police Head approval.");
       setModalOpen(false);
       await fetchData();
@@ -192,7 +189,7 @@ export default function DetectiveClosurePage() {
       {/* New request modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Submit Closure Request" size="sm" accent="blue">
         <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-          A closure request will be sent to the Police Head for review. The case status will change to "Pending Court".
+          A closure request will be sent to the Police Head for review. The case will remain open until approved.
         </div>
         <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div>
