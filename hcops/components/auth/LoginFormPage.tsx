@@ -489,14 +489,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         transition={{ duration: 0.4, ease: "easeOut" }}
         className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${
           mode === "signup"
-            ? `overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-4 ${
-                asModal ? "max-h-[calc(100dvh-2rem)]" : "max-h-[calc(100dvh-3rem)]"
-              }`
+            ? "max-h-[340px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
             : "px-5 py-5 sm:px-7 sm:py-6"
         }`}
         style={{
           maxHeight: mode === "signup"
-            ? `calc(100dvh - ${asModal ? "2rem" : "3rem"})`
+            ? `min(340px, calc(100dvh - ${asModal ? "2rem" : "3rem"}))`
             : undefined,
           background: "rgba(255,255,255,0.07)",
           backdropFilter: "blur(24px)",
@@ -549,18 +547,16 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           ))}
         </div>
 
-        <div className={`${mode === "signup" ? "mb-2" : "mb-4"} text-center`}>
-          <h1 className={`${mode === "signup" ? "text-[18px]" : "text-[20px] sm:text-[22px]"} font-bold text-white tracking-tight`}>
-            {mode === "login"
-              ? "Sign In"
-              : otpSent
-                ? "Verify Your Email"
-                : "Create Citizen Account"}
-          </h1>
-          <p className={`${mode === "signup" ? "text-[10px] mt-0.5" : "text-[10px] sm:text-[11px] mt-1"} text-purple-300/70`}>
-            {mode === "login" ? "Use your official credentials" : "Sign up for citizen services"}
-          </p>
-        </div>
+        {mode === "signup" && (
+          <div className="mb-2 text-center">
+            <h1 className="text-[18px] font-bold tracking-tight text-white">
+              {otpSent ? "Verify Your Email" : "Create Citizen Account"}
+            </h1>
+            <p className="mt-0.5 text-[10px] text-purple-300/70">
+              Sign up for citizen services
+            </p>
+          </div>
+        )}
 
         {/* Session expired banner */}
         <AnimatePresence>
@@ -896,14 +892,14 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                   ? "Signing in…"
                   : otpSent
                     ? "Verifying code…"
-                    : "Sending verification code…"}
+                      : "Signing up…"}
               </>
             ) : (
               mode === "login"
                 ? "Sign In"
                 : otpSent
                   ? "Verify and Create Account"
-                  : "Send Verification Code"
+                  : "Sign Up"
             )}
           </motion.button>
 
