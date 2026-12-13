@@ -5,11 +5,9 @@ import { AlertTriangle, FilePlus, BarChart2, ArrowRight, Clock, Car } from "luci
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { mockAccidents } from "@/lib/mock-data/criminals";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useDashboardStats } from "@/lib/useDashboardStats";
-import { useSessionUser } from "@/lib/useSessionUser";
 
 const weeklyData = [
   { day: "Mon", accidents: 2 }, { day: "Tue", accidents: 1 }, { day: "Wed", accidents: 3 },
@@ -19,8 +17,6 @@ const weeklyData = [
 export default function TrafficDashboard() {
   const dateStr = useDateString();
   const stats = useDashboardStats();
-  const user = useSessionUser();
-  const displayName = user?.fullName ?? user?.name ?? "Off. Kebede Alemu";
 
   const dashboardContent = (
     <div className="space-y-6">
@@ -130,9 +126,5 @@ export default function TrafficDashboard() {
     </div>
   );
 
-  return (
-    <DashboardLayout roleLabel="TRAFFIC UNIT" userName={displayName}>
-      {dashboardContent}
-    </DashboardLayout>
-  );
+  return dashboardContent;
 }

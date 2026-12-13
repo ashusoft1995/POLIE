@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/nominations", "/api/nominations/**").permitAll()
                 .requestMatchers("/api/leave-requests", "/api/leave-requests/**").authenticated()
                 .requestMatchers("/api/employees", "/api/employees/**").authenticated()
+                .requestMatchers("/api/employee-records", "/api/employee-records/**").authenticated()
                 .requestMatchers("/api/payroll", "/api/payroll/**").authenticated()
                 .requestMatchers("/api/evidence", "/api/evidence/**").authenticated()
                 .requestMatchers("/api/court-referrals", "/api/court-referrals/**").authenticated()

@@ -6,10 +6,10 @@ import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { missingPersonApi } from "@/lib/api-client";
+import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 
 const initialValues = {
   reporterName: "",
@@ -29,52 +29,22 @@ const validationRules = {
   reporterPhone: (v: string) => validators.phone(v),
   reporterRelation: (v: string) => !v ? "Relation is required" : null,
   missingName: (v: string) => validators.name(v),
-  age: (v: string) => !v ? "Age is required" : null,
+  age: (v: string) => {
+    const age = Number(v);
+    if (!v) return "Age is required";
+    if (!Number.isInteger(age) || age < 1 || age > 150) return "Age must be a whole number between 1 and 150";
+    return null;
+  },
   gender: (v: string) => !v ? "Gender is required" : null,
   lastSeenLocation: (v: string) => !v ? "Last seen location is required" : null,
-  lastSeenDate: (v: string) => !v ? "Last seen date is required" : null,
+  lastSeenDate: (v: string) => {
+    if (!v) return "Last seen date is required";
+    if (Number.isNaN(new Date(v).getTime())) return "Enter a valid last seen date";
+    return new Date(v).getTime() > Date.now() ? "Last seen date cannot be in the future" : null;
+  },
   physicalDescription: (v: string) => v.length < 20 ? "Description must be at least 20 characters" : null,
   distinguishingFeatures: (v: string) => !v ? "Distinguishing features are required" : null,
 };
-
-const mockSubmissions: Submission[] = [
-  {
-    id: "1",
-    title: "Missing Child - Found",
-    caseNumber: "MIS-2024-001",
-    status: "approved",
-    createdAt: new Date(Date.now() - 259200000).toISOString(),
-    description: "10-year-old child missing for 2 days, found safely",
-  },
-  {
-    id: "2",
-    title: "Missing Adult",
-    caseNumber: "MIS-2024-002",
-    status: "pending",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    description: "Adult missing for 1 week",
-  },
-];
-
-const mockStatuses: SubmissionStatusType[] = [
-  {
-    caseNumber: "MIS-2024-001",
-    title: "Missing Child - Found",
-    status: "approved",
-    submittedDate: new Date(Date.now() - 259200000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Child found safely at relative's house",
-  },
-  {
-    caseNumber: "MIS-2024-002",
-    title: "Missing Adult",
-    status: "action_required",
-    submittedDate: new Date(Date.now() - 172800000).toISOString(),
-    lastUpdated: new Date(Date.now() - 3600000).toISOString(),
-    notes: "Need recent photograph and medical records",
-    nextSteps: "Please send photo and any medical condition information",
-  },
-];
 
 export default function MissingPersonPage() {
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -84,47 +54,47 @@ export default function MissingPersonPage() {
   const [caseNumber, setCaseNumber] = useState("");
   const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const submissions = useCitizenSubmissions("missing");
+  const statuses = toSubmissionStatuses(submissions);
 
-  const { toasts, removeToast, success, error: showError } = useToast();
+  const { success, error: showError } = useToast();
   const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
     useLocalDrafts("missing_person", "Missing Person Report", Object.keys(initialValues).length, values, setValues, showForm);
 
   const { state, submit } = useFormSubmit(async (data) => {
-    try {
-      const result = await missingPersonApi.submit({
-        reporterName: data.reporterName,
-        reporterPhone: data.reporterPhone,
-        reporterRelationship: data.reporterRelation,
-        missingPersonName: data.missingName,
-        missingPersonAge: data.age ? parseInt(data.age) : null,
-        gender: data.gender,
-        lastSeenLocation: data.lastSeenLocation,
-        lastSeenDate: data.lastSeenDate ? `${data.lastSeenDate}T00:00:00` : null,
-        physicalDescription: data.physicalDescription,
-        circumstances: data.distinguishingFeatures,
-      });
-      return result?.data?.caseNumber || result?.data?.referenceNumber || result?.caseNumber || result?.referenceNumber ||
-        `MIS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-    } catch {
-      // Backend unavailable — save locally and return generated case number
-      const caseNum = `MIS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-      try {
-        const saved = JSON.parse(localStorage.getItem("hcops_missing") || "[]");
-        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
-        localStorage.setItem("hcops_missing", JSON.stringify(saved));
-      } catch { }
-      return caseNum;
-    }
+    const result = await missingPersonApi.submit({
+      reporterName: data.reporterName,
+      reporterPhone: data.reporterPhone,
+      reporterRelationship: data.reporterRelation,
+      missingPersonName: data.missingName,
+      missingPersonAge: data.age ? parseInt(data.age) : null,
+      gender: data.gender,
+      lastSeenLocation: data.lastSeenLocation,
+      lastSeenDate: data.lastSeenDate ? `${data.lastSeenDate}T00:00:00` : null,
+      physicalDescription: data.physicalDescription,
+      circumstances: data.distinguishingFeatures,
+    });
+    const caseNum = result?.caseNumber;
+    if (!caseNum) throw new Error("The server did not return a reference number.");
+    return caseNum;
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      saveCitizenSubmission("missing", {
+        id: caseNum,
+        title: `Missing person: ${values.missingName}`,
+        caseNumber: caseNum,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        description: values.lastSeenLocation,
+      });
       const phone = (values.reporterPhone || "").replace(/\D/g, "");
       const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
       setTrackPin(pin);
       // Save pin for tracking
       try {
         const saved = JSON.parse(localStorage.getItem("hcops_missing") || "[]");
-        const idx = saved.findIndex((r: any) => r.caseNumber === caseNum);
+        const idx = saved.findIndex((r: { caseNumber?: string }) => r.caseNumber === caseNum);
         if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
         localStorage.setItem("hcops_missing", JSON.stringify(saved));
       } catch { }
@@ -135,8 +105,6 @@ export default function MissingPersonPage() {
     },
     onError: (err) => {
       showError(err.message || "Failed to submit report.");
-      setSubmitted(true);
-      setShowForm(false);
     },
   });
 
@@ -187,29 +155,29 @@ export default function MissingPersonPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
+          <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-green-600">{mockSubmissions.filter((s) => s.status === "approved").length}</p>
+          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => s.status === "approved").length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Found</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-yellow-600">{mockSubmissions.filter((s) => s.status === "pending").length}</p>
+          <p className="text-2xl font-extrabold text-yellow-600">{submissions.filter((s) => s.status === "pending").length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Searching</p>
         </motion.div>
       </div>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Case Status</h2>
-        <SubmissionStatus submissions={mockStatuses} />
+        <SubmissionStatus submissions={statuses} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
-        <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
+        <RecentSubmissions submissions={submissions} maxItems={5} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
@@ -217,7 +185,7 @@ export default function MissingPersonPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="lg" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single">
           <FormGroup title="Your Information" twoColumn>
             <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />

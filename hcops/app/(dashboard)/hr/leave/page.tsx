@@ -1,15 +1,15 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Calendar, Clock, CheckCircle2, XCircle, User, MessageSquare, RefreshCw, AlertCircle, FileText } from "lucide-react";
+import { Calendar, Clock, CheckCircle2, XCircle, User, RefreshCw } from "lucide-react";
 import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
-import { Form, FormGroup, FormInput, FormTextarea, FormButton } from "@/components/forms";
+import { Form, FormTextarea, FormButton } from "@/components/forms";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
 import { useToast } from "@/lib/hooks/useToast";
 import ToastContainer from "@/components/ui/toast";
 import { validateRequired, validateMinLength } from "@/lib/formValidators";
-import { leaveApi } from "@/lib/api-client";
+import { leaveApi, type LeaveRequestRecord } from "@/lib/api-client";
 
 const emptyRejectForm = { reason: "" };
 type RejectFormData = typeof emptyRejectForm;
@@ -19,35 +19,49 @@ const rejectValidationRules = {
 };
 
 export default function HRLeavePage() {
-  const [requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<LeaveRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ id: number; action: "approve" | "reject" } | null>(null);
-  const { values: rejectForm, setFieldValue, errors, touched, setFieldTouched } =
+  const { values: rejectForm, setFieldValue, errors, touched, setFieldTouched, validateForm } =
     useFormValidation<RejectFormData>(emptyRejectForm, rejectValidationRules);
   const [submitting, setSubmitting] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchLeave = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const data = await leaveApi.getAll();
       setRequests(data);
-    } catch {
-      setRequests([
-        { id: 1, employee: { fullName: "Sgt. Kebede Alemu", badge: "OFF-001" }, leaveType: "ANNUAL", startDate: "2024-12-01", endDate: "2024-12-05", numberOfDays: 5, reason: "Family event", status: "PENDING" },
-        { id: 2, employee: { fullName: "Off. Meron Tadesse", badge: "PRV-021" }, leaveType: "SICK", startDate: "2024-11-20", endDate: "2024-11-22", numberOfDays: 3, reason: "Medical appointment", status: "APPROVED" },
-        { id: 3, employee: { fullName: "Det. Tigist Mekonnen", badge: "DET-007" }, leaveType: "ANNUAL", startDate: "2024-12-10", endDate: "2024-12-14", numberOfDays: 5, reason: "Annual leave", status: "PENDING" },
-      ]);
-      addToast("Showing cached data.", "info");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to load leave requests.";
+      setLoadError(message);
+      addToast(message, "error");
     } finally {
       setLoading(false);
     }
   }, [addToast]);
 
   useEffect(() => {
-    fetchLeave();
-  }, [fetchLeave]);
+    let active = true;
+    leaveApi.getAll()
+      .then((data) => {
+        if (active) setRequests(data);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          const message = error instanceof Error ? error.message : "Unable to load leave requests.";
+          setLoadError(message);
+          addToast(message, "error");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [addToast]);
 
   function askAction(id: number, action: "approve" | "reject") {
     setPendingAction({ id, action });
@@ -58,7 +72,7 @@ export default function HRLeavePage() {
   async function confirmAction() {
     if (!pendingAction) return;
 
-    if (pendingAction.action === "reject" && Object.keys(errors).length > 0) {
+    if (pendingAction.action === "reject" && !validateForm()) {
       addToast("Please enter a valid rejection reason (10+ characters).", "error");
       return;
     }
@@ -74,26 +88,14 @@ export default function HRLeavePage() {
         `Leave request ${pendingAction.action}d successfully.`,
         pendingAction.action === "approve" ? "success" : "warning"
       );
-      await fetchLeave();
-    } catch {
-      // Fallback: optimistically update local state
-      setRequests((rs) =>
-        rs.map((r) =>
-          r.id === pendingAction.id
-            ? { ...r, status: pendingAction.action === "approve" ? "APPROVED" : "REJECTED" }
-            : r
-        )
-      );
-      addToast(
-        `Leave request ${pendingAction.action}d.`,
-        pendingAction.action === "approve" ? "success" : "warning"
-      );
+      setConfirmOpen(false);
+      setPendingAction(null);
+      void fetchLeave();
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Failed to update leave request.", "error");
     } finally {
       setSubmitting(false);
     }
-
-    setConfirmOpen(false);
-    setPendingAction(null);
   }
 
   const pending = requests.filter((r) => r.status === "PENDING").length;
@@ -109,7 +111,7 @@ export default function HRLeavePage() {
             <p className="text-sm text-[var(--slate)]">Review and approve officer leave requests.</p>
           </div>
           <button
-            onClick={fetchLeave}
+            onClick={() => { void fetchLeave(); }}
             className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
           >
             <RefreshCw size={15} />
@@ -160,6 +162,13 @@ export default function HRLeavePage() {
 
         {loading ? (
           <div className="text-center py-16 text-[var(--muted)] text-sm">Loading leave requests…</div>
+        ) : loadError ? (
+          <div className="card p-8 text-center">
+            <p className="text-sm text-red-600 mb-3">{loadError}</p>
+            <button onClick={() => { void fetchLeave(); }} className="btn-secondary text-sm">Try again</button>
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="card p-8 text-center text-sm text-[var(--muted)]">No leave requests found.</div>
         ) : (
           <StaggerParent className="space-y-3">
             {requests.map((req) => (

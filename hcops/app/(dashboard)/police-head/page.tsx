@@ -8,7 +8,6 @@ import Link from "next/link";
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import {
   BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -21,15 +20,12 @@ import {
 import { useTheme } from "@/lib/theme-context";
 import { translations } from "@/lib/i18n";
 import { useDashboardStats } from "@/lib/useDashboardStats";
-import { useSessionUser } from "@/lib/useSessionUser";
 
 export default function PoliceHeadDashboard() {
   const dateStr = useDateString();
   const { lang } = useTheme();
   const tr = translations[lang];
   const stats = useDashboardStats();
-  const user = useSessionUser();
-  const displayName = user?.fullName ?? user?.name ?? "Head Habtamu Woldemariam";
 
   const pendingClosure = mockClosureRequests.filter((c) => c.status === "Pending");
   const recentCases = mockCases.slice(0, 5);
@@ -220,9 +216,5 @@ export default function PoliceHeadDashboard() {
     </div>
   );
 
-  return (
-    <DashboardLayout roleLabel="POLICE HEAD" userName={displayName}>
-      {dashboardContent}
-    </DashboardLayout>
-  );
+  return dashboardContent;
 }

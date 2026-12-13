@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -81,6 +83,8 @@ public class CrimeReportService {
         applyRequest(report, request);
         report.setStatus(CrimeReport.ReportStatus.PENDING);
         report.setSubmittedAt(LocalDateTime.now());
+        report.setCaseNumber("RPT-" + LocalDateTime.now().getYear() + "-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
         return crimeReportRepository.save(report);
     }
 

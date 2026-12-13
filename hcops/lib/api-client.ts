@@ -107,10 +107,43 @@ export const employeeApi = {
   delete:          (id: number)     => api.del<any>(`/api/employees/${id}`),
 };
 
+export interface EmployeeRecord {
+  id: number;
+  fullName: string;
+  nationalId: string;
+  dateOfBirth: string;
+  phone: string;
+  email: string | null;
+  address: string;
+  badgeNumber: string;
+  rank: string;
+  department: string;
+  division: string | null;
+  joiningDate: string;
+  employmentStatus: string;
+  createdAt: string;
+}
+
+export const employeeRecordApi = {
+  getAll:  ()                         => api.get<EmployeeRecord[]>("/api/employee-records"),
+  create:  (body: Record<string, unknown>) => api.post<EmployeeRecord>("/api/employee-records", body),
+};
+
 // Leave requests
+export interface LeaveRequestRecord {
+  id: number;
+  employee?: { fullName?: string; badge?: string | null };
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  numberOfDays: number;
+  reason: string;
+  status: string;
+}
+
 export const leaveApi = {
-  getAll:     ()                    => api.get<any[]>("/api/leave-requests"),
-  getByStatus:(s: string)           => api.get<any[]>(`/api/leave-requests/status/${s}`),
+  getAll:     ()                    => api.get<LeaveRequestRecord[]>("/api/leave-requests"),
+  getByStatus:(s: string)           => api.get<LeaveRequestRecord[]>(`/api/leave-requests/status/${s}`),
   submit:     (body: any)           => api.post<any>("/api/leave-requests", body),
   approve:    (id: number, notes?: string) => api.post<any>(`/api/leave-requests/${id}/approve${notes ? `?notes=${encodeURIComponent(notes)}` : ""}`),
   reject:     (id: number, notes?: string) => api.post<any>(`/api/leave-requests/${id}/reject${notes ? `?notes=${encodeURIComponent(notes)}` : ""}`),
@@ -134,7 +167,7 @@ export const evidenceApi = {
 export const missingPersonApi = {
   getAll:      ()            => api.get<any[]>("/api/missing-persons"),
   getByStatus: (s: string)   => api.get<any[]>(`/api/missing-persons/status/${s}`),
-  submit:      (body: any)   => api.post<any>("/api/missing-persons", body),
+  submit:      (body: Record<string, unknown>) => api.post<{ caseNumber: string }>("/api/missing-persons", body),
   updateStatus:(id: number, s: string) => api.put<any>(`/api/missing-persons/${id}/status?status=${s}`),
 };
 
@@ -142,7 +175,7 @@ export const missingPersonApi = {
 export const nominationApi = {
   getAll:       ()                             => api.get<any[]>("/api/nominations"),
   getByStatus:  (s: string)                   => api.get<any[]>(`/api/nominations/status/${s}`),
-  submit:       (body: any)                   => api.post<any>("/api/nominations", body),
+  submit:       (body: Record<string, unknown>) => api.post<{ nominationNumber: string }>("/api/nominations", body),
   updateStatus: (id: number, s: string, notes?: string) =>
     api.put<any>(`/api/nominations/${id}/status?status=${s}${notes ? `&notes=${encodeURIComponent(notes)}` : ""}`),
 };
@@ -151,7 +184,7 @@ export const nominationApi = {
 export const trafficApi = {
   getAll:      ()           => api.get<any[]>("/api/traffic-reports"),
   getByStatus: (s: string)  => api.get<any[]>(`/api/traffic-reports/status/${s}`),
-  submit:      (body: any)  => api.post<any>("/api/traffic-reports", body),
+  submit:      (body: Record<string, unknown>) => api.post<{ reportNumber: string }>("/api/traffic-reports", body),
 };
 
 // Court referrals

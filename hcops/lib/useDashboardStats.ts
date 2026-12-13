@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
-  casesApi, crimeReportApi, employeeApi,
+  casesApi, crimeReportApi, employeeRecordApi,
   leaveApi, trafficApi, missingPersonApi,
 } from "@/lib/api-client";
 
@@ -42,40 +42,40 @@ export function useDashboardStats(): DashboardStats {
       const [cases, reports, employees, leaves, traffic, missing] = await Promise.allSettled([
         casesApi.getAll(),
         crimeReportApi.getAll(),
-        employeeApi.getAll(),
+        employeeRecordApi.getAll(),
         leaveApi.getAll(),
         trafficApi.getAll(),
         missingPersonApi.getAll(),
       ]);
 
       if (cases.status === "fulfilled") {
-        const c = cases.value as any[];
+        const c = cases.value as Record<string, unknown>[];
         s.totalCases   = c.length;
         s.openCases    = c.filter(x => x.status === "OPEN" || x.status === "UNDER_INVESTIGATION").length;
         s.pendingCourt = c.filter(x => x.status === "PENDING_COURT").length;
         s.closedCases  = c.filter(x => x.status === "CLOSED_SOLVED" || x.status === "CLOSED_UNSOLVED").length;
       }
       if (reports.status === "fulfilled") {
-        const r = reports.value as any[];
+        const r = reports.value as Record<string, unknown>[];
         s.pendingReports = r.filter(x => x.status === "PENDING").length;
-        s.urgentReports  = r.filter(x => x.isUrgent).length;
+        s.urgentReports  = r.filter(x => x.isUrgent === true).length;
       }
       if (employees.status === "fulfilled") {
-        const e = employees.value as any[];
+        const e = employees.value;
         s.totalEmployees  = e.length;
-        s.activeEmployees = e.filter(x => x.enabled !== false).length;
+        s.activeEmployees = e.filter(x => x.employmentStatus === "ACTIVE").length;
       }
       if (leaves.status === "fulfilled") {
-        const l = leaves.value as any[];
+        const l = leaves.value;
         s.pendingLeave = l.filter(x => x.status === "PENDING").length;
       }
       if (traffic.status === "fulfilled") {
-        const t = traffic.value as any[];
+        const t = traffic.value as Record<string, unknown>[];
         s.totalTraffic   = t.length;
         s.pendingTraffic = t.filter(x => x.status === "PENDING").length;
       }
       if (missing.status === "fulfilled") {
-        const m = missing.value as any[];
+        const m = missing.value as Record<string, unknown>[];
         s.totalMissing  = m.length;
         s.activeMissing = m.filter(x => x.status === "ACTIVE").length;
       }

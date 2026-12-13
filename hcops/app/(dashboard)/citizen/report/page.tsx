@@ -1,7 +1,7 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertCircle, CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
+import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import {
   Form,
@@ -14,9 +14,9 @@ import {
 } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
+import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
 
@@ -34,60 +34,14 @@ const validationRules = {
   crimeType: (v: string) => !v ? "Please select a crime type" : null,
   description: (v: string) => v.length < 20 ? "Minimum 20 characters required" : null,
   incidentLocation: (v: string) => !v ? "Location is required" : null,
-  incidentDate: (v: string) => !v ? "Date is required" : null,
+  incidentDate: (v: string) => {
+    if (!v) return "Date is required";
+    if (Number.isNaN(new Date(v).getTime())) return "Enter a valid incident date";
+    return new Date(v).getTime() > Date.now() ? "Incident date cannot be in the future" : null;
+  },
   suspectDescription: () => null,
   isUrgent: () => null,
 };
-
-// Mock data for recent submissions
-const mockSubmissions: Submission[] = [
-  {
-    id: "1",
-    title: "Bicycle Theft",
-    caseNumber: "RPT-2024-001",
-    status: "approved",
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-    description: "Bicycle stolen from home garage",
-  },
-  {
-    id: "2",
-    title: "Mobile Phone Theft",
-    caseNumber: "RPT-2024-002",
-    status: "pending",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    description: "iPhone 15 stolen at market",
-  },
-  {
-    id: "3",
-    title: "House Burglary",
-    caseNumber: "RPT-2024-003",
-    status: "submitted",
-    createdAt: new Date(Date.now() - 259200000).toISOString(),
-    description: "Attempted break-in at rear door",
-  },
-];
-
-// Mock submission status
-const mockStatuses: SubmissionStatusType[] = [
-  {
-    caseNumber: "RPT-2024-001",
-    title: "Bicycle Theft",
-    status: "approved",
-    submittedDate: new Date(Date.now() - 86400000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Report approved and filed",
-  },
-  {
-    caseNumber: "RPT-2024-002",
-    title: "Mobile Phone Theft",
-    status: "under_review",
-    submittedDate: new Date(Date.now() - 172800000).toISOString(),
-    lastUpdated: new Date(Date.now() - 3600000).toISOString(),
-    notes: "Investigating CCTV footage from market",
-    nextSteps: "Waiting for market management cooperation",
-    estimatedCompletion: new Date(Date.now() + 604800000).toISOString(),
-  },
-];
 
 export default function CrimeReportPage() {
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -97,13 +51,15 @@ export default function CrimeReportPage() {
   const [caseNumber, setCaseNumber] = useState("");
   const [pin, setPin] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const submissions = useCitizenSubmissions("crime");
+  const statuses = toSubmissionStatuses(submissions);
 
-  const { toasts, removeToast, success, error: showError } = useToast();
+  const { toasts, success, error: showError } = useToast();
   const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
     useLocalDrafts("crime_report", "Crime Report", Object.keys(initialValues).length, values, setValues, showForm);
 
   const handleSubmit = useCallback(
-    async (formData: any) => {
+    async (formData: typeof initialValues) => {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
       const res = await fetch(`${apiUrl}/api/crime-reports`, {
         method: "POST",
@@ -113,7 +69,9 @@ export default function CrimeReportPage() {
       });
       const result = await res.json();
       if (result.success) {
-        return result.data.caseNumber;
+        const caseNumber = result.data?.caseNumber;
+        if (!caseNumber) throw new Error("The server did not return a reference number.");
+        return caseNumber;
       }
       throw new Error(result.message || "Failed to submit report");
     },
@@ -123,6 +81,14 @@ export default function CrimeReportPage() {
   const { state, submit } = useFormSubmit(handleSubmit, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      saveCitizenSubmission("crime", {
+        id: caseNum,
+        title: `Crime report: ${values.crimeType.replace(/_/g, " ")}`,
+        caseNumber: caseNum,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        description: values.incidentLocation,
+      });
       const phone = (values.reporterPhone || "").replace(/\D/g, "");
       const pin = phone.slice(-4) || "0000";
       setPin(pin);
@@ -139,21 +105,6 @@ export default function CrimeReportPage() {
     },
       onError: (err) => {
         showError(err.message || "Failed to submit report. Please try again.");
-        const year = new Date().getFullYear();
-        const num = String(Math.floor(Math.random() * 900) + 100);
-        const generated = `RPT-${year}-${num}`;
-        setCaseNumber(generated);
-        const phone = (values.reporterPhone || "").replace(/\D/g, "");
-        const pin = phone.slice(-4) || "0000";
-        setPin(pin);
-        try {
-          const reports = JSON.parse(localStorage.getItem("hcops_reports") || "[]");
-          reports.push({ caseNumber: generated, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
-          localStorage.setItem("hcops_reports", JSON.stringify(reports));
-        } catch {}
-        clearDraft();
-        setSubmitted(true);
-        setShowForm(false);
       },
   });
 
@@ -224,20 +175,20 @@ export default function CrimeReportPage() {
       </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
+            <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-green-600">
-              {mockSubmissions.filter((s) => s.status === "approved").length}
+              {submissions.filter((s) => s.status === "approved").length}
             </p>
             <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-yellow-600">
-              {mockSubmissions.filter((s) => s.status === "pending").length}
+              {submissions.filter((s) => s.status === "pending").length}
             </p>
             <p className="text-xs text-[var(--slate)] mt-1">Pending Review</p>
           </motion.div>
@@ -247,8 +198,7 @@ export default function CrimeReportPage() {
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
           <h2 className="text-lg font-bold text-[var(--slate)]">Your Case Status</h2>
           <SubmissionStatus
-            submissions={mockStatuses}
-            onViewDetails={(caseNum) => console.log("View case:", caseNum)}
+            submissions={statuses}
           />
         </motion.section>
 
@@ -256,10 +206,7 @@ export default function CrimeReportPage() {
         <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
           <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
           <RecentSubmissions
-            submissions={mockSubmissions}
-            onView={(s) => console.log("View:", s)}
-            onDelete={(id) => console.log("Delete:", id)}
-            onDownload={(s) => console.log("Download:", s)}
+            submissions={submissions}
             maxItems={5}
           />
         </motion.section>
@@ -276,7 +223,7 @@ export default function CrimeReportPage() {
         </motion.section>
 
         {/* Form Section */}
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="lg" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single">
               <FormGroup title="Your Information" twoColumn>
                 <FormInput

@@ -29,7 +29,7 @@ public class Employee {
 
     // ── Link to User account ─────────────────────────────────────
     @OneToOne
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    @JoinColumn(name = "user_id", unique = true)
     private User user;
 
     // ── Personal Information ─────────────────────────────────────

@@ -1,12 +1,10 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { UserPlus, Camera, RefreshCw, CheckCircle2, AlertCircle, FileText, Plus } from "lucide-react";
+import { UserPlus, RefreshCw, Plus } from "lucide-react";
 import Modal from "@/components/ui/modal";
 import ToastContainer from "@/components/ui/toast";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
-import { RecentSubmissions, DraftManager } from "@/components/formSections";
-import type { Submission, Draft } from "@/components/formSections";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
 import { useToast } from "@/lib/hooks/useToast";
 import {
@@ -17,12 +15,13 @@ import {
   validateRequired,
   validateBadge,
 } from "@/lib/formValidators";
-import { employeeApi } from "@/lib/api-client";
+import { employeeRecordApi, type EmployeeRecord } from "@/lib/api-client";
 
 const emptyForm = {
   fullName: "",
   dob: "",
   idNumber: "",
+  gender: "",
   phone: "",
   email: "",
   address: "",
@@ -30,7 +29,6 @@ const emptyForm = {
   rank: "",
   department: "",
   joiningDate: "",
-  role: "DETECTIVE",
 };
 
 type FormData = typeof emptyForm;
@@ -39,6 +37,7 @@ const validationRules = {
   fullName: [validateRequired, validateName],
   dob: [validateRequired],
   idNumber: [validateRequired, validateMinLength(5)],
+  gender: [],
   phone: [validateRequired, validateEthiopianPhone],
   email: [(val: string) => validateEmail(val)],
   address: [validateRequired, validateMinLength(4)],
@@ -46,103 +45,83 @@ const validationRules = {
   rank: [validateRequired],
   department: [validateRequired],
   joiningDate: [validateRequired],
-  role: [validateRequired],
 };
 
-const mockSubmissions: Submission[] = [
-  {
-    id: "1",
-    title: "Officer Kebede Alemu Registered",
-    caseNumber: "REG-2024-001",
-    status: "approved",
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-    description: "Detective assigned to CID department",
-  },
-  {
-    id: "2",
-    title: "Officer Almaz Worku Registered",
-    caseNumber: "REG-2024-002",
-    status: "submitted",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    description: "HR Inspector assigned to HR department",
-  },
-];
-
-const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "New Officer Registration - In Progress",
-    formType: "officer_registration",
-    savedAt: new Date(Date.now() - 3600000).toISOString(),
-    progress: 55,
-    fieldsFilled: 6,
-    totalFields: 11,
-  },
-];
-
 export default function HRRegisterPage() {
-  const [officers, setOfficers] = useState<any[]>([]);
+  const [officers, setOfficers] = useState<EmployeeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const { values: form, setFieldValue, errors, touched, setFieldTouched } =
+  const { values: form, setFieldValue, errors, touched, setFieldTouched, validateForm, resetForm } =
     useFormValidation<FormData>(emptyForm, validationRules);
   const [submitting, setSubmitting] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchOfficers = useCallback(async () => {
-    setLoading(true);
     try {
-      const data = await employeeApi.getAll();
+      const data = await employeeRecordApi.getAll();
       setOfficers(data);
     } catch {
-      setOfficers([
-        { id: 1, badge: "PHD-001", fullName: "Head Habtamu Woldemariam", rank: "Head of Police", role: "POLICE_HEAD", email: "head@hossanapolice.gov.et", createdAt: "2024-01-01" },
-        { id: 2, badge: "DET-012", fullName: "Det. Abebe Girma", rank: "Detective Sergeant", role: "DETECTIVE", email: "detective@hossanapolice.gov.et", createdAt: "2024-01-01" },
-        { id: 3, badge: "HR-005", fullName: "Insp. Almaz Worku", rank: "HR Inspector", role: "HR", email: "hr@hossanapolice.gov.et", createdAt: "2024-01-01" },
-      ]);
-      addToast("Showing cached data.", "info");
+      setOfficers([]);
+      addToast("Unable to load staff records. Please try again.", "error");
     } finally {
       setLoading(false);
     }
   }, [addToast]);
 
   useEffect(() => {
-    fetchOfficers();
-  }, [fetchOfficers]);
+    let active = true;
+    employeeRecordApi.getAll()
+      .then((data) => {
+        if (active) setOfficers(data);
+      })
+      .catch(() => {
+        if (active) {
+          setOfficers([]);
+          addToast("Unable to load staff records. Please try again.", "error");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [addToast]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (Object.keys(errors).length > 0) {
+    Object.keys(emptyForm).forEach((key) => setFieldTouched(key as keyof FormData));
+    if (!validateForm()) {
       addToast("Please fix validation errors before submitting.", "error");
       return;
     }
 
     setSubmitting(true);
     try {
-      await employeeApi.register({
-        username: form.email,
+      await employeeRecordApi.create({
         email: form.email,
-        password: "Police@" + form.badge,
         fullName: form.fullName,
-        role: form.role,
-        badge: form.badge,
+        nationalId: form.idNumber,
+        dateOfBirth: form.dob,
+        gender: form.gender || null,
+        phone: form.phone,
+        address: form.address,
+        badgeNumber: form.badge,
         rank: form.rank,
+        department: form.department,
+        joiningDate: form.joiningDate,
       });
-      addToast(`Officer ${form.fullName} registered successfully.`, "success");
-      await fetchOfficers();
+      addToast(`Staff record for ${form.fullName} created successfully.`, "success");
       setOpen(false);
-      Object.keys(emptyForm).forEach((key) => setFieldValue(key as keyof FormData, ""));
-      setFieldValue("role", "DETECTIVE");
-    } catch (err: any) {
-      addToast(err?.message || "Failed to register officer.", "error");
+      resetForm();
+      void fetchOfficers();
+    } catch (err: unknown) {
+      addToast(err instanceof Error ? err.message : "Failed to create staff record.", "error");
     } finally {
       setSubmitting(false);
     }
   }
 
   function handleOpenModal() {
-    Object.keys(emptyForm).forEach((key) => setFieldValue(key as keyof FormData, ""));
-    setFieldValue("role", "DETECTIVE");
+    resetForm();
     setOpen(true);
   }
 
@@ -151,12 +130,13 @@ export default function HRRegisterPage() {
       <div className="max-w-5xl mx-auto pb-8 space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[var(--navy)]">Officer Registration</h2>
-            <p className="text-sm text-[var(--slate)] mt-0.5">Manage and register police personnel.</p>
+            <h2 className="text-xl font-bold text-[var(--navy)]">Staff Registration</h2>
+            <p className="text-sm text-[var(--slate)] mt-0.5">Create and manage police personnel records.</p>
+            <p className="text-xs text-[var(--muted)] mt-1">This creates a staff record only; system access can be provisioned separately.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={fetchOfficers}
+              onClick={() => { setLoading(true); void fetchOfficers(); }}
               className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
             >
               <RefreshCw size={15} />
@@ -167,7 +147,7 @@ export default function HRRegisterPage() {
               onClick={handleOpenModal}
               className="btn-primary"
             >
-              <Plus size={15} /> Register Officer
+              <Plus size={15} /> Register Staff
             </motion.button>
           </div>
         </div>
@@ -179,26 +159,14 @@ export default function HRRegisterPage() {
             <p className="text-xs text-[var(--slate)] mt-1">Total Officers</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-blue-600">{officers.filter((o) => o.role === "DETECTIVE").length}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Detectives</p>
+            <p className="text-2xl font-extrabold text-blue-600">{officers.filter((o) => o.department === "CID").length}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">CID Staff</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-green-600">{officers.filter((o) => o.role === "HR").length}</p>
+            <p className="text-2xl font-extrabold text-green-600">{officers.filter((o) => o.department === "HR").length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">HR Staff</p>
           </motion.div>
         </div>
-
-        {/* Recent Registrations */}
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--navy)]">Recent Registrations</h2>
-          <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
-        </motion.section>
-
-        {/* Draft Registrations */}
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--navy)]">In Progress</h2>
-          <DraftManager drafts={mockDrafts} maxItems={3} />
-        </motion.section>
 
         {/* Officers Table */}
         <div className="card overflow-hidden">
@@ -206,7 +174,7 @@ export default function HRRegisterPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
-                  {["Badge", "Name", "Rank", "Role", "Email", "Registered"].map((h) => (
+                  {["Badge", "Name", "Rank", "Department", "Email", "Registered"].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3 text-xs font-bold text-[var(--slate)] uppercase tracking-wide whitespace-nowrap"
@@ -227,17 +195,24 @@ export default function HRRegisterPage() {
                   officers.map((o) => (
                     <tr key={o.id} className="hover:bg-[var(--surface2)] transition-colors">
                       <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
-                        {o.badge || o.badgeNumber}
+                        {o.badgeNumber}
                       </td>
                       <td className="px-4 py-3 font-semibold text-[var(--navy)]">{o.fullName}</td>
                       <td className="px-4 py-3 text-[var(--charcoal)]">{o.rank}</td>
                       <td className="px-4 py-3">
-                        <span className="badge badge-blue text-[11px]">{o.role}</span>
+                        <span className="badge badge-blue text-[11px]">{o.department}</span>
                       </td>
                       <td className="px-4 py-3 text-[var(--slate)]">{o.email}</td>
                       <td className="px-4 py-3 text-[var(--slate)]">{o.createdAt?.split("T")[0]}</td>
                     </tr>
                   ))
+                )}
+                {!loading && officers.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
+                      No staff records found.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
@@ -246,7 +221,7 @@ export default function HRRegisterPage() {
       </div>
 
       {/* Modal */}
-      <Modal isOpen={open} onClose={() => setOpen(false)} title="Register New Officer" size="sm" accent="blue">
+      <Modal isOpen={open} onClose={() => setOpen(false)} title="Create Staff Record" size="sm" accent="blue">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <Form>
             <FormGroup title="Personal Information">
@@ -284,6 +259,17 @@ export default function HRRegisterPage() {
                   error={touched.idNumber ? errors.idNumber : undefined}
                 />
               </div>
+              <FormSelect
+                id="gender"
+                label="Gender (optional)"
+                value={form.gender}
+                onChange={(e) => setFieldValue("gender", e.target.value)}
+              >
+                <option value="">Select gender…</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
+              </FormSelect>
               <div className="grid grid-cols-2 gap-3">
                 <FormInput
                   id="phone"
@@ -378,22 +364,6 @@ export default function HRRegisterPage() {
                   <option>Admin</option>
                 </FormSelect>
               </div>
-              <FormSelect
-                id="role"
-                label="Role (System Access)"
-                required
-                value={form.role}
-                onChange={(e) => setFieldValue("role", e.target.value)}
-                onBlur={() => setFieldTouched("role")}
-                error={touched.role ? errors.role : undefined}
-              >
-                <option value="POLICE_HEAD">Police Head</option>
-                <option value="DETECTIVE">Detective</option>
-                <option value="PREVENTIVE">Preventive Police</option>
-                <option value="TRAFFIC">Traffic Police</option>
-                <option value="HR">HR Manager</option>
-                <option value="SYSTEM_ADMIN">System Admin</option>
-              </FormSelect>
             </FormGroup>
 
             <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
@@ -410,7 +380,7 @@ export default function HRRegisterPage() {
                 isLoading={submitting}
                 icon={submitting ? undefined : <UserPlus size={14} />}
               >
-                {submitting ? "Registering…" : "Register Officer"}
+                {submitting ? "Saving…" : "Create Staff Record"}
               </FormButton>
             </div>
           </Form>

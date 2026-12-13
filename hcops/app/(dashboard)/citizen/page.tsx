@@ -6,29 +6,9 @@ import {
   ArrowRight, Phone, Shield, FileText, Clock,
 } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import { SubmissionStatus } from "@/components/formSections";
-import type { SubmissionStatusType } from "@/components/formSections";
 import DataTable from "@/components/ui/DataTable";
 import DashboardHero from "@/components/dashboard/DashboardHero";
-
-const mockStatuses: SubmissionStatusType[] = [
-  {
-    caseNumber: "RPT-2024-247",
-    title: "Crime Report - Theft",
-    status: "under_review",
-    submittedDate: new Date(Date.now() - 86400000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Report is being reviewed by the assigned officer.",
-  },
-  {
-    caseNumber: "TRF-2024-101",
-    title: "Traffic Incident - Minor Collision",
-    status: "approved",
-    submittedDate: new Date(Date.now() - 172800000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Report documented and filed.",
-  },
-];
+import { toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 
 const services = [
   {
@@ -86,6 +66,8 @@ const steps = [
 ];
 
 export default function CitizenDashboard() {
+  const citizenSubmissions = useCitizenSubmissions();
+  const submissionStatuses = toSubmissionStatuses(citizenSubmissions);
   const dashboardContent = (
     <div className="space-y-6">
       {/* Hero banner */}
@@ -116,7 +98,7 @@ export default function CitizenDashboard() {
         </h3>
         <div className="card overflow-hidden">
           <DataTable
-            data={mockStatuses}
+            data={submissionStatuses}
             columns={[
               { key: "caseNumber", header: "Case #", sortable: true },
               { key: "title", header: "Title", sortable: true },

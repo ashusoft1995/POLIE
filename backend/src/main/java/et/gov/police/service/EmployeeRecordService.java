@@ -1,0 +1,81 @@
+package et.gov.police.service;
+
+import et.gov.police.dto.EmployeeRecordResponse;
+import et.gov.police.dto.EmployeeRequest;
+import et.gov.police.exception.ValidationException;
+import et.gov.police.model.Employee;
+import et.gov.police.repository.EmployeeRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
+
+@Service
+@Transactional
+public class EmployeeRecordService {
+    private final EmployeeRepository employeeRepository;
+
+    public EmployeeRecordService(EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeRecordResponse> getAllRecords() {
+        return employeeRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(EmployeeRecordResponse::from)
+                .toList();
+    }
+
+    public EmployeeRecordResponse createRecord(EmployeeRequest request) {
+        if (employeeRepository.existsByBadgeNumber(request.getBadgeNumber().trim())) {
+            throw new ValidationException("Badge number is already registered.");
+        }
+        if (employeeRepository.existsByNationalId(request.getNationalId().trim())) {
+            throw new ValidationException("National ID is already registered.");
+        }
+
+        Employee employee = new Employee();
+        employee.setFullName(request.getFullName().trim());
+        employee.setNationalId(request.getNationalId().trim());
+        employee.setDateOfBirth(request.getDateOfBirth());
+        employee.setGender(parseGender(request.getGender()));
+        employee.setPhone(request.getPhone().trim());
+        employee.setEmail(blankToNull(request.getEmail()));
+        employee.setAddress(request.getAddress().trim());
+        employee.setCity(blankToNull(request.getCity()));
+        employee.setBadgeNumber(request.getBadgeNumber().trim());
+        employee.setRank(request.getRank().trim());
+        employee.setDepartment(request.getDepartment().trim());
+        employee.setDivision(blankToNull(request.getDivision()));
+        employee.setJoiningDate(request.getJoiningDate());
+        employee.setContractType(blankToNull(request.getContractType()));
+        employee.setBasicSalary(request.getBasicSalary());
+        employee.setBankName(blankToNull(request.getBankName()));
+        employee.setBankAccount(blankToNull(request.getBankAccount()));
+        employee.setEmergencyContactName(blankToNull(request.getEmergencyContactName()));
+        employee.setEmergencyContactPhone(blankToNull(request.getEmergencyContactPhone()));
+        employee.setEmergencyContactRelation(blankToNull(request.getEmergencyContactRelation()));
+        employee.setNotes(blankToNull(request.getNotes()));
+        employee.setEmploymentStatus(Employee.EmploymentStatus.ACTIVE);
+
+        return EmployeeRecordResponse.from(employeeRepository.save(employee));
+    }
+
+    private Employee.Gender parseGender(String gender) {
+        if (gender == null || gender.isBlank()) {
+            return null;
+        }
+        try {
+            return Employee.Gender.valueOf(gender.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException("Gender must be MALE, FEMALE, or OTHER.");
+        }
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

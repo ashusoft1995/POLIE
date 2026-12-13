@@ -4,25 +4,72 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Shield, CheckCircle2, Clock, AlertTriangle,
   FileText, Hash, KeyRound, Info, X, Calendar,
-  MapPin, User, ArrowRight, ArrowLeft,
+  MapPin, User, ArrowRight, ArrowLeft, ClipboardCheck, LockKeyhole,
 } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import Link from "next/link";
-import { crimeReportApi } from "@/lib/api-client";
+import { crimeReportApi, missingPersonApi, nominationApi, trafficApi } from "@/lib/api-client";
 
 const STATUS_CFG: Record<string, { badge: string; icon: typeof CheckCircle2; label: string; color: string; bg: string }> = {
   PENDING: { badge: "badge-yellow", icon: Clock, label: "Pending Review", color: "#a16207", bg: "#fef9c3" },
+  ACTIVE: { badge: "badge-yellow", icon: Clock, label: "Active", color: "#a16207", bg: "#fef9c3" },
   UNDER_REVIEW: { badge: "badge-yellow", icon: Clock, label: "Under Review", color: "#a16207", bg: "#fef9c3" },
   ASSIGNED: { badge: "badge-blue", icon: Shield, label: "Assigned to Officer", color: "#1d4ed8", bg: "#dbeafe" },
   INVESTIGATING: { badge: "badge-blue", icon: Shield, label: "Active Investigation", color: "#1d4ed8", bg: "#dbeafe" },
+  UNDER_INVESTIGATION: { badge: "badge-blue", icon: Shield, label: "Under Investigation", color: "#1d4ed8", bg: "#dbeafe" },
+  APPROVED: { badge: "badge-green", icon: CheckCircle2, label: "Approved", color: "#15803d", bg: "#dcfce7" },
+  AWARDED: { badge: "badge-green", icon: CheckCircle2, label: "Awarded", color: "#15803d", bg: "#dcfce7" },
+  FOUND_SAFE: { badge: "badge-green", icon: CheckCircle2, label: "Found Safe", color: "#15803d", bg: "#dcfce7" },
   RESOLVED: { badge: "badge-green", icon: CheckCircle2, label: "Resolved", color: "#15803d", bg: "#dcfce7" },
   CLOSED: { badge: "badge-green", icon: CheckCircle2, label: "Closed", color: "#15803d", bg: "#dcfce7" },
+  FOUND_DECEASED: { badge: "badge-red", icon: AlertTriangle, label: "Found Deceased", color: "#b91c1c", bg: "#fee2e2" },
+  REJECTED: { badge: "badge-red", icon: AlertTriangle, label: "Rejected", color: "#b91c1c", bg: "#fee2e2" },
 };
 
+interface TrackingRecord {
+  caseNumber?: string;
+  reportNumber?: string;
+  nominationNumber?: string;
+  referenceNumber?: string;
+  status?: string;
+  pin?: string;
+  reporterPhone?: string;
+  nominatorPhone?: string;
+  reporterName?: string;
+  nominatorName?: string;
+  crimeType?: string;
+  type?: string;
+  incidentType?: string;
+  submittedAt?: string;
+  reportedAt?: string;
+  lastSeenDate?: string;
+  date?: string;
+  incidentLocation?: string;
+  location?: string;
+  lastSeenLocation?: string;
+  message?: string;
+}
+
+function isTrackingRecord(value: unknown): value is TrackingRecord {
+  return typeof value === "object" && value !== null &&
+    "caseNumber" in value && typeof value.caseNumber === "string";
+}
+
+function readLegacySubmissions(): TrackingRecord[] {
+  return ["hcops_reports", "hcops_traffic", "hcops_missing", "hcops_nominations"].flatMap((key) => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(saved) ? saved.filter(isTrackingRecord) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
 function ResultModal({ result, data, refNum, onClose }: {
-  result: "found" | "not-found" | "wrong-pin"; data: any; refNum: string; onClose: () => void;
+  result: "found" | "not-found" | "wrong-pin"; data: TrackingRecord | null; refNum: string; onClose: () => void;
 }) {
-  const cfg = data ? (STATUS_CFG[data.status] ?? STATUS_CFG["PENDING"]) : null;
+  const cfg = data ? (STATUS_CFG[data.status || "PENDING"] ?? STATUS_CFG["PENDING"]) : null;
   const StatusIcon = cfg?.icon ?? Clock;
   return (
     <AnimatePresence>
@@ -129,7 +176,7 @@ export default function TrackReportPage() {
   const [ref, setRef] = useState("");
   const [pin, setPin] = useState("");
   const [result, setResult] = useState<null | "found" | "not-found" | "wrong-pin">(null);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<TrackingRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -149,17 +196,7 @@ export default function TrackReportPage() {
     }
     setLoading(true);
     try {
-      // Check all localStorage stores
-      let allStores: any[] = [];
-      try {
-        allStores = [
-          ...JSON.parse(localStorage.getItem("hcops_reports") || "[]"),
-          ...JSON.parse(localStorage.getItem("hcops_traffic") || "[]"),
-          ...JSON.parse(localStorage.getItem("hcops_missing") || "[]"),
-          ...JSON.parse(localStorage.getItem("hcops_nominations") || "[]"),
-        ];
-      } catch { }
-      const local = allStores.find((r: any) => r.caseNumber?.toUpperCase() === trimRef);
+      const local = readLegacySubmissions().find((report) => report.caseNumber?.toUpperCase() === trimRef);
       if (local) {
         if (trimPin) {
           const phone = (local.reporterPhone || local.nominatorPhone || "").replace(/\D/g, "");
@@ -173,33 +210,40 @@ export default function TrackReportPage() {
         setLoading(false); return;
       }
       // Try backend
-      const reports = await crimeReportApi.getAll();
-      const backend = reports.find((r: any) => r.caseNumber?.toUpperCase() === trimRef);
+      const [crimeReports, trafficReports, missingReports, nominations] = await Promise.all([
+        crimeReportApi.getAll(),
+        trafficApi.getAll(),
+        missingPersonApi.getAll(),
+        nominationApi.getAll(),
+      ]);
+      const reports = [
+        ...crimeReports.map((report) => ({ ...report, referenceNumber: report.caseNumber, type: "Crime Report" })),
+        ...trafficReports.map((report) => ({ ...report, referenceNumber: report.reportNumber, type: "Traffic Incident" })),
+        ...missingReports.map((report) => ({ ...report, referenceNumber: report.caseNumber, type: "Missing Person" })),
+        ...nominations.map((report) => ({ ...report, referenceNumber: report.nominationNumber, type: "Officer Nomination" })),
+      ];
+      const backend = reports.find((report) => report.referenceNumber?.toUpperCase() === trimRef);
       if (!backend) { setAttempts(a => a + 1); setResult("not-found"); setData(null); }
       else {
         if (trimPin) {
-          const phone = (backend.reporterPhone || "").replace(/\D/g, "");
+          const phone = (backend.reporterPhone || backend.nominatorPhone || "").replace(/\D/g, "");
           const expected = phone.slice(-4);
-          if (expected && trimPin !== expected) {
+          if (!expected || trimPin !== expected) {
             setAttempts(a => a + 1); setResult("wrong-pin"); setData(null); setLoading(false); return;
           }
         }
-        setAttempts(0); setResult("found"); setData(backend);
+        setAttempts(0); setResult("found");
+        setData({
+          ...backend,
+          crimeType: backend.crimeType || backend.type || backend.incidentType,
+          incidentLocation: backend.incidentLocation || backend.location || backend.lastSeenLocation || backend.incidentLocation,
+          submittedAt: backend.submittedAt || backend.reportedAt || backend.lastSeenDate,
+          reporterName: backend.reporterName || backend.nominatorName,
+          message: "Your report is being processed by Hossana Police.",
+        });
       }
     } catch {
-      // Demo fallback
-      const mock: Record<string, any> = {
-        "RPT-2024-247": { pin: "4821", date: "2024-11-25", type: "Crime Report", status: "ASSIGNED", location: "Hossana Market", message: "Assigned to Detective Kebede Alemu." },
-        "RPT-2024-248": { pin: "9134", date: "2024-11-26", type: "Missing Person", status: "INVESTIGATING", location: "Hossana Town", message: "Investigation opened. Officers searching." },
-        "TRF-2024-101": { pin: "3357", date: "2024-11-22", type: "Traffic Incident", status: "RESOLVED", location: "Main Road Junction", message: "Incident resolved. No further action needed." },
-      };
-      const rec = mock[trimRef];
-      if (!rec) { setAttempts(a => a + 1); setResult("not-found"); setData(null); }
-      else if (trimPin && rec.pin !== trimPin) { setAttempts(a => a + 1); setResult("wrong-pin"); setData(null); }
-      else {
-        setAttempts(0); setResult("found");
-        setData({ ...rec, caseNumber: trimRef, submittedAt: rec.date, crimeType: rec.type, incidentLocation: rec.location });
-      }
+      addToast("error", "Unable to reach the report service. Please try again.");
     } finally { setLoading(false); }
   }
 
@@ -207,95 +251,147 @@ export default function TrackReportPage() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto space-y-5 pb-8">
-        {/* Back button */}
-        <div className="flex items-center gap-3">
-          <Link href="/citizen" className="inline-flex items-center gap-1 text-xs hover:text-[var(--green)] transition-colors" style={{ color: "var(--slate)" }}>
+      <div className="mx-auto max-w-6xl space-y-5 pb-8 md:space-y-7">
+        <div>
+          <Link href="/citizen" className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--surface)]" style={{ color: "var(--slate)" }}>
             <ArrowLeft size={13} /> Back to Services
           </Link>
         </div>
 
-        {/* Header */}
-        <div className="text-center">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-            style={{ backgroundColor: "var(--green-light)" }}>
-            <Search size={26} style={{ color: "var(--green)" }} />
-          </div>
-          <h2 className="text-xl font-bold" style={{ color: "var(--navy)" }}>Track Your Report</h2>
-          <p className="text-sm mt-1" style={{ color: "var(--slate)" }}>
-            Enter your Reference Number to check the status. PIN is optional.
-          </p>
-        </div>
-
-        {/* Form */}
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="card p-5">
-          <form onSubmit={handleSearch} noValidate className="space-y-4">
-            <div>
-              <label className="text-[11px] font-semibold uppercase tracking-wide flex items-center gap-1 mb-1" style={{ color: "var(--slate)" }}>
-                <Hash size={11} /> Reference Number <span className="text-red-500">*</span>
-              </label>
-              <input type="text" placeholder="e.g. RPT-2024-247 or TRF-2024-101"
-                value={ref} onChange={e => setRef(e.target.value)}
-                className="input text-sm uppercase" maxLength={20} autoComplete="off" />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold uppercase tracking-wide flex items-center gap-1 mb-1" style={{ color: "var(--slate)" }}>
-                <KeyRound size={11} /> PIN <span className="text-xs font-normal ml-1" style={{ color: "var(--muted)" }}>(optional)</span>
-              </label>
-              <input type="password" inputMode="numeric" placeholder="Leave empty or enter 4-digit PIN"
-                value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                className="input text-sm" maxLength={4} autoComplete="off" />
-              <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
-                PIN = last 4 digits of your phone. Shown after submission.
+        <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-5 py-7 text-white shadow-xl sm:px-8 sm:py-9 lg:px-10">
+          <div aria-hidden="true" className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl" />
+          <div aria-hidden="true" className="absolute -bottom-28 right-1/4 -z-10 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
+          <div className="flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                CITIZEN SERVICES <span className="text-white/40">/</span> CASE UPDATES
+              </span>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">Track your report</h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
+                Get the latest available update on a report you submitted to Hossana Police.
+                Use the reference number from your confirmation.
               </p>
             </div>
-            {attempts >= 3 && attempts < 5 && (
-              <div className="flex items-start gap-2 p-3 rounded-xl text-xs"
-                style={{ backgroundColor: "#fef9c3", border: "1px solid #fde047", color: "#a16207" }}>
-                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                Warning: {5 - attempts} attempt{5 - attempts !== 1 ? "s" : ""} remaining.
+            <div className="hidden h-24 w-24 shrink-0 items-center justify-center rounded-3xl border border-white/15 bg-white/10 shadow-inner sm:flex">
+              <Search size={42} strokeWidth={1.6} className="text-white" />
+            </div>
+          </div>
+        </section>
+
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] lg:gap-6">
+          <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+            className="card overflow-hidden rounded-3xl">
+            <div className="border-b px-5 py-5 sm:px-7" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                  style={{ backgroundColor: "var(--green-light)", color: "var(--green)" }}>
+                  <ClipboardCheck size={21} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold" style={{ color: "var(--navy)" }}>Find your report</h2>
+                  <p className="mt-1 text-sm leading-5" style={{ color: "var(--slate)" }}>
+                    Enter your reference number to view its latest status.
+                  </p>
+                </div>
               </div>
-            )}
-            <button type="submit" disabled={loading || attempts >= 5} className="btn-primary w-full">
-              {loading
-                ? <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                  </svg>Searching…
-                </span>
-                : <><Search size={15} /> Track Report</>
-              }
-            </button>
-          </form>
-        </motion.div>
+            </div>
 
-        {/* Demo hint */}
-        <div className="flex items-start gap-3 p-4 rounded-xl text-xs border"
-          style={{ backgroundColor: "var(--surface2)", borderColor: "var(--border)", color: "var(--muted)" }}>
-          <FileText size={14} className="shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold mb-1" style={{ color: "var(--slate)" }}>Demo references:</p>
-            {[["RPT-2024-247", "4821"], ["TRF-2024-101", "3357"], ["RPT-2024-248", "9134"]].map(([r, p]) => (
-              <button key={r} type="button" onClick={() => { setRef(r); setPin(p); }}
-                className="flex items-center gap-2 hover:underline" style={{ color: "var(--green)" }}>
-                <span className="font-mono font-bold">{r}</span>
-                <span style={{ color: "var(--muted)" }}>PIN:{p}</span>
+            <form onSubmit={handleSearch} noValidate className="space-y-5 p-5 sm:p-7">
+              <div>
+                <label htmlFor="tracking-reference" className="mb-2 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
+                  <Hash size={15} style={{ color: "var(--green)" }} />
+                  Reference number <span className="text-red-500">*</span>
+                </label>
+                <input id="tracking-reference" type="text" placeholder="Enter your report reference"
+                  value={ref} onChange={e => setRef(e.target.value)}
+                  className="input min-h-12 text-base font-semibold uppercase tracking-wide placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
+                  maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                  aria-describedby="tracking-reference-help" required />
+                <p id="tracking-reference-help" className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>
+                  Find it on the confirmation screen or message you received after submitting.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="tracking-pin" className="mb-2 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
+                  <KeyRound size={15} style={{ color: "var(--green)" }} />
+                  Verification PIN <span className="text-xs font-normal" style={{ color: "var(--muted)" }}>Optional</span>
+                </label>
+                <input id="tracking-pin" type="password" inputMode="numeric" placeholder="4-digit PIN"
+                  value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  className="input min-h-12 text-base tracking-[0.3em] placeholder:tracking-normal"
+                  maxLength={4} autoComplete="one-time-code" aria-describedby="tracking-pin-help" />
+                <p id="tracking-pin-help" className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>
+                  Use the last 4 digits of your phone number shown on your confirmation.
+                </p>
+              </div>
+
+              {attempts >= 3 && attempts < 5 && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <p>{5 - attempts} attempt{5 - attempts !== 1 ? "s" : ""} remaining before tracking is temporarily locked.</p>
+                </div>
+              )}
+              <button type="submit" disabled={loading || attempts >= 5}
+                className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
+                {loading
+                  ? <>
+                    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    Searching reports…
+                  </>
+                  : <><Search size={17} /> Track my report <ArrowRight size={16} /></>
+                }
               </button>
-            ))}
-          </div>
-        </div>
+              <div className="flex items-center justify-center gap-2 border-t pt-4 text-xs" style={{ color: "var(--muted)", borderColor: "var(--border)" }}>
+                <LockKeyhole size={13} />
+                Your report details are handled securely.
+              </div>
+            </form>
+          </motion.section>
 
-        {/* Help */}
-        <div className="flex items-start gap-3 p-4 rounded-xl text-xs"
-          style={{ backgroundColor: "var(--surface2)", color: "var(--slate)" }}>
-          <Info size={15} className="shrink-0 mt-0.5" style={{ color: "var(--green)" }} />
-          <div>
-            <p className="font-semibold mb-1" style={{ color: "var(--charcoal)" }}>How tracking works</p>
-            <p>After submitting any report you get a Reference Number and PIN.</p>
-            <p>Enter the Reference Number here — PIN is optional for extra security.</p>
-            <p>Lost your PIN? Just enter the reference number only.</p>
-          </div>
+          <aside className="space-y-4">
+            <section className="card rounded-3xl p-5 sm:p-6">
+              <h3 className="text-base font-bold" style={{ color: "var(--navy)" }}>How to track a report</h3>
+              <p className="mt-1 text-sm leading-5" style={{ color: "var(--slate)" }}>
+                Have these details ready before you start.
+              </p>
+              <div className="mt-5 space-y-4">
+                {[
+                  { number: "01", title: "Locate your reference", detail: "Use the number from your submission confirmation.", icon: Hash },
+                  { number: "02", title: "Add your PIN if available", detail: "The PIN is optional and helps verify your report.", icon: KeyRound },
+                  { number: "03", title: "Review the latest update", detail: "Status information appears when a matching report is found.", icon: Search },
+                ].map(({ number, title, detail, icon: Icon }) => (
+                  <div key={number} className="flex gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: "var(--surface2)", color: "var(--green)" }}>
+                      <Icon size={17} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <p className="text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
+                        <span className="mr-1.5 text-xs font-bold" style={{ color: "var(--muted)" }}>{number}</span>{title}
+                      </p>
+                      <p className="mt-1 text-xs leading-5" style={{ color: "var(--slate)" }}>{detail}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="flex items-start gap-3 rounded-2xl border p-4"
+              style={{ backgroundColor: "var(--surface2)", borderColor: "var(--border)" }}>
+              <Info size={17} className="mt-0.5 shrink-0" style={{ color: "var(--green)" }} />
+              <div>
+                <p className="text-sm font-semibold" style={{ color: "var(--charcoal)" }}>Need more help?</p>
+                <p className="mt-1 text-xs leading-5" style={{ color: "var(--slate)" }}>
+                  If you have lost your reference number, visit the police station with valid identification.
+                </p>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
 

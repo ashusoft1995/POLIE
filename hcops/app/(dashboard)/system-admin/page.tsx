@@ -5,11 +5,9 @@ import { Users, Shield, Activity, Settings, ArrowRight, Clock, CheckCircle, Aler
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { mockUsers } from "@/lib/mock-data/auth";
 import { mockActivityLog } from "@/lib/mock-data/cases";
 import { useDashboardStats } from "@/lib/useDashboardStats";
-import { useSessionUser } from "@/lib/useSessionUser";
 
 const systemServices = [
   { name: "API Gateway", status: "Operational", uptime: "99.9%", icon: Activity },
@@ -23,8 +21,6 @@ const systemServices = [
 export default function SystemAdminDashboard() {
   const dateStr = useDateString();
   const stats = useDashboardStats();
-  const user = useSessionUser();
-  const displayName = user?.fullName ?? user?.name ?? "Sys. Admin Yonas Tesfaye";
 
   const dashboardContent = (
     <div className="space-y-6">
@@ -189,9 +185,5 @@ export default function SystemAdminDashboard() {
     </div>
   );
 
-  return (
-    <DashboardLayout roleLabel="SYSTEM ADMIN" userName={displayName}>
-      {dashboardContent}
-    </DashboardLayout>
-  );
+  return dashboardContent;
 }

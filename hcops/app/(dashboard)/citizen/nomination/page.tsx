@@ -6,60 +6,36 @@ import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { nominationApi } from "@/lib/api-client";
+import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 
 const initialValues = {
   nominatorName: "",
   nominatorPhone: "",
   nominatorEmail: "",
+  officerName: "",
   officerBadge: "",
+  department: "",
   category: "",
+  incidentDate: "",
   reason: "",
   impact: "",
 };
 
 const validationRules = {
   nominatorName: (v: string) => validators.name(v),
-  nominatorPhone: (v: string) => !v ? null : validators.phone(v),
+  nominatorPhone: (v: string) => validators.phone(v),
   nominatorEmail: (v: string) => !v ? null : validators.email(v),
+  officerName: (v: string) => validators.name(v),
   officerBadge: (v: string) => !v ? "Officer badge is required" : null,
+  department: (v: string) => !v ? "Department is required" : null,
   category: (v: string) => !v ? "Category is required" : null,
+  incidentDate: (v: string) => !v ? "Date of service is required" : null,
   reason: (v: string) => v.length < 30 ? "Reason must be at least 30 characters" : null,
   impact: (v: string) => v.length < 20 ? "Impact must be at least 20 characters" : null,
 };
-
-const mockSubmissions: Submission[] = [
-  {
-    id: "1",
-    title: "Outstanding Service - Officer Kebede",
-    caseNumber: "NOM-2024-001",
-    status: "approved",
-    createdAt: new Date(Date.now() - 259200000).toISOString(),
-    description: "Exceptional community service and dedication",
-  },
-  {
-    id: "2",
-    title: "Professional Conduct - Officer Almaz",
-    caseNumber: "NOM-2024-002",
-    status: "pending",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    description: "Professional handling of sensitive case",
-  },
-];
-
-const mockStatuses: SubmissionStatusType[] = [
-  {
-    caseNumber: "NOM-2024-001",
-    title: "Outstanding Service - Officer Kebede",
-    status: "approved",
-    submittedDate: new Date(Date.now() - 259200000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Nomination approved and forwarded to management",
-  },
-];
 
 export default function NominationPage() {
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -69,42 +45,45 @@ export default function NominationPage() {
   const [caseNumber, setCaseNumber] = useState("");
   const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const submissions = useCitizenSubmissions("nomination");
+  const statuses = toSubmissionStatuses(submissions);
 
-  const { toasts, removeToast, success, error: showError } = useToast();
+  const { success, error: showError } = useToast();
   const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
     useLocalDrafts("nomination", "Officer Nomination", Object.keys(initialValues).length, values, setValues, showForm);
 
   const { state, submit } = useFormSubmit(async (data) => {
-    try {
-      const result = await nominationApi.submit({
-        nominatorName: data.nominatorName,
-        nominatorPhone: data.nominatorPhone,
-        nominatorEmail: data.nominatorEmail,
-        officerBadgeNumber: data.officerBadge,
-        category: data.category,
-        reason: data.reason,
-      });
-      return result?.data?.referenceNumber || result?.data?.caseNumber || result?.referenceNumber || result?.caseNumber ||
-        `NOM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-    } catch {
-      // Backend unavailable — save locally
-      const caseNum = `NOM-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-      try {
-        const saved = JSON.parse(localStorage.getItem("hcops_nominations") || "[]");
-        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
-        localStorage.setItem("hcops_nominations", JSON.stringify(saved));
-      } catch { }
-      return caseNum;
-    }
+    const result = await nominationApi.submit({
+      nominatorName: data.nominatorName,
+      nominatorPhone: data.nominatorPhone,
+      nominatorEmail: data.nominatorEmail,
+      officerName: data.officerName,
+      officerBadgeNumber: data.officerBadge,
+      department: data.department,
+      category: data.category,
+      reason: `${data.reason}\n\nImpact:\n${data.impact}`,
+      incidentDate: data.incidentDate,
+    });
+    const caseNum = result?.nominationNumber;
+    if (!caseNum) throw new Error("The server did not return a reference number.");
+    return caseNum;
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      saveCitizenSubmission("nomination", {
+        id: caseNum,
+        title: `Officer nomination: ${values.officerName}`,
+        caseNumber: caseNum,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        description: values.category,
+      });
       const phone = (values.nominatorPhone || "").replace(/\D/g, "");
       const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
       setTrackPin(pin);
       try {
         const saved = JSON.parse(localStorage.getItem("hcops_nominations") || "[]");
-        const idx = saved.findIndex((r: any) => r.caseNumber === caseNum);
+        const idx = saved.findIndex((r: { caseNumber?: string }) => r.caseNumber === caseNum);
         if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
         localStorage.setItem("hcops_nominations", JSON.stringify(saved));
       } catch { }
@@ -115,8 +94,6 @@ export default function NominationPage() {
     },
     onError: (err) => {
       showError(err.message || "Failed to submit nomination.");
-      setSubmitted(true);
-      setShowForm(false);
     },
   });
 
@@ -167,29 +144,29 @@ export default function NominationPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
+          <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Nominations</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-green-600">{mockSubmissions.filter((s) => s.status === "approved").length}</p>
+          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => s.status === "approved").length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-yellow-600">{mockSubmissions.filter((s) => s.status === "pending").length}</p>
+          <p className="text-2xl font-extrabold text-yellow-600">{submissions.filter((s) => s.status === "pending").length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Pending Review</p>
         </motion.div>
       </div>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Nominations</h2>
-        <SubmissionStatus submissions={mockStatuses} />
+        <SubmissionStatus submissions={statuses} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Submissions</h2>
-        <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
+        <RecentSubmissions submissions={submissions} maxItems={5} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
@@ -197,24 +174,35 @@ export default function NominationPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="lg" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="lg" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single">
           <FormGroup title="Your Information" twoColumn>
             <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
-            <FormInput label="Your Phone" type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} hint="Optional" />
+            <FormInput label="Your Phone" required type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} />
             <FormInput label="Your Email" type="email" value={values.nominatorEmail} onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")} error={touched.nominatorEmail ? errors.nominatorEmail : undefined} hint="Optional" className="col-span-2" />
           </FormGroup>
 
           <FormGroup title="Officer Details" twoColumn>
+            <FormInput label="Officer Name" required value={values.officerName} onChange={(e) => setFieldValue("officerName", e.target.value)} onBlur={() => setFieldTouched("officerName")} error={touched.officerName ? errors.officerName : undefined} />
             <FormInput label="Officer Badge" required value={values.officerBadge} onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")} error={touched.officerBadge ? errors.officerBadge : undefined} placeholder="e.g., DET-001" />
+            <FormSelect label="Department" required value={values.department} onChange={(e) => setFieldValue("department", e.target.value)} onBlur={() => setFieldTouched("department")} error={touched.department ? errors.department : undefined}>
+              <option value="">Select…</option>
+              <option>CID</option>
+              <option>Preventive</option>
+              <option>Traffic</option>
+              <option>HR</option>
+              <option>Admin</option>
+            </FormSelect>
             <FormSelect label="Category" required value={values.category} onChange={(e) => setFieldValue("category", e.target.value)} onBlur={() => setFieldTouched("category")} error={touched.category ? errors.category : undefined}>
               <option value="">Select…</option>
-              <option>Outstanding Service</option>
-              <option>Professional Conduct</option>
-              <option>Community Relations</option>
-              <option>Bravery</option>
-              <option>Innovation</option>
+              <option value="BRAVERY">Bravery</option>
+              <option value="PROFESSIONALISM">Professionalism</option>
+              <option value="COMMUNITY_SERVICE">Community Service</option>
+              <option value="EXCEPTIONAL_DUTY">Exceptional Duty</option>
+              <option value="LIFE_SAVING">Life Saving</option>
+              <option value="OTHER">Other</option>
             </FormSelect>
+            <FormInput label="Date of Service" required type="datetime-local" value={values.incidentDate} onChange={(e) => setFieldValue("incidentDate", e.target.value)} onBlur={() => setFieldTouched("incidentDate")} error={touched.incidentDate ? errors.incidentDate : undefined} />
             <FormTextarea label="Reason (min 30 chars)" required rows={4} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
             <FormTextarea label="Impact (min 20 chars)" required rows={3} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
           </FormGroup>

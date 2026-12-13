@@ -5,17 +5,13 @@ import { FolderOpen, FileText, Users, CheckSquare, Clock, ArrowRight, Eye, Alert
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { useEffect, useState } from "react";
 import { useDashboardStats } from "@/lib/useDashboardStats";
-import { useSessionUser } from "@/lib/useSessionUser";
 
 export default function DetectiveDashboard() {
   const [crimeReports, setCrimeReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const stats = useDashboardStats();
-  const user = useSessionUser();
-  const displayName = user?.fullName ?? user?.name ?? "Det. Abebe Girma";
 
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -166,9 +162,5 @@ export default function DetectiveDashboard() {
     </div>
   );
 
-  return (
-    <DashboardLayout roleLabel="DETECTIVE UNIT" userName={displayName}>
-      {dashboardContent}
-    </DashboardLayout>
-  );
+  return dashboardContent;
 }
