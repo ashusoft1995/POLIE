@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
+import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
@@ -10,6 +10,7 @@ import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/li
 import { validators } from "@/lib/validation";
 import { trafficApi } from "@/lib/api-client";
 import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const initialValues = {
   reporterName: "",
@@ -89,6 +90,13 @@ export default function TrafficPage() {
       const phone = (values.reporterPhone || "").replace(/\D/g, "");
       const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
       setTrackPin(pin);
+      try {
+        const saved = JSON.parse(localStorage.getItem("hcops_traffic") || "[]");
+        const idx = saved.findIndex((r: { caseNumber?: string }) => r.caseNumber === caseNum);
+        if (idx >= 0) saved[idx].pin = pin;
+        else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
+        localStorage.setItem("hcops_traffic", JSON.stringify(saved));
+      } catch { }
       clearDraft();
       setSubmitted(true);
       success("Traffic report submitted successfully!");
@@ -108,36 +116,8 @@ export default function TrafficPage() {
     await submit(values);
   }
 
-  if (submitted) {
-    return (
-      <div className="max-w-lg mx-auto pt-6 space-y-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 border-2 border-green-300 text-center"
-        >
-          <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-          <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
-          <p className="text-sm text-[var(--slate)] mb-4">Your traffic report has been received.</p>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-2">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Reference Number</p>
-            <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
-          </div>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Track PIN</p>
-            <p className="text-2xl font-extrabold text-[var(--green)] font-mono tracking-[0.3em]">{trackPin}</p>
-            <p className="text-xs text-[var(--muted)] mt-1">Use this PIN with your reference to track your report</p>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">Back</Link>
-            <button onClick={() => { setSubmitted(false); resetForm(); setShowForm(true); }} className="flex-1 btn-primary text-sm">New Report</button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
-
   return (
+    <>
     <div className="max-w-5xl mx-auto pb-8 space-y-8">
       <div className="flex items-center justify-between gap-3">
         <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--green)] transition-colors">
@@ -226,5 +206,16 @@ export default function TrafficPage() {
         <div className="hidden" />
       )}
     </div>
+    <SubmissionConfirmationModal
+      isOpen={submitted}
+      title="Traffic Report Submitted"
+      message="Your traffic report has been received."
+      reference={caseNumber}
+      pin={trackPin}
+      onClose={() => setSubmitted(false)}
+      onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+      newLabel="New Report"
+    />
+    </>
   );
 }

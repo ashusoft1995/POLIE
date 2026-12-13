@@ -2,20 +2,19 @@
 import { useDateString } from "@/lib/useDateString";
 import {
   FolderOpen, CheckSquare, Users, AlertTriangle,
-  Clock, Eye, ArrowRight, FileSearch,
+  Clock, FileSearch,
 } from "lucide-react";
 import Link from "next/link";
 import KpiCard from "@/components/dashboard/KpiCard";
-import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import {
   BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  ResponsiveContainer, AreaChart, Area,
+  ResponsiveContainer,
 } from "recharts";
 import {
   mockCases,
-  mockActivityLog, mockCrimeChartData, mockCaseStatusPie,
+  mockCrimeChartData, mockCaseStatusPie,
 } from "@/lib/mock-data/cases";
 import { useTheme } from "@/lib/theme-context";
 import { translations } from "@/lib/i18n";
@@ -50,15 +49,15 @@ export default function PoliceHeadDashboard() {
     <div className="space-y-6">
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
-        <div className="card relative overflow-hidden rounded-3xl bg-gradient-to-br from-green-600 to-green-800 p-6 text-white shadow-xl hover-lift border-0">
+        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-5 py-4 text-white shadow-xl hover-lift border-0">
           <div className="pointer-events-none absolute -top-12 -right-12 w-52 h-52 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute -bottom-8 -left-8 w-40 h-40 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute top-4 right-24 w-16 h-16 rounded-full bg-white/5" />
 
           <div className="relative">
-            <p className="text-green-200 text-sm font-medium">👑 Police Command Center</p>
-            <h2 className="text-2xl font-extrabold mt-1">Operations Dashboard</h2>
-            <p className="text-green-100 text-sm mt-2">
+            <p className="text-green-200 text-xs font-medium">👑 Police Command Center</p>
+            <h2 className="text-xl font-extrabold mt-0.5">Operations Dashboard</h2>
+            <p className="text-green-100 text-xs mt-1">
               {dateStr} · Monitor all operations and performance metrics
             </p>
 

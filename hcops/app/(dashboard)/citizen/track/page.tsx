@@ -258,17 +258,17 @@ export default function TrackReportPage() {
           </Link>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-5 py-7 text-white shadow-xl sm:px-8 sm:py-9 lg:px-10">
-          <div aria-hidden="true" className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl" />
-          <div aria-hidden="true" className="absolute -bottom-28 right-1/4 -z-10 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
-          <div className="flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
+        <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-5 py-4 text-white shadow-lg sm:px-6">
+          <div aria-hidden="true" className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+          <div aria-hidden="true" className="absolute -bottom-28 right-1/4 -z-10 h-56 w-56 rounded-full bg-emerald-300/10 blur-3xl" />
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-100">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-green-100">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                 CITIZEN SERVICES <span className="text-white/40">/</span> CASE UPDATES
               </span>
-              <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">Track your report</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
+              <h1 className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">Track your report</h1>
+              <p className="mt-1 max-w-xl text-xs leading-5 text-green-100">
                 Get the latest available update on a report you submitted to Hossana Police.
                 Use the reference number from your confirmation.
               </p>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
+import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import {
   Form,
@@ -17,6 +17,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
 
@@ -115,49 +116,6 @@ export default function CrimeReportPage() {
       return;
     }
     await submit(values);
-  }
-
-  if (submitted) {
-    return (
-      <div className="max-w-lg mx-auto pt-6 space-y-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 border-2 border-green-300 text-center"
-        >
-          <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-          <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
-          <p className="text-sm text-[var(--slate)] mb-4">
-            Your crime report has been received by Hossana Police.
-          </p>
-          <div className="p-3 bg-white rounded-xl mb-4 border border-[var(--border)]">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Case Number</p>
-            <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Save this for your records.</p>
-            <div className="mt-3 pt-3 border-t border-[var(--border)]">
-              <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Your PIN</p>
-              <p className="text-2xl font-extrabold text-[var(--slate)] font-mono tracking-[0.3em]">{pin}</p>
-              <p className="text-xs text-[var(--slate)] mt-1">Use this PIN to track your report.</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">
-              Back to Services
-            </Link>
-            <button
-              onClick={() => {
-                setSubmitted(false);
-                resetForm();
-                setShowForm(true);
-              }}
-              className="flex-1 btn-primary text-sm"
-            >
-              New Report
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    );
   }
 
   return (
@@ -342,6 +300,18 @@ export default function CrimeReportPage() {
             </Form>
       </Modal>
       </div>
+
+      <SubmissionConfirmationModal
+        isOpen={submitted}
+        title="Crime Report Submitted"
+        message="Your crime report has been received by Hossana Police."
+        referenceLabel="Case Number"
+        reference={caseNumber}
+        pin={pin}
+        onClose={() => setSubmitted(false)}
+        onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+        newLabel="New Report"
+      />
 
   {/* Toast notifications */}
   <AnimatePresence>
