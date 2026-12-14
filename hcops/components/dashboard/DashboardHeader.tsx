@@ -107,30 +107,48 @@ export default function DashboardHeader({
     const token = typeof window !== "undefined" ? sessionStorage.getItem("hcops_token") : null;
     if (!token || isCitizen) { setNotifs(items); return; }
 
+    let role = "";
     try {
-      const reports = await crimeReportApi.getByStatus("PENDING");
-      reports.slice(0, 3).forEach((r: any) => {
-        items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: `/preventive/criminals?open=${r.id}` });
-      });
+      role = String(JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}").role ?? "").toUpperCase();
     } catch { }
-    try {
-      const leaves = await leaveApi.getByStatus("PENDING");
-      leaves.slice(0, 2).forEach((l: any) => {
-        items.push({ id: `lr-${l.id}`, title: "Leave Request", body: `${l.employee?.fullName ?? "An officer"} requested ${(l.leaveType ?? "").toLowerCase()} leave (${l.numberOfDays} days).`, time: timeAgo(l.requestedAt), read: false, color: "yellow", icon: Calendar, href: `/hr/leave?open=${l.id}` });
-      });
-    } catch { }
-    try {
-      const referrals = await courtReferralApi.getAll();
-      (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL").slice(0, 2).forEach((r: any) => {
-        items.push({ id: `ref-${r.id}`, title: "Court Referral Pending", body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`, time: timeAgo(r.submittedAt), read: false, color: "blue", icon: Scale, href: `/police-head/referrals?open=${r.id}` });
-      });
-    } catch { }
-    try {
-      const cc = await casesApi.getByStatus("PENDING_CLOSURE_REVIEW");
-      cc.slice(0, 2).forEach((c: any) => {
-        items.push({ id: `cs-${c.id}`, title: "Closure Request", body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`, time: timeAgo(c.createdAt), read: false, color: "green", icon: AlertTriangle, href: `/police-head/closure-review?open=${c.id}` });
-      });
-    } catch { }
+
+    const canSeeCrimeReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
+    const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
+    const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
+    const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
+
+    if (canSeeCrimeReports) {
+      try {
+        const reports = await crimeReportApi.getByStatus("PENDING");
+        reports.slice(0, 3).forEach((r: any) => {
+          items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: `/preventive/criminals?open=${r.id}` });
+        });
+      } catch { }
+    }
+    if (canSeeLeaves) {
+      try {
+        const leaves = await leaveApi.getByStatus("PENDING");
+        leaves.slice(0, 2).forEach((l: any) => {
+          items.push({ id: `lr-${l.id}`, title: "Leave Request", body: `${l.employee?.fullName ?? "An officer"} requested ${(l.leaveType ?? "").toLowerCase()} leave (${l.numberOfDays} days).`, time: timeAgo(l.requestedAt), read: false, color: "yellow", icon: Calendar, href: `/hr/leave?open=${l.id}` });
+        });
+      } catch { }
+    }
+    if (canSeeCourtReferrals) {
+      try {
+        const referrals = await courtReferralApi.getAll();
+        (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL").slice(0, 2).forEach((r: any) => {
+          items.push({ id: `ref-${r.id}`, title: "Court Referral Pending", body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`, time: timeAgo(r.submittedAt), read: false, color: "blue", icon: Scale, href: `/police-head/referrals?open=${r.id}` });
+        });
+      } catch { }
+    }
+    if (canSeeClosureReviews) {
+      try {
+        const cc = await casesApi.getByStatus("PENDING_CLOSURE_REVIEW");
+        cc.slice(0, 2).forEach((c: any) => {
+          items.push({ id: `cs-${c.id}`, title: "Closure Request", body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`, time: timeAgo(c.createdAt), read: false, color: "green", icon: AlertTriangle, href: `/police-head/closure-review?open=${c.id}` });
+        });
+      } catch { }
+    }
 
     const seen = new Set<string>();
     const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 8);
