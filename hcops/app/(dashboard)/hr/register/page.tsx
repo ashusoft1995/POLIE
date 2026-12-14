@@ -269,8 +269,7 @@ export default function HRRegisterPage() {
 
       {/* Modal */}
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Create Staff Record" size="sm" accent="blue">
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <Form>
+        <Form onSubmit={handleSubmit} className="!p-0 space-y-4">
             <FormGroup title="Personal Information">
               <FormInput
                 id="fullName"
@@ -431,8 +430,7 @@ export default function HRRegisterPage() {
                 {submitting ? "Saving…" : "Create Staff Record"}
               </FormButton>
             </div>
-          </Form>
-        </form>
+        </Form>
       </Modal>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />

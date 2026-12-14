@@ -353,8 +353,7 @@ export default function SystemAdminUsersPage() {
 
       {/* Add User Modal */}
       <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add User Account" size="sm" accent="blue">
-        <form onSubmit={handleAddUser} noValidate className="space-y-4">
-          <Form>
+        <Form onSubmit={handleAddUser} className="!p-0 space-y-4">
             <FormGroup title="User Information">
               <FormInput
                 id="name"
@@ -466,8 +465,7 @@ export default function SystemAdminUsersPage() {
                 {submitting ? "Creating…" : "Create Account"}
               </FormButton>
             </div>
-          </Form>
-        </form>
+        </Form>
       </Modal>
 
       {/* Edit User Modal */}
@@ -546,8 +544,7 @@ export default function SystemAdminUsersPage() {
         size="xs"
         accent="red"
       >
-        <form onSubmit={handleResetPassword} noValidate className="space-y-4">
-          <Form>
+        <Form onSubmit={handleResetPassword} className="!p-0 space-y-4">
             <p className="text-sm text-[var(--charcoal)]">
               Set a new password for <strong>{resetUser?.fullName}</strong>.
             </p>
@@ -597,8 +594,7 @@ export default function SystemAdminUsersPage() {
                 {submitting ? "Resetting…" : "Reset Password"}
               </FormButton>
             </div>
-          </Form>
-        </form>
+        </Form>
       </Modal>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />

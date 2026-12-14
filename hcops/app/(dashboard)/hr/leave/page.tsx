@@ -247,15 +247,13 @@ export default function HRLeavePage() {
         size="xs"
         accent={pendingAction?.action === "approve" ? "green" : "red"}
       >
-        <form
+        <Form
           onSubmit={(e) => {
             e.preventDefault();
             confirmAction();
           }}
-          noValidate
-          className="space-y-4"
+          className="!p-0 space-y-4"
         >
-          <Form>
             <p className="text-sm text-[var(--charcoal)]">
               {pendingAction?.action === "approve"
                 ? "Are you sure you want to approve this leave request?"
@@ -300,8 +298,7 @@ export default function HRLeavePage() {
                 {pendingAction?.action === "approve" ? "Approve" : "Reject"}
               </FormButton>
             </div>
-          </Form>
-        </form>
+        </Form>
       </Modal>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </>
