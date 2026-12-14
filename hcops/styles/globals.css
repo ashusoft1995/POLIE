@@ -2,7 +2,9 @@
  * Global styles for HCOPS Police Hub
  */
 
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* ============================================================
    HCOPS DESIGN SYSTEM THEME VARIABLES
