@@ -6,7 +6,7 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import ChatAssistant from "@/components/dashboard/ChatAssistant";
 import SessionTimeoutDialog from "@/components/ui/SessionTimeoutDialog";
 import { useSessionTimeout } from "@/lib/useSessionTimeout";
-import { isSessionAlive } from "@/lib/session";
+import { isSessionAlive, logoutAndRedirect } from "@/lib/session";
 
 interface Meta { title: string; breadcrumb: string[] }
 
@@ -29,6 +29,7 @@ export default function DashboardShell({
   const [mobileOpen,       setMobileOpen]       = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mounted,          setMounted]          = useState(false);
+  const [authorized,       setAuthorized]       = useState(true);
   const pathname = usePathname();
   const router   = useRouter();
   const meta     = metaMap[pathname] ?? fallbackMeta;
@@ -40,30 +41,27 @@ export default function DashboardShell({
   useEffect(() => { setMounted(true); }, []);
 
   // ── Back-button prevention after logout ───────────────────────
-  // Push a dummy state so the first "back" just reloads the current
-  // page; the middleware then checks the (now-cleared) cookie and
-  // redirects to /login instead of showing the cached dashboard.
   useEffect(() => {
     if (!mounted) return;
-    // If session is gone (e.g. user got here via back button), kick them out
     if (!isSessionAlive()) {
-      router.replace("/login");
+      setAuthorized(false);
+      logoutAndRedirect();
       return;
     }
-    // Push current URL as an extra history entry so back = this page
-    // The middleware handles the rest
     window.history.pushState(null, "", window.location.href);
     const onPop = () => {
       if (!isSessionAlive()) {
-        router.replace("/login");
+        setAuthorized(false);
+        logoutAndRedirect();
       } else {
-        // User pressed back while logged in — push again to keep them here
         window.history.pushState(null, "", window.location.href);
       }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [mounted, router]);
+
+  if (mounted && !authorized) return null;
 
   return (
     <div className="dashboard-shell flex bg-[var(--page-bg)] overflow-hidden">

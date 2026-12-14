@@ -11,7 +11,7 @@ import { useTheme } from "@/lib/theme-context";
 import { languages, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { crimeReportApi, leaveApi, courtReferralApi, casesApi } from "@/lib/api-client";
-import { clearSession } from "@/lib/session";
+import { logoutAndRedirect } from "@/lib/session";
 
 interface Notification {
   id: string;
@@ -421,7 +421,7 @@ export default function DashboardHeader({
 
                     {/* Logout */}
                     <div className="border-t border-[var(--border)] py-0.5">
-                      <button onClick={() => { setProfileOpen(false); clearSession(); router.replace("/login"); }}
+                      <button onClick={() => { setProfileOpen(false); logoutAndRedirect(); }}
                         className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50 transition-colors">
                         <LogOut size={14} className="shrink-0" /> {tr.signOut}
                       </button>

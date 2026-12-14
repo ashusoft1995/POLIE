@@ -98,3 +98,10 @@ export function clearSession() {
   document.cookie = `${TOKEN_KEY}=; path=/; max-age=0; SameSite=Strict`;
   document.cookie = `${USER_KEY}=; path=/; max-age=0; SameSite=Strict`;
 }
+
+export function logoutAndRedirect() {
+  clearSession();
+  if (typeof window !== "undefined") {
+    window.location.replace("/login");
+  }
+}

@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { User, LogOut, Settings, Bell, Calendar, Award } from "lucide-react";
 import { useSessionUser } from "@/lib/useSessionUser";
 import { useRouter } from "next/navigation";
-import { clearSession } from "@/lib/session";
+import { logoutAndRedirect } from "@/lib/session";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
@@ -31,8 +31,7 @@ export default function DashboardLayout({
     .toUpperCase();
 
   const handleLogout = () => {
-    clearSession();
-    router.replace("/login");
+    logoutAndRedirect();
   };
 
   // Quick stats for sidebar

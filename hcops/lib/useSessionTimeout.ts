@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { INACTIVITY_MS, touchSession, getExpiry, clearSession, isSessionAlive } from "@/lib/session";
+import { touchSession, getExpiry, isSessionAlive, logoutAndRedirect } from "@/lib/session";
 
 /** Show warning dialog 2 minutes before timeout */
 const WARN_BEFORE_MS = 2 * 60 * 1000;
@@ -21,19 +20,16 @@ export interface SessionTimeoutState {
 }
 
 export function useSessionTimeout(): SessionTimeoutState {
-  const router = useRouter();
   const [showWarning, setShowWarning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const doLogout = useCallback(() => {
-    clearSession();
     setShowWarning(false);
     if (countdownRef.current) clearInterval(countdownRef.current);
-    // replace = removes dashboard from history → back button goes to login, not dashboard
-    router.replace("/login");
-  }, [router]);
+    logoutAndRedirect();
+  }, []);
 
   const extendSession = useCallback(() => {
     touchSession();

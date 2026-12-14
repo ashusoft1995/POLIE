@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Settings, LogOut, ChevronDown, Camera } from "lucide-react";
+import { logoutAndRedirect } from "@/lib/session";
 
 interface ProfileDropdownProps {
   userName: string;
@@ -179,14 +180,14 @@ export default function ProfileDropdown({
 
               {/* Logout */}
               <div className="border-t border-[var(--border)] py-1">
-                <Link
-                  href="/login"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors active:bg-red-50 sm:active:bg-transparent"
+                <button
+                  type="button"
+                  onClick={() => { setOpen(false); logoutAndRedirect(); }}
+                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors active:bg-red-50 sm:active:bg-transparent"
                 >
                   <LogOut size={15} />
                   Sign Out
-                </Link>
+                </button>
               </div>
             </motion.div>
           </>

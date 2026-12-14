@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { clearSession } from "@/lib/session";
+import { logoutAndRedirect } from "@/lib/session";
 
 export interface NavItem {
   labelKey: string;
@@ -248,7 +248,7 @@ function SidebarInner({
               </div>
             </div>
             <button
-              onClick={() => { onClose?.(); clearSession(); router.replace("/login"); }}
+              onClick={() => { onClose?.(); logoutAndRedirect(); }}
               title="Sign Out"
               className="flex justify-center w-full py-2 rounded-xl transition-colors text-red-400 hover:bg-red-500/10"
             >
@@ -283,7 +283,7 @@ function SidebarInner({
               </div>
             </div>
             <button
-              onClick={() => { onClose?.(); clearSession(); router.replace("/login"); }}
+              onClick={() => { onClose?.(); logoutAndRedirect(); }}
               className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
             >
               <LogOut size={15} className="shrink-0" />
