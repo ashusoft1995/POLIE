@@ -63,6 +63,21 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   const [fpError, setFpError] = useState("");
   const [fpDone, setFpDone] = useState(false);
 
+  useEffect(() => {
+    if (!fpDone) return;
+    const timer = window.setTimeout(() => {
+      onClose();
+      router.push(`/forgot-password?email=${encodeURIComponent(fpEmail.trim())}`);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [fpDone, fpEmail, onClose, router]);
+
+  useEffect(() => {
+    if (!fpError) return;
+    const timer = window.setTimeout(() => setFpError(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [fpError]);
+
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
     if (!fpEmail.trim()) return;
@@ -180,7 +195,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                   boxShadow: "0 4px 20px rgba(139,92,246,0.4)",
                 }}
               >
-                Back to Login
+                Continue to Reset Password
               </button>
             </motion.div>
           ) : (
@@ -293,6 +308,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
   const passwordReset = searchParams.get("passwordReset") === "1";
+  const [showPasswordReset, setShowPasswordReset] = useState(passwordReset);
   const signupFieldErrors = {
     fullName: !fullName.trim()
       ? "Full name is required."
@@ -308,6 +324,22 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
     mode === "signup"
       ? "w-full px-3 py-2 text-sm text-white rounded-lg outline-none transition-all"
       : glassInput;
+
+  useEffect(() => {
+    if (!error && !success) return;
+    const timer = window.setTimeout(() => {
+      setError("");
+      setSuccess("");
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [error, success]);
+
+  useEffect(() => {
+    setShowPasswordReset(passwordReset);
+    if (!passwordReset) return;
+    const timer = window.setTimeout(() => setShowPasswordReset(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [passwordReset]);
 
   useEffect(() => {
     if (resendCountdown <= 0) return;
@@ -841,7 +873,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           }
 
           <AnimatePresence>
-            {(success || (mode === "login" && passwordReset)) && (
+            {(success || (mode === "login" && showPasswordReset)) && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}

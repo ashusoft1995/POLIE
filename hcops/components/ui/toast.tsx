@@ -17,6 +17,7 @@ interface ToastContextType {
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
+const AUTO_DISMISS_MS = 2000;
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -24,15 +25,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addToast = useCallback((
     message: string,
     type: 'success' | 'error' | 'info' | 'warning',
-    duration = 2000
+    duration = AUTO_DISMISS_MS
   ) => {
     const id = Date.now().toString();
-    const newToast: ToastMessage = { id, message, type, duration };
+    const dismissAfter = duration > 0 ? Math.min(duration, AUTO_DISMISS_MS) : AUTO_DISMISS_MS;
+    const newToast: ToastMessage = { id, message, type, duration: dismissAfter };
     setToasts(prev => [...prev, newToast]);
 
-    if (duration > 0) {
-      setTimeout(() => removeToast(id), duration);
-    }
+    window.setTimeout(() => removeToast(id), dismissAfter);
   }, []);
 
   const removeToast = useCallback((id: string) => {
@@ -64,13 +64,13 @@ export const useToast = () => {
 // Hook for auto-dismissing toasts after their duration
 export const useAutoDismiss = (toasts: ToastMessage[], removeToast: (id: string) => void) => {
   React.useEffect(() => {
-    const timers: NodeJS.Timeout[] = [];
+    const timers: number[] = [];
 
     toasts.forEach(toast => {
       if (toast.duration && toast.duration > 0) {
-        const timer = setTimeout(() => {
+        const timer = window.setTimeout(() => {
           removeToast(toast.id);
-        }, toast.duration);
+        }, Math.min(toast.duration, AUTO_DISMISS_MS));
         timers.push(timer);
       }
     });
@@ -97,8 +97,10 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
   React.useEffect(() => {
     if (!removeToastFn) return;
     const timers = toastsToDisplay.map(toast => {
-      const ms = typeof toast.duration === 'number' && toast.duration > 0 ? toast.duration : 2000;
-      return setTimeout(() => removeToastFn(toast.id), ms);
+      const ms = typeof toast.duration === 'number' && toast.duration > 0
+        ? Math.min(toast.duration, AUTO_DISMISS_MS)
+        : AUTO_DISMISS_MS;
+      return window.setTimeout(() => removeToastFn(toast.id), ms);
     });
     return () => timers.forEach(clearTimeout);
   }, [toastsToDisplay, removeToastFn]);
@@ -132,6 +134,8 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
       {toastsToDisplay.map(toast => (
         <div
           key={toast.id}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
           className={`${getTypeStyles(toast.type)} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-2 w-full md:w-auto md:min-w-[300px] animate-in fade-in slide-in-from-top-2`}
         >
           <span className="text-sm md:text-base flex-1 md:flex-none">{toast.message}</span>

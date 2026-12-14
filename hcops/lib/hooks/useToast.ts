@@ -9,6 +9,8 @@ export interface Toast {
   duration?: number;
 }
 
+const AUTO_DISMISS_MS = 2000;
+
 export function useToast(defaultDuration = 2000) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useId();
@@ -16,15 +18,12 @@ export function useToast(defaultDuration = 2000) {
   const addToast = useCallback(
     (message: string, type: ToastType = "info", duration = defaultDuration) => {
       const id = `${toastId}-${Date.now()}-${Math.random()}`;
-      const toast: Toast = { id, type, message, duration };
+      const dismissAfter = duration > 0 ? Math.min(duration, AUTO_DISMISS_MS) : AUTO_DISMISS_MS;
+      const toast: Toast = { id, type, message, duration: dismissAfter };
 
       setToasts((prev) => [...prev, toast]);
 
-      if (duration > 0) {
-        setTimeout(() => {
-          removeToast(id);
-        }, duration);
-      }
+      window.setTimeout(() => removeToast(id), dismissAfter);
 
       return id;
     },

@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ArrowLeft, KeyRound, Eye, EyeOff, Lock } from "lucide-react";
@@ -22,6 +22,15 @@ function ForgotPasswordContent() {
   const [loading,    setLoading]    = useState(false);
   const [error,      setError]      = useState("");
   const [message,    setMessage]    = useState("");
+
+  useEffect(() => {
+    if (!error && !message) return;
+    const timer = window.setTimeout(() => {
+      setError("");
+      setMessage("");
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [error, message]);
 
   /* ── Step 1: request OTP ────────────────────────────────────── */
   async function handleRequestOtp(e: React.FormEvent) {

@@ -31,8 +31,9 @@ export function useFormSubmit(
         onSuccess?.(result);
 
         // Reset to idle after delay
-        setTimeout(() => {
+        window.setTimeout(() => {
           setState("idle");
+          setError(null);
         }, successDelay);
 
         return { success: true, data: result };
@@ -42,6 +43,10 @@ export function useFormSubmit(
         setState("error");
 
         onError?.(err);
+        window.setTimeout(() => {
+          setState("idle");
+          setError(null);
+        }, 2000);
 
         return { success: false, error: errorMsg };
       }

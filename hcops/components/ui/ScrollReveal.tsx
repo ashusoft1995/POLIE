@@ -1,6 +1,7 @@
 "use client";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
+import { Children, useEffect, useRef, useState } from "react";
 
 type Variant = "fadeUp" | "fadeDown" | "slideLeft" | "slideRight" | "zoom" | "fade" | "cardFlip" | "cardBounce" | "float" | "textReveal" | "blurIn";
 
@@ -42,7 +43,7 @@ export default function ScrollReveal({
   const reduced = useReducedMotion();
   if (reduced) return <div className={className}>{children}</div>;
 
-  return (
+  const reveal = (
     <motion.div
       initial="hidden"
       whileInView="visible"
@@ -54,6 +55,10 @@ export default function ScrollReveal({
       {children}
     </motion.div>
   );
+
+  return variant === "slideLeft" || variant === "slideRight"
+    ? <div className="scroll-reveal-slide-frame">{reveal}</div>
+    : reveal;
 }
 
 /* ─────────────────────────────────────────────
@@ -79,7 +84,8 @@ export function StaggerParent({
   margin?: string;
 }) {
   const reduced = useReducedMotion();
-  if (reduced) return <div className={className}>{children}</div>;
+  const keyedChildren = Children.toArray(children);
+  if (reduced) return <div className={className}>{keyedChildren}</div>;
 
   return (
     <motion.div
@@ -89,7 +95,7 @@ export function StaggerParent({
       variants={staggerContainer}
       className={className}
     >
-      {children}
+      {keyedChildren}
     </motion.div>
   );
 }
@@ -103,7 +109,6 @@ export function StaggerChild({ children, className = "" }: { children: ReactNode
 /* ─────────────────────────────────────────────
    CountUp
 ───────────────────────────────────────────── */
-import { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 
 export function CountUp({ to, duration = 1.4 }: { to: number; duration?: number }) {

@@ -6,6 +6,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import et.gov.police.exception.RegistrationEmailException;
 
@@ -15,6 +16,9 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final JavaMailSender mailSender;
+
+    @Value("${spring.mail.username:}")
+    private String senderAddress;
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -26,7 +30,7 @@ public class EmailService {
             var message = mailSender.createMimeMessage();
             var helper  = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom("hossannapolice@gmail.com", "Hossana City Police Station");
+            helper.setFrom(senderAddress, "Hossana City Police Station");
             helper.setTo(toEmail);
             helper.setSubject("Password Reset OTP — Hossana Police Station");
             helper.setText(buildOtpHtml(officerName, otp), true);
@@ -43,7 +47,7 @@ public class EmailService {
         try {
             var message = mailSender.createMimeMessage();
             var helper = new MimeMessageHelper(message, false, "UTF-8");
-            helper.setFrom("hossannapolice@gmail.com", "Hossana City Police Station");
+            helper.setFrom(senderAddress, "Hossana City Police Station");
             helper.setTo(toEmail);
             helper.setSubject("Verify your citizen account");
             helper.setText("""
@@ -70,7 +74,7 @@ public class EmailService {
         try {
             var message = mailSender.createMimeMessage();
             var helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom("hossannapolice@gmail.com", "Hossana City Police Station");
+            helper.setFrom(senderAddress, "Hossana City Police Station");
             helper.setTo(toEmail.trim());
             helper.setSubject(subject);
             helper.setText("""

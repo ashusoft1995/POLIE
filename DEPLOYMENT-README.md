@@ -162,6 +162,22 @@ After deployment, test everything works:
 curl https://hossana-police-backend.onrender.com/health
 ```
 
+The endpoint returns `200` only when PostgreSQL is reachable and all 12
+application tables exist in the connected schema. A `503` response includes
+`database.connected` and `database.missingTables` to help identify the issue.
+The expected tables are `cases`, `citizen_signup_challenges`, `court_referrals`,
+`crime_reports`, `employees`, `evidences`, `leave_requests`, `missing_persons`,
+`nominations`, `payrolls`, `traffic_reports`, and `users`. Hibernate is
+configured to update the schema on backend startup, so allow the first startup
+to finish before checking table readiness.
+
+The `email.credentialsConfigured` health field only confirms that SMTP host,
+username, and password values are present; it does not verify SMTP login or
+send a test message. For Gmail, use `smtp.gmail.com`, port `587`, the Gmail
+account as `MAIL_USERNAME`, and a Google App Password as `MAIL_PASSWORD`.
+Never put database or mail passwords in the health request or commit them to
+the repository.
+
 ### Test Frontend
 1. Visit https://hcops.vercel.app
 2. Frontend should load
