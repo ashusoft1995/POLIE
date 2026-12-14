@@ -86,9 +86,6 @@ const nextConfig = {
 
   // Trailing slash configuration
   trailingSlash: false,
-
-  // Turbopack configuration (Next.js 16+ uses Turbopack by default)
-  turbopack: {},
 };
 
 module.exports = withPWA(nextConfig);
