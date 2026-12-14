@@ -108,14 +108,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     /**
      * Handle method argument not valid exceptions (validation annotation errors)
+     * Override parent class method to return our consistent error format
      */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
+            org.springframework.http.HttpHeaders headers,
+            org.springframework.http.HttpStatusCode status,
             WebRequest request) {
-        
+
         log.warn("Validation failed: {}", ex.getMessage());
-        
+
         List<FieldError> fieldErrors = new ArrayList<>();
         ex.getBindingResult().getFieldErrors().forEach(error ->
             fieldErrors.add(FieldError.builder()
@@ -124,7 +127,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .rejectedValue(error.getRejectedValue() != null ? error.getRejectedValue().toString() : null)
                 .build())
         );
-        
+
         ErrorResponse errorResponse = ErrorResponse.builder()
             .status("error")
             .code("VALIDATION_ERROR")
@@ -133,7 +136,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .timestamp(LocalDateTime.now())
             .details(fieldErrors)
             .build();
-        
+
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 

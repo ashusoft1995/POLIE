@@ -111,7 +111,7 @@ public class CrimeReportService {
     public CrimeReport updateReport(Long id, CrimeReportRequest request) {
         validateCrimeReportRequest(request);
         CrimeReport report = getReportById(id);
-        applyRequest(report, request);
+        applyRequest(report, request, null);
         return crimeReportRepository.save(report);
     }
 
