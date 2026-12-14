@@ -9,8 +9,7 @@ import { trafficApi } from "@/lib/api-client";
 type Report = {
   id: number;
   reportNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   incidentType: string;
   description: string;
   location: string;
@@ -30,7 +29,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const emptyForm = {
-  reporterName: "", reporterPhone: "", reporterEmail: "",
+  citizenNumber: "",
   incidentType: "", location: "", incidentDate: "",
   vehiclePlateNumber: "", vehicleType: "", vehicleColor: "",
   injuredCount: "0", fatalitiesCount: "0", description: "",
@@ -39,10 +38,6 @@ type Errors = Partial<Record<keyof typeof emptyForm, string>>;
 
 function validate(f: typeof emptyForm): Errors {
   const e: Errors = {};
-  if (!f.reporterName.trim() || f.reporterName.trim().length < 3)
-    e.reporterName = "Reporter name required.";
-  if (!f.reporterPhone.trim() || f.reporterPhone.trim().length < 7)
-    e.reporterPhone = "Valid phone number required.";
   if (!f.incidentType) e.incidentType = "Select an incident type.";
   if (!f.location.trim()) e.location = "Location is required.";
   if (!f.incidentDate) e.incidentDate = "Date is required.";
@@ -95,9 +90,7 @@ export default function TrafficRegisterPage() {
     setSubmitting(true);
     try {
       await trafficApi.submit({
-        reporterName:       form.reporterName.trim(),
-        reporterPhone:      form.reporterPhone.trim(),
-        reporterEmail:      form.reporterEmail.trim() || null,
+        citizenNumber:      form.citizenNumber.trim() || null,
         incidentType:       form.incidentType,
         description:        form.description.trim(),
         location:           form.location.trim(),
@@ -183,8 +176,8 @@ export default function TrafficRegisterPage() {
                   <tr key={r.id} className="hover:bg-[var(--surface2)] transition-colors">
                     <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{r.reportNumber}</td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[var(--navy)]">{r.reporterName}</p>
-                      <p className="text-xs text-[var(--muted)]">{r.reporterPhone}</p>
+                      <p className="text-xs text-[var(--muted)]">Citizen ID</p>
+                      <p className="font-semibold text-[var(--navy)]">{r.citizenNumber ?? "Unlinked"}</p>
                     </td>
                     <td className="px-4 py-3 text-[var(--charcoal)] font-medium">{r.incidentType}</td>
                     <td className="px-4 py-3 text-[var(--slate)] max-w-[160px]">
@@ -247,28 +240,12 @@ export default function TrafficRegisterPage() {
               style={{ maxHeight: "calc(92dvh - 130px)", scrollbarWidth: "thin", scrollbarColor: "var(--border) transparent" }}>
 
               <p className="form-section-label">Reporter</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
-                    Name <span className="text-red-500">*</span>
-                  </label>
-                  <input type="text" value={form.reporterName} onChange={e => setField("reporterName", e.target.value)}
-                    className={`input text-sm ${errors.reporterName ? "border-red-400" : ""}`} placeholder="Full name" />
-                  {errors.reporterName && <p className="text-[11px] text-red-500 mt-0.5">{errors.reporterName}</p>}
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
-                    Phone <span className="text-red-500">*</span>
-                  </label>
-                  <input type="tel" value={form.reporterPhone} onChange={e => setField("reporterPhone", e.target.value)}
-                    className={`input text-sm ${errors.reporterPhone ? "border-red-400" : ""}`} placeholder="+251…" />
-                  {errors.reporterPhone && <p className="text-[11px] text-red-500 mt-0.5">{errors.reporterPhone}</p>}
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Email</label>
-                  <input type="email" value={form.reporterEmail} onChange={e => setField("reporterEmail", e.target.value)}
-                    className="input text-sm" placeholder="Optional" />
-                </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+                  Citizen account ID (optional)
+                </label>
+                <input type="text" value={form.citizenNumber} onChange={e => setField("citizenNumber", e.target.value)}
+                  className="input text-sm" placeholder="Example: 0001" maxLength={20} />
               </div>
 
               <p className="form-section-label">Incident</p>
@@ -366,8 +343,7 @@ export default function TrafficRegisterPage() {
             <p className="text-xs font-mono text-[var(--green)] mb-4">{viewItem.reportNumber}</p>
             <div className="space-y-2">
               {[
-                ["Reporter",   viewItem.reporterName],
-                ["Phone",      viewItem.reporterPhone],
+                ["Citizen ID", viewItem.citizenNumber ?? "Unlinked"],
                 ["Location",   viewItem.location],
                 ["Date",       viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Injuries",   String(viewItem.injuredCount ?? 0)],

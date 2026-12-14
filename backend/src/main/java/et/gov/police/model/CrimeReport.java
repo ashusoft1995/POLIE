@@ -23,6 +23,9 @@ public class CrimeReport {
     
     @Column(nullable = false)
     private String reporterAddress;
+
+    @Column(length = 20)
+    private String citizenNumber;
     
     @Column(nullable = false)
     private String crimeType;
@@ -79,10 +82,15 @@ public class CrimeReport {
     
     // Getters
     public Long getId() { return id; }
+    @JsonIgnore
     public String getReporterName() { return reporterName; }
+    @JsonIgnore
     public String getReporterPhone() { return reporterPhone; }
+    @JsonIgnore
     public String getReporterEmail() { return reporterEmail; }
+    @JsonIgnore
     public String getReporterAddress() { return reporterAddress; }
+    public String getCitizenNumber() { return citizenNumber; }
     public String getCrimeType() { return crimeType; }
     public String getDescription() { return description; }
     public String getIncidentLocation() { return incidentLocation; }
@@ -103,6 +111,7 @@ public class CrimeReport {
     public void setReporterPhone(String reporterPhone) { this.reporterPhone = reporterPhone; }
     public void setReporterEmail(String reporterEmail) { this.reporterEmail = reporterEmail; }
     public void setReporterAddress(String reporterAddress) { this.reporterAddress = reporterAddress; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
     public void setCrimeType(String crimeType) { this.crimeType = crimeType; }
     public void setDescription(String description) { this.description = description; }
     public void setIncidentLocation(String incidentLocation) { this.incidentLocation = incidentLocation; }

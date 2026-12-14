@@ -45,13 +45,16 @@ class AuthServiceTest {
     private JwtTokenProvider tokenProvider;
     @Mock
     private EmailService emailService;
+    @Mock
+    private CitizenNumberService citizenNumberService;
 
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, signupChallengeRepository, passwordEncoder, tokenProvider, emailService);
+                userRepository, signupChallengeRepository, passwordEncoder, tokenProvider,
+                emailService, citizenNumberService);
     }
 
     @Test
@@ -83,6 +86,7 @@ class AuthServiceTest {
         when(signupChallengeRepository.findByEmail("citizen@example.com"))
                 .thenReturn(Optional.of(challenge));
         when(passwordEncoder.matches("123456", "hashed-otp")).thenReturn(true);
+        when(citizenNumberService.nextCitizenNumber()).thenReturn("0001");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var result = authService.verifyCitizenRegistration(otpRequest("123456"));
@@ -92,6 +96,7 @@ class AuthServiceTest {
         verify(userRepository).save(userCaptor.capture());
         User user = userCaptor.getValue();
         assertEquals(Role.CITIZEN, user.getRole());
+        assertEquals("0001", user.getCitizenNumber());
         assertEquals("citizen1", user.getUsername());
         assertEquals("citizen@example.com", user.getEmail());
         assertEquals("0912345678", user.getPhone());

@@ -19,6 +19,9 @@ public class Nomination {
     private String nominatorPhone;
     
     private String nominatorEmail;
+
+    @Column(length = 20)
+    private String citizenNumber;
     
     @Column(nullable = false)
     private String officerName;
@@ -85,9 +88,13 @@ public class Nomination {
     
     // Getters
     public Long getId() { return id; }
+    @JsonIgnore
     public String getNominatorName() { return nominatorName; }
+    @JsonIgnore
     public String getNominatorPhone() { return nominatorPhone; }
+    @JsonIgnore
     public String getNominatorEmail() { return nominatorEmail; }
+    public String getCitizenNumber() { return citizenNumber; }
     public String getOfficerName() { return officerName; }
     public String getOfficerBadgeNumber() { return officerBadgeNumber; }
     public String getDepartment() { return department; }
@@ -108,6 +115,7 @@ public class Nomination {
     public void setNominatorName(String nominatorName) { this.nominatorName = nominatorName; }
     public void setNominatorPhone(String nominatorPhone) { this.nominatorPhone = nominatorPhone; }
     public void setNominatorEmail(String nominatorEmail) { this.nominatorEmail = nominatorEmail; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
     public void setOfficerName(String officerName) { this.officerName = officerName; }
     public void setOfficerBadgeNumber(String officerBadgeNumber) { this.officerBadgeNumber = officerBadgeNumber; }
     public void setDepartment(String department) { this.department = department; }

@@ -16,7 +16,7 @@ type TrafficReport = {
   injuredCount: number;
   fatalitiesCount: number;
   status: string;
-  reporterName: string;
+  citizenNumber?: string | null;
 };
 
 export default function TrafficReportsPage() {
@@ -45,10 +45,10 @@ export default function TrafficReportsPage() {
 
   function handleDownload(rep: TrafficReport) {
     const csv = [
-      ["Ref #","Type","Location","Date","Injuries","Fatalities","Status","Reporter"],
+      ["Ref #","Type","Location","Date","Injuries","Fatalities","Status","Citizen ID"],
       [rep.reportNumber, rep.incidentType, rep.location,
        rep.incidentDate?.split("T")[0] ?? "",
-       rep.injuredCount, rep.fatalitiesCount, rep.status, rep.reporterName],
+       rep.injuredCount, rep.fatalitiesCount, rep.status, rep.citizenNumber ?? "Unlinked"],
     ].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));

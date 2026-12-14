@@ -3,6 +3,7 @@ package et.gov.police.dto;
 import java.time.LocalDateTime;
 
 public class NominationRequest {
+    private String citizenNumber;
     private String nominatorName;
     private String nominatorPhone;
     private String nominatorEmail;
@@ -13,6 +14,8 @@ public class NominationRequest {
     private String reason;
     private LocalDateTime incidentDate;
     private String incidentLocation;
+
+
 
     public String getNominatorName() { return nominatorName; }
     public void setNominatorName(String nominatorName) { this.nominatorName = nominatorName; }
@@ -43,4 +46,7 @@ public class NominationRequest {
     
     public String getIncidentLocation() { return incidentLocation; }
     public void setIncidentLocation(String incidentLocation) { this.incidentLocation = incidentLocation; }
+
+    public String getCitizenNumber() { return citizenNumber; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
 }

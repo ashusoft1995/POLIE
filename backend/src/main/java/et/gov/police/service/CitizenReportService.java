@@ -1,6 +1,7 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.CitizenReportStatusResponse;
+import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.CrimeReportRepository;
 import et.gov.police.repository.MissingPersonRepository;
@@ -33,7 +34,7 @@ public class CitizenReportService {
     }
 
     public List<CitizenReportStatusResponse> getReportsFor(User citizen) {
-        if (citizen == null || citizen.getId() == null) {
+        if (citizen == null || citizen.getId() == null || citizen.getRole() != Role.CITIZEN) {
             throw new IllegalArgumentException("An authenticated citizen account is required.");
         }
 

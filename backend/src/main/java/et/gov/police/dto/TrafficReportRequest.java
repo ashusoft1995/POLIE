@@ -3,6 +3,7 @@ package et.gov.police.dto;
 import java.time.LocalDateTime;
 
 public class TrafficReportRequest {
+    private String citizenNumber;
     private String reporterName;
     private String reporterPhone;
     private String reporterEmail;
@@ -16,6 +17,8 @@ public class TrafficReportRequest {
     private Integer injuredCount;
     private Integer fatalitiesCount;
     private Boolean policeNotified;
+
+
 
     public String getReporterName() { return reporterName; }
     public void setReporterName(String reporterName) { this.reporterName = reporterName; }
@@ -55,4 +58,7 @@ public class TrafficReportRequest {
     
     public Boolean getPoliceNotified() { return policeNotified; }
     public void setPoliceNotified(Boolean policeNotified) { this.policeNotified = policeNotified; }
+
+    public String getCitizenNumber() { return citizenNumber; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
 }

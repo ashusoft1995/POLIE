@@ -19,6 +19,9 @@ public class MissingPerson {
     private String reporterPhone;
     
     private String reporterEmail;
+
+    @Column(length = 20)
+    private String citizenNumber;
     
     @Column(nullable = false)
     private String reporterRelationship;
@@ -91,9 +94,13 @@ public class MissingPerson {
     
     // Getters
     public Long getId() { return id; }
+    @JsonIgnore
     public String getReporterName() { return reporterName; }
+    @JsonIgnore
     public String getReporterPhone() { return reporterPhone; }
+    @JsonIgnore
     public String getReporterEmail() { return reporterEmail; }
+    public String getCitizenNumber() { return citizenNumber; }
     public String getReporterRelationship() { return reporterRelationship; }
     public String getMissingPersonName() { return missingPersonName; }
     public Integer getMissingPersonAge() { return missingPersonAge; }
@@ -120,6 +127,7 @@ public class MissingPerson {
     public void setReporterName(String reporterName) { this.reporterName = reporterName; }
     public void setReporterPhone(String reporterPhone) { this.reporterPhone = reporterPhone; }
     public void setReporterEmail(String reporterEmail) { this.reporterEmail = reporterEmail; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
     public void setReporterRelationship(String reporterRelationship) { this.reporterRelationship = reporterRelationship; }
     public void setMissingPersonName(String missingPersonName) { this.missingPersonName = missingPersonName; }
     public void setMissingPersonAge(Integer missingPersonAge) { this.missingPersonAge = missingPersonAge; }

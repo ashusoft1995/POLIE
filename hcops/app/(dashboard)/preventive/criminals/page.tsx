@@ -11,8 +11,7 @@ import { crimeReportApi } from "@/lib/api-client";
 type CrimeReport = {
   id: number;
   caseNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   crimeType: string;
   description: string;
   incidentLocation: string;
@@ -83,7 +82,7 @@ function CriminalsInner() {
     const q = search.toLowerCase();
     return (
       (!q ||
-        r.reporterName?.toLowerCase().includes(q) ||
+        r.citizenNumber?.toLowerCase().includes(q) ||
         r.caseNumber?.toLowerCase().includes(q) ||
         r.crimeType?.toLowerCase().includes(q) ||
         r.incidentLocation?.toLowerCase().includes(q)) &&
@@ -169,7 +168,7 @@ function CriminalsInner() {
                         <UserX size={20} className="text-[var(--slate)]" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-[var(--navy)]">{r.reporterName}</h4>
+                        <h4 className="text-sm font-bold text-[var(--navy)]">Citizen ID: {r.citizenNumber ?? "Unlinked"}</h4>
                         <p className="text-xs text-[var(--muted)] font-mono">{r.caseNumber}</p>
                       </div>
                     </div>
@@ -231,7 +230,7 @@ function CriminalsInner() {
                 <UserX size={22} className="text-[var(--slate)]" />
               </div>
               <div>
-                <p className="font-bold text-[var(--navy)]">{viewItem.reporterName}</p>
+                <p className="font-bold text-[var(--navy)]">Citizen ID: {viewItem.citizenNumber ?? "Unlinked"}</p>
                 <p className="text-xs text-[var(--muted)] font-mono">{viewItem.caseNumber}</p>
                 <span className={`badge ${STATUS_COLORS[viewItem.status] ?? "badge-gray"} text-[11px] mt-1`}>
                   {viewItem.status?.replace(/_/g, " ")}
@@ -244,7 +243,6 @@ function CriminalsInner() {
                 ["Location",     viewItem.incidentLocation],
                 ["Incident Date",viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Reported On",  viewItem.submittedAt?.split("T")[0] ?? "—"],
-                ["Phone",        viewItem.reporterPhone],
               ].map(([l, v]) => (
                 <div key={l} className="flex justify-between bg-[var(--surface2)] rounded-xl px-3 py-2">
                   <span className="text-[var(--muted)] text-xs">{l}</span>

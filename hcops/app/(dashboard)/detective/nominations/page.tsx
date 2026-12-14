@@ -45,8 +45,8 @@ export default function NominationsPage() {
       setNominations(data);
     } catch {
       setNominations([
-        { id:1, nominatorName:"Kebede A.", officerName:"Sgt. Lemlem Haile", category:"BRAVERY",        status:"PENDING",  submittedAt:"2024-11-18" },
-        { id:2, nominatorName:"Meron T.",  officerName:"Det. Tigist M.",    category:"PROFESSIONALISM", status:"APPROVED", submittedAt:"2024-11-10" },
+        { id:1, citizenNumber:null, officerName:"Sgt. Lemlem Haile", category:"BRAVERY",        status:"PENDING",  submittedAt:"2024-11-18" },
+        { id:2, citizenNumber:null, officerName:"Det. Tigist M.",    category:"PROFESSIONALISM", status:"APPROVED", submittedAt:"2024-11-10" },
       ]);
       addToast("info","Showing cached data.");
     } finally { setLoading(false); }
@@ -66,7 +66,6 @@ export default function NominationsPage() {
     setSubmitting(true);
     try {
       await nominationApi.submit({
-        nominatorName:"Det. Abebe Girma", nominatorPhone:"0911001001", nominatorEmail:"detective@hossanapolice.gov.et",
         officerName: form.suspect, officerBadgeNumber:"", department:"DETECTIVE",
         category: form.priority === "High" ? "BRAVERY" : "PROFESSIONALISM",
         reason: form.notes || `Nominated for ${form.crime} investigation at ${form.location}`,
@@ -130,7 +129,7 @@ export default function NominationsPage() {
                     <span className={`badge ${BADGE[nom.status]||"badge-gray"}`}>{nom.status}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-sm mb-3">
-                    <div><p className="text-[var(--muted)] text-[10px] mb-0.5 uppercase">Nominator</p><p className="text-[var(--charcoal)] font-semibold text-sm">{nom.nominatorName||"—"}</p></div>
+                    <div><p className="text-[var(--muted)] text-[10px] mb-0.5 uppercase">Citizen ID</p><p className="text-[var(--charcoal)] font-semibold text-sm">{nom.citizenNumber||"Unlinked"}</p></div>
                     <div><p className="text-[var(--muted)] text-[10px] mb-0.5 uppercase">Date</p><p className="text-[var(--charcoal)] font-semibold text-sm">{(nom.submittedAt||nom.incidentDate||"").split("T")[0]}</p></div>
                   </div>
                   <div className="flex justify-end pt-2 border-t border-[var(--border)]">
@@ -182,7 +181,7 @@ export default function NominationsPage() {
               <div><p className="font-bold text-[var(--navy)]">{viewItem.officerName}</p><span className={`badge ${BADGE[viewItem.status]||"badge-gray"} text-[11px]`}>{viewItem.status}</span></div>
             </div>
             <div className="space-y-2">
-              {[["Category",viewItem.category],["Nominator",viewItem.nominatorName||"—"],["Date",(viewItem.submittedAt||"").split("T")[0]],["Location",viewItem.incidentLocation||"—"]].map(([l,v])=>(
+              {[["Category",viewItem.category],["Citizen ID",viewItem.citizenNumber||"Unlinked"],["Date",(viewItem.submittedAt||"").split("T")[0]],["Location",viewItem.incidentLocation||"—"]].map(([l,v])=>(
                 <div key={l} className="flex justify-between bg-[var(--surface2)] rounded-xl px-3 py-2">
                   <span className="text-[var(--muted)] text-xs">{l}</span>
                   <span className="font-semibold text-[var(--navy)] text-xs">{String(v)}</span>

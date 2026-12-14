@@ -9,8 +9,7 @@ import { crimeReportApi } from "@/lib/api-client";
 type Report = {
   id: number;
   caseNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   crimeType: string;
   description: string;
   incidentLocation: string;
@@ -22,10 +21,7 @@ type Report = {
 };
 
 type FormState = {
-  reporterName: string;
-  reporterPhone: string;
-  reporterEmail: string;
-  reporterAddress: string;
+  citizenNumber: string;
   crimeType: string;
   description: string;
   incidentLocation: string;
@@ -37,7 +33,7 @@ type FormState = {
 type Errors = Partial<Record<keyof FormState, string>>;
 
 const EMPTY: FormState = {
-  reporterName: "", reporterPhone: "", reporterEmail: "", reporterAddress: "",
+  citizenNumber: "",
   crimeType: "", description: "", incidentLocation: "",
   incidentDate: "", suspectDescription: "", isUrgent: false,
 };
@@ -61,12 +57,6 @@ const STATUS_COLORS: Record<string, string> = {
 /* ── Validation ─────────────────────────────────────────────── */
 function validate(f: FormState): Errors {
   const e: Errors = {};
-  if (!f.reporterName.trim() || f.reporterName.trim().length < 4)
-    e.reporterName = "Full name must be at least 4 characters.";
-  if (!f.reporterPhone.trim() || f.reporterPhone.trim().length < 7)
-    e.reporterPhone = "Valid phone number required.";
-  if (!f.reporterAddress.trim())
-    e.reporterAddress = "Reporter address is required.";
   if (!f.crimeType)
     e.crimeType = "Select a crime type.";
   if (!f.description.trim() || f.description.trim().length < 10)
@@ -128,10 +118,7 @@ export default function PreventiveRegisterPage() {
     setSubmitting(true);
     try {
       await crimeReportApi.submit({
-        reporterName:       form.reporterName.trim(),
-        reporterPhone:      form.reporterPhone.trim(),
-        reporterEmail:      form.reporterEmail.trim() || null,
-        reporterAddress:    form.reporterAddress.trim(),
+        citizenNumber:      form.citizenNumber.trim() || null,
         crimeType:          form.crimeType,
         description:        form.description.trim(),
         incidentLocation:   form.incidentLocation.trim(),
@@ -222,8 +209,8 @@ export default function PreventiveRegisterPage() {
                   <tr key={r.id} className="hover:bg-[var(--surface2)] transition-colors">
                     <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{r.caseNumber}</td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[var(--navy)]">{r.reporterName}</p>
-                      <p className="text-xs text-[var(--muted)]">{r.reporterPhone}</p>
+                      <p className="text-xs text-[var(--muted)]">Citizen ID</p>
+                      <p className="font-semibold text-[var(--navy)]">{r.citizenNumber ?? "Unlinked"}</p>
                     </td>
                     <td className="px-4 py-3 text-red-600 font-medium">{r.crimeType}</td>
                     <td className="px-4 py-3 text-[var(--charcoal)] max-w-[160px]">
@@ -285,38 +272,14 @@ export default function PreventiveRegisterPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Reporter info */}
               <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest border-b border-[var(--border)] pb-1">
-                Reporter Information
+                Citizen Reference
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
-                    Reporter Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <input type="text" value={form.reporterName} onChange={e => setField("reporterName", e.target.value)}
-                    placeholder="Citizen full name" className={`input w-full text-sm ${errors.reporterName ? "border-red-400" : ""}`} />
-                  {errors.reporterName && <p className="text-xs text-red-500 mt-0.5">{errors.reporterName}</p>}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
-                    Phone <span className="text-red-500">*</span>
-                  </label>
-                  <input type="tel" value={form.reporterPhone} onChange={e => setField("reporterPhone", e.target.value)}
-                    placeholder="+251 …" className={`input w-full text-sm ${errors.reporterPhone ? "border-red-400" : ""}`} />
-                  {errors.reporterPhone && <p className="text-xs text-red-500 mt-0.5">{errors.reporterPhone}</p>}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">Email</label>
-                  <input type="email" value={form.reporterEmail} onChange={e => setField("reporterEmail", e.target.value)}
-                    placeholder="Optional" className="input w-full text-sm" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
-                    Reporter Address <span className="text-red-500">*</span>
-                  </label>
-                  <input type="text" value={form.reporterAddress} onChange={e => setField("reporterAddress", e.target.value)}
-                    placeholder="Kebele / Woreda" className={`input w-full text-sm ${errors.reporterAddress ? "border-red-400" : ""}`} />
-                  {errors.reporterAddress && <p className="text-xs text-red-500 mt-0.5">{errors.reporterAddress}</p>}
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1">
+                  Citizen account ID (optional)
+                </label>
+                <input type="text" value={form.citizenNumber} onChange={e => setField("citizenNumber", e.target.value)}
+                  placeholder="Example: 0001" maxLength={20} className="input w-full text-sm" />
               </div>
 
               {/* Crime info */}
@@ -419,8 +382,7 @@ export default function PreventiveRegisterPage() {
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
             <div className="space-y-2">
               {[
-                ["Reporter",  viewItem.reporterName],
-                ["Phone",     viewItem.reporterPhone],
+                ["Citizen ID", viewItem.citizenNumber ?? "Unlinked"],
                 ["Location",  viewItem.incidentLocation],
                 ["Incident Date", viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Filed On",  viewItem.submittedAt?.split("T")[0] ?? "—"],

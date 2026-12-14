@@ -37,9 +37,11 @@ public class MissingPersonService {
         validateRequest(request);
         MissingPerson person = new MissingPerson();
         person.setSubmittedBy(submittedBy);
-        person.setReporterName(request.getReporterName().trim());
-        person.setReporterPhone(request.getReporterPhone().trim());
-        person.setReporterEmail(request.getReporterEmail());
+        person.setCitizenNumber(submittedBy == null ? null : submittedBy.getCitizenNumber());
+        person.setReporterName(submittedBy == null || isBlank(submittedBy.getFullName())
+                ? "Unlinked Citizen" : submittedBy.getFullName());
+        person.setReporterPhone(submittedBy == null ? "" : nullSafe(submittedBy.getPhone(), ""));
+        person.setReporterEmail(submittedBy == null ? null : submittedBy.getEmail());
         person.setReporterRelationship(request.getReporterRelationship().trim());
         person.setMissingPersonName(request.getMissingPersonName().trim());
         person.setMissingPersonAge(request.getMissingPersonAge());
@@ -128,8 +130,6 @@ public class MissingPersonService {
 
     private void validateRequest(MissingPersonRequest request) {
         if (request == null
-                || isBlank(request.getReporterName())
-                || isBlank(request.getReporterPhone())
                 || isBlank(request.getReporterRelationship())
                 || isBlank(request.getMissingPersonName())
                 || request.getMissingPersonAge() == null
@@ -138,11 +138,15 @@ public class MissingPersonService {
                 || isBlank(request.getGender())
                 || isBlank(request.getLastSeenLocation())
                 || request.getLastSeenDate() == null) {
-            throw new ValidationException("Reporter, missing person, and last-seen details are required.");
+            throw new ValidationException("Missing person and last-seen details are required.");
         }
     }
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private String nullSafe(String value, String fallback) {
+        return isBlank(value) ? fallback : value.trim();
     }
 }

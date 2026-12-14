@@ -39,18 +39,21 @@ public class AuthService {
     private final JwtTokenProvider tokenProvider;
     private final EmailService emailService;
     private final CitizenSignupChallengeRepository signupChallengeRepository;
+    private final CitizenNumberService citizenNumberService;
 
     public AuthService(
             UserRepository userRepository,
             CitizenSignupChallengeRepository signupChallengeRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider tokenProvider,
-            EmailService emailService) {
+            EmailService emailService,
+            CitizenNumberService citizenNumberService) {
         this.userRepository = userRepository;
         this.signupChallengeRepository = signupChallengeRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
         this.emailService = emailService;
+        this.citizenNumberService = citizenNumberService;
     }
 
     public ApiResponse<LoginResponse> login(LoginRequest request) {
@@ -81,6 +84,7 @@ public class AuthService {
                 .expiresIn(tokenProvider.getExpirationMs() / 1000)
                 .user(LoginResponse.UserInfo.builder()
                         .id(user.getId())
+                        .citizenNumber(user.getCitizenNumber())
                         .username(user.getUsername())
                         .email(user.getEmail())
                         .fullName(user.getFullName())
@@ -191,6 +195,9 @@ public class AuthService {
         user.setFullName(request.getFullName().trim());
         user.setPhone(request.getPhone());
         user.setRole(role);
+        if (role == Role.CITIZEN) {
+            user.setCitizenNumber(citizenNumberService.nextCitizenNumber());
+        }
         user.setBadge(request.getBadge());
         user.setRank(request.getRank());
         return userRepository.save(user);
@@ -268,6 +275,7 @@ public class AuthService {
         user.setFullName(challenge.getFullName());
         user.setPhone(challenge.getPhone());
         user.setRole(Role.CITIZEN);
+        user.setCitizenNumber(citizenNumberService.nextCitizenNumber());
         userRepository.save(user);
         signupChallengeRepository.delete(challenge);
         return ApiResponse.success("Email verified. Your citizen account has been created.");

@@ -49,6 +49,7 @@ public class LoginResponse {
     // ── Nested UserInfo ───────────────────────────────────────────
     public static class UserInfo {
         private Long   id;
+        private String citizenNumber;
         private String username;
         private String email;
         private String fullName;
@@ -60,6 +61,7 @@ public class LoginResponse {
 
         private UserInfo(Builder b) {
             this.id       = b.id;
+            this.citizenNumber = b.citizenNumber;
             this.username = b.username;
             this.email    = b.email;
             this.fullName = b.fullName;
@@ -72,6 +74,7 @@ public class LoginResponse {
 
         public static class Builder {
             private Long   id;
+            private String citizenNumber;
             private String username;
             private String email;
             private String fullName;
@@ -80,6 +83,7 @@ public class LoginResponse {
             private String rank;
 
             public Builder id(Long v)       { this.id       = v; return this; }
+            public Builder citizenNumber(String v) { this.citizenNumber = v; return this; }
             public Builder username(String v){ this.username = v; return this; }
             public Builder email(String v)  { this.email    = v; return this; }
             public Builder fullName(String v){ this.fullName = v; return this; }
@@ -90,6 +94,7 @@ public class LoginResponse {
         }
 
         public Long   getId()       { return id; }
+        public String getCitizenNumber() { return citizenNumber; }
         public String getUsername() { return username; }
         public String getEmail()    { return email; }
         public String getFullName() { return fullName; }

@@ -19,10 +19,12 @@ const STORAGE_KEY = "hcops_citizen_profile";
 export default function CitizenProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
   const [storageKey, setStorageKey] = useState(STORAGE_KEY);
+  const [citizenNumber, setCitizenNumber] = useState<string>();
 
   useEffect(() => {
     try {
       const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      setCitizenNumber(sessionUser.citizenNumber);
       const scope = encodeURIComponent(
         sessionUser.id?.toString() || sessionUser.email?.trim().toLowerCase() || sessionUser.username?.trim() || "citizen"
       );
@@ -50,6 +52,7 @@ export default function CitizenProfilePage() {
     <CitizenProfileCard
       initial={profile}
       storageKey={storageKey}
+      citizenNumber={citizenNumber}
     />
   );
 }

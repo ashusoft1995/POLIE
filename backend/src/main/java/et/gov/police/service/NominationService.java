@@ -34,9 +34,11 @@ public class NominationService {
         validateRequest(request);
         Nomination nomination = new Nomination();
         nomination.setSubmittedBy(submittedBy);
-        nomination.setNominatorName(request.getNominatorName().trim());
-        nomination.setNominatorPhone(request.getNominatorPhone().trim());
-        nomination.setNominatorEmail(request.getNominatorEmail());
+        nomination.setCitizenNumber(submittedBy == null ? null : submittedBy.getCitizenNumber());
+        nomination.setNominatorName(submittedBy == null || isBlank(submittedBy.getFullName())
+                ? "Unlinked Citizen" : submittedBy.getFullName());
+        nomination.setNominatorPhone(submittedBy == null ? "" : nullSafe(submittedBy.getPhone(), ""));
+        nomination.setNominatorEmail(submittedBy == null ? null : submittedBy.getEmail());
         nomination.setOfficerName(request.getOfficerName().trim());
         nomination.setOfficerBadgeNumber(request.getOfficerBadgeNumber());
         nomination.setDepartment(request.getDepartment().trim());
@@ -102,10 +104,9 @@ public class NominationService {
     }
 
     private void validateRequest(NominationRequest request) {
-        if (request == null || isBlank(request.getNominatorName()) || isBlank(request.getNominatorPhone())
-                || isBlank(request.getOfficerName()) || isBlank(request.getDepartment())
+        if (request == null || isBlank(request.getOfficerName()) || isBlank(request.getDepartment())
                 || isBlank(request.getReason()) || request.getIncidentDate() == null) {
-            throw new ValidationException("Nominator, officer, department, reason, and incident date are required.");
+            throw new ValidationException("Officer, department, reason, and incident date are required.");
         }
         parseCategory(request.getCategory());
     }
@@ -121,5 +122,9 @@ public class NominationService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private String nullSafe(String value, String fallback) {
+        return isBlank(value) ? fallback : value.trim();
     }
 }

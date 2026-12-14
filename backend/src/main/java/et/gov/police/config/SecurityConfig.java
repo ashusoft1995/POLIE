@@ -62,16 +62,20 @@ public class SecurityConfig {
                 .requestMatchers("/api/citizen/reports").hasRole("CITIZEN")
                 .requestMatchers("/api/cases", "/api/cases/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/crime-reports").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/crime-reports").hasAnyRole(
+                    "CITIZEN", "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/crime-reports", "/api/crime-reports/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/traffic-reports").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/traffic-reports").hasAnyRole(
+                    "CITIZEN", "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/traffic-reports", "/api/traffic-reports/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/missing-persons").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/missing-persons").hasAnyRole(
+                    "CITIZEN", "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/missing-persons", "/api/missing-persons/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/nominations").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/nominations").hasAnyRole(
+                    "CITIZEN", "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/nominations", "/api/nominations/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/leave-requests", "/api/leave-requests/**").hasAnyRole(

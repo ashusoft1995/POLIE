@@ -48,12 +48,12 @@ public class TrafficReportService {
     }
 
     public TrafficReport createReport(TrafficReportRequest request, User submittedBy) {
-        log.info("Saving traffic report from: {}", request.getReporterName());
+        log.info("Saving traffic report");
 
         TrafficReport r = new TrafficReport();
-        r.setReporterName(nullSafe(request.getReporterName(), "Unknown"));
-        r.setReporterPhone(nullSafe(request.getReporterPhone(), ""));
-        r.setReporterEmail(request.getReporterEmail());
+        r.setReporterName(submittedBy == null ? "Unlinked Citizen" : nullSafe(submittedBy.getFullName(), "Citizen"));
+        r.setReporterPhone(submittedBy == null ? "" : nullSafe(submittedBy.getPhone(), ""));
+        r.setReporterEmail(submittedBy == null ? null : submittedBy.getEmail());
         r.setIncidentType(nullSafe(request.getIncidentType(), "OTHER"));
         r.setDescription(nullSafe(request.getDescription(), "-"));
         r.setLocation(nullSafe(request.getLocation(), "Unknown"));
@@ -65,6 +65,7 @@ public class TrafficReportService {
         r.setFatalitiesCount(request.getFatalitiesCount() != null ? request.getFatalitiesCount() : 0);
         r.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
         r.setSubmittedBy(submittedBy);
+        r.setCitizenNumber(submittedBy == null ? null : submittedBy.getCitizenNumber());
         r.setStatus(TrafficReport.ReportStatus.PENDING);
         r.setSubmittedAt(LocalDateTime.now());
         r.setReportNumber("TRF-" + LocalDateTime.now().getYear() + "-"

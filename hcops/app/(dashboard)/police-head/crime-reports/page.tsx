@@ -24,8 +24,7 @@ const STATUS_COLORS: Record<string, string> = {
 type Report = {
   id: number;
   caseNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   crimeType: string;
   description: string;
   incidentLocation: string;
@@ -88,7 +87,7 @@ export default function PoliceHeadCrimeReportsPage() {
     const q = search.toLowerCase();
     return (
       (!q ||
-        r.reporterName.toLowerCase().includes(q) ||
+        r.citizenNumber?.toLowerCase().includes(q) ||
         r.caseNumber?.toLowerCase().includes(q) ||
         r.crimeType.toLowerCase().includes(q) ||
         r.incidentLocation.toLowerCase().includes(q)) &&
@@ -274,8 +273,8 @@ export default function PoliceHeadCrimeReportsPage() {
                       {r.caseNumber}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[var(--navy)]">{r.reporterName}</p>
-                      <p className="text-xs text-[var(--slate)]">{r.reporterPhone}</p>
+                      <p className="text-xs text-[var(--muted)]">Citizen ID</p>
+                      <p className="font-semibold text-[var(--navy)]">{r.citizenNumber ?? "Unlinked"}</p>
                     </td>
                     <td className="px-4 py-3 text-[var(--charcoal)] font-medium">{r.crimeType}</td>
                     <td className="px-4 py-3 text-[var(--slate)] max-w-[160px]">
@@ -396,8 +395,7 @@ export default function PoliceHeadCrimeReportsPage() {
 
               <div className="grid grid-cols-2 gap-3 text-sm mb-3">
                 {[
-                  ["Reporter",  viewReport.reporterName],
-                  ["Phone",     viewReport.reporterPhone],
+                  ["Citizen ID", viewReport.citizenNumber ?? "Unlinked"],
                   ["Location",  viewReport.incidentLocation],
                   ["Date",      viewReport.incidentDate ? viewReport.incidentDate.split("T")[0] : "—"],
                   ["Submitted", viewReport.submittedAt ? viewReport.submittedAt.split("T")[0] : "—"],
@@ -482,7 +480,7 @@ export default function PoliceHeadCrimeReportsPage() {
               </h3>
               <p className="text-xs text-[var(--slate)] mt-0.5 mb-4">
                 <span className="font-semibold text-[var(--charcoal)]">{actionReport.crimeType}</span>
-                {" — "}{actionReport.reporterName}
+                {" — Citizen ID "}{actionReport.citizenNumber ?? "Unlinked"}
               </p>
 
               {actionType === "approve" && (

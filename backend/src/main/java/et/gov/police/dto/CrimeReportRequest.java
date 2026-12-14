@@ -3,6 +3,7 @@ package et.gov.police.dto;
 import java.time.LocalDateTime;
 
 public class CrimeReportRequest {
+    private String citizenNumber;
     private String reporterName;
     private String reporterPhone;
     private String reporterEmail;
@@ -13,6 +14,9 @@ public class CrimeReportRequest {
     private LocalDateTime incidentDate;
     private String suspectDescription;
     private Boolean isUrgent;
+
+    public String getCitizenNumber() { return citizenNumber; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
 
     public String getReporterName() { return reporterName; }
     public void setReporterName(String reporterName) { this.reporterName = reporterName; }

@@ -89,8 +89,9 @@ public class CrimeReportService {
     public CrimeReport submitReport(CrimeReportRequest request, User submittedBy) {
         validateCrimeReportRequest(request);
         CrimeReport report = new CrimeReport();
-        applyRequest(report, request);
+        applyRequest(report, request, submittedBy);
         report.setSubmittedBy(submittedBy);
+        report.setCitizenNumber(submittedBy == null ? null : submittedBy.getCitizenNumber());
         report.setStatus(CrimeReport.ReportStatus.PENDING);
         report.setSubmittedAt(LocalDateTime.now());
         report.setCaseNumber("RPT-" + LocalDateTime.now().getYear() + "-"
@@ -209,11 +210,12 @@ public class CrimeReportService {
                 details);
     }
 
-    private void applyRequest(CrimeReport report, CrimeReportRequest request) {
-        report.setReporterName(request.getReporterName().trim());
-        report.setReporterPhone(request.getReporterPhone().trim());
-        report.setReporterEmail(blankToNull(request.getReporterEmail()));
-        report.setReporterAddress(request.getReporterAddress().trim());
+    private void applyRequest(CrimeReport report, CrimeReportRequest request, User submittedBy) {
+        report.setReporterName(submittedBy == null || isBlank(submittedBy.getFullName())
+                ? "Unlinked Citizen" : submittedBy.getFullName());
+        report.setReporterPhone(submittedBy == null ? "" : nullSafe(submittedBy.getPhone(), ""));
+        report.setReporterEmail(submittedBy == null ? null : blankToNull(submittedBy.getEmail()));
+        report.setReporterAddress("WITHHELD");
         report.setCrimeType(request.getCrimeType().trim());
         report.setDescription(request.getDescription().trim());
         report.setIncidentLocation(request.getIncidentLocation().trim());
@@ -225,16 +227,6 @@ public class CrimeReportService {
     private void validateCrimeReportRequest(CrimeReportRequest request) {
         if (request == null) {
             throw new ValidationException("Crime report details are required.");
-        }
-        if (isBlank(request.getReporterName()) || request.getReporterName().trim().length() < 4) {
-            throw new ValidationException("Reporter name must be at least 4 characters.");
-        }
-        if (isBlank(request.getReporterPhone())
-                || !request.getReporterPhone().trim().matches("^(09|07)\\d{8}$")) {
-            throw new ValidationException("Phone must be 09/07 followed by 8 digits.");
-        }
-        if (isBlank(request.getReporterAddress())) {
-            throw new ValidationException("Reporter address is required.");
         }
         if (isBlank(request.getCrimeType())) {
             throw new ValidationException("Crime type is required.");
@@ -263,6 +255,10 @@ public class CrimeReportService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private String nullSafe(String value, String fallback) {
+        return isBlank(value) ? fallback : value.trim();
     }
 
     private String blankToNull(String value) {

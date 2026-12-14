@@ -9,7 +9,7 @@ import { crimeReportApi, casesApi, employeeApi } from "@/lib/api-client";
 /* forward = create a detective case from a crime report */
 
 type Report = {
-  id: number; caseNumber: string; reporterName: string;
+  id: number; caseNumber: string; citizenNumber?: string | null;
   crimeType: string; incidentLocation: string; incidentDate: string;
   description: string; status: string;
 };

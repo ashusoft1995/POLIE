@@ -47,17 +47,23 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<User> getAllEmployees() {
-        return userRepository.findAll();
+        return userRepository.findAll().stream()
+                .filter(user -> user.getRole() != Role.CITIZEN)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public User getEmployeeById(Long id) {
         return userRepository.findById(id)
+                .filter(user -> user.getRole() != Role.CITIZEN)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
     }
 
     @Transactional(readOnly = true)
     public List<User> getEmployeesByRole(Role role) {
+        if (role == Role.CITIZEN) {
+            return List.of();
+        }
         return userRepository.findByRole(role).stream()
                 .filter(User::isEnabled)
                 .toList();
@@ -147,7 +153,11 @@ public class EmployeeService {
 
     private Role parseRole(String role) {
         try {
-            return Role.valueOf(role.trim().toUpperCase(Locale.ROOT));
+            Role parsed = Role.valueOf(role.trim().toUpperCase(Locale.ROOT));
+            if (parsed == Role.CITIZEN) {
+                throw new ValidationException("Citizen accounts must be created through citizen sign-up.");
+            }
+            return parsed;
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new ValidationException("Invalid employee role.");
         }

@@ -3,7 +3,9 @@ package et.gov.police.controller;
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.MissingPersonRequest;
 import et.gov.police.model.MissingPerson;
+import et.gov.police.model.User;
 import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
+import et.gov.police.service.CitizenReportSubmitterResolver;
 import et.gov.police.service.MissingPersonService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,9 +19,13 @@ import java.util.List;
 public class MissingPersonController {
     
     private final MissingPersonService missingPersonService;
+    private final CitizenReportSubmitterResolver submitterResolver;
     
-    public MissingPersonController(MissingPersonService missingPersonService) {
+    public MissingPersonController(
+            MissingPersonService missingPersonService,
+            CitizenReportSubmitterResolver submitterResolver) {
         this.missingPersonService = missingPersonService;
+        this.submitterResolver = submitterResolver;
     }
     
     @PostMapping
@@ -27,8 +33,10 @@ public class MissingPersonController {
             @RequestBody MissingPersonRequest request,
             @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
+            User submitter = submitterResolver.resolve(
+                    principal == null ? null : principal.getUser(), request.getCitizenNumber());
             MissingPerson report = missingPersonService.submitReport(
-                    request, principal == null ? null : principal.getUser());
+                    request, submitter);
             return ResponseEntity.ok(new ApiResponse<>(true, "Missing person report submitted successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

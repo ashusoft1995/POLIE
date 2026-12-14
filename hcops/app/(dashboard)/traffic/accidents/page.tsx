@@ -15,8 +15,7 @@ import { trafficApi } from "@/lib/api-client";
 type Report = {
   id: number;
   reportNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   incidentType: string;
   description: string;
   location: string;
@@ -41,7 +40,7 @@ const SEV_COLOR: Record<string, string> = {
 };
 
 const emptyForm = {
-  reporterName: "", reporterPhone: "", reporterEmail: "",
+  citizenNumber: "",
   incidentType: "", location: "", incidentDate: "", incidentTime: "",
   vehiclePlateNumber: "", vehicleType: "", vehicleColor: "",
   injuredCount: "0", fatalitiesCount: "0",
@@ -51,10 +50,6 @@ type Errors = Partial<Record<keyof typeof emptyForm, string>>;
 
 function validate(f: typeof emptyForm): Errors {
   const e: Errors = {};
-  if (!f.reporterName.trim() || f.reporterName.trim().length < 3)
-    e.reporterName = "Reporter name required (min 3 chars).";
-  if (!f.reporterPhone.trim() || f.reporterPhone.trim().length < 7)
-    e.reporterPhone = "Valid phone number required.";
   if (!f.incidentType.trim()) e.incidentType = "Incident type is required.";
   if (!f.location.trim()) e.location = "Location is required.";
   if (!f.incidentDate) e.incidentDate = "Date is required.";
@@ -117,9 +112,7 @@ export default function TrafficAccidentsPage() {
         ? `${form.incidentDate}T${form.incidentTime || "00:00"}:00`
         : new Date().toISOString();
       await trafficApi.submit({
-        reporterName:       form.reporterName.trim(),
-        reporterPhone:      form.reporterPhone.trim(),
-        reporterEmail:      form.reporterEmail.trim() || null,
+        citizenNumber:      form.citizenNumber.trim() || null,
         incidentType:       form.incidentType.trim(),
         description:        form.description.trim(),
         location:           form.location.trim(),
@@ -150,7 +143,7 @@ export default function TrafficAccidentsPage() {
         r.reportNumber?.toLowerCase().includes(q) ||
         r.location?.toLowerCase().includes(q) ||
         r.incidentType?.toLowerCase().includes(q) ||
-        r.reporterName?.toLowerCase().includes(q)) &&
+        r.citizenNumber?.toLowerCase().includes(q)) &&
       (statusFilter === "All" || r.status === statusFilter)
     );
   });
@@ -273,7 +266,7 @@ export default function TrafficAccidentsPage() {
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
                     <p className="text-xs text-[var(--slate)]">
-                      Reporter: <span className="font-semibold text-[var(--charcoal)]">{r.reporterName}</span>
+                      Citizen ID: <span className="font-semibold text-[var(--charcoal)]">{r.citizenNumber ?? "Unlinked"}</span>
                     </p>
                     <button onClick={() => setViewItem(r)}
                       className="flex items-center gap-1.5 text-xs font-semibold text-[var(--green)] hover:underline">
@@ -310,8 +303,7 @@ export default function TrafficAccidentsPage() {
             </div>
             <div className="space-y-2 text-sm">
               {[
-                ["Reporter",    viewItem.reporterName],
-                ["Phone",       viewItem.reporterPhone],
+                ["Citizen ID",  viewItem.citizenNumber ?? "Unlinked"],
                 ["Location",    viewItem.location],
                 ["Date",        viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Status",      viewItem.status],
@@ -339,33 +331,13 @@ export default function TrafficAccidentsPage() {
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
 
           <p className="form-section-label">Reporter Information</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
-                Reporter Name <span className="text-red-500">*</span>
-              </label>
-              <input type="text" value={form.reporterName}
-                onChange={e => setField("reporterName", e.target.value)}
-                className={`input text-sm ${errors.reporterName ? "border-red-400" : ""}`}
-                placeholder="Full name" />
-              {errors.reporterName && <p className="text-[11px] text-red-500 mt-0.5">{errors.reporterName}</p>}
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
-                Phone <span className="text-red-500">*</span>
-              </label>
-              <input type="tel" value={form.reporterPhone}
-                onChange={e => setField("reporterPhone", e.target.value)}
-                className={`input text-sm ${errors.reporterPhone ? "border-red-400" : ""}`}
-                placeholder="+251…" />
-              {errors.reporterPhone && <p className="text-[11px] text-red-500 mt-0.5">{errors.reporterPhone}</p>}
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Email</label>
-              <input type="email" value={form.reporterEmail}
-                onChange={e => setField("reporterEmail", e.target.value)}
-                className="input text-sm" placeholder="Optional" />
-            </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+              Citizen account ID (optional)
+            </label>
+            <input type="text" value={form.citizenNumber}
+              onChange={e => setField("citizenNumber", e.target.value)}
+              className="input text-sm" placeholder="Example: 0001" maxLength={20} />
           </div>
 
           <p className="form-section-label">Incident Details</p>

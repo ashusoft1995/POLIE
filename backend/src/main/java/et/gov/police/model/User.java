@@ -39,6 +39,9 @@ public class User {
     @Column(length = 20)
     private String phone;
 
+    @Column(unique = true, length = 20)
+    private String citizenNumber;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;
@@ -138,6 +141,7 @@ public class User {
     public String        getPassword()            { return password; }
     public String        getFullName()            { return fullName; }
     public String        getPhone()               { return phone; }
+    public String        getCitizenNumber()        { return citizenNumber; }
     public Role          getRole()                { return role; }
     public String        getBadge()               { return badge; }
     public String        getRank()                { return rank; }
@@ -160,6 +164,7 @@ public class User {
     public void setPassword(String v)                 { this.password = v; }
     public void setFullName(String v)                 { this.fullName = v; }
     public void setPhone(String v)                    { this.phone = v; }
+    public void setCitizenNumber(String v)             { this.citizenNumber = v; }
     public void setRole(Role v)                       { this.role = v; }
     public void setBadge(String v)                    { this.badge = v; }
     public void setRank(String v)                     { this.rank = v; }

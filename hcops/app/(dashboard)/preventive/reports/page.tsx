@@ -19,8 +19,7 @@ const STATUS_COLORS: Record<string, string> = {
 type Report = {
   id: number;
   caseNumber: string;
-  reporterName: string;
-  reporterPhone: string;
+  citizenNumber?: string | null;
   crimeType: string;
   description: string;
   incidentLocation: string;
@@ -59,8 +58,8 @@ export default function PreventiveReportsPage() {
 
   function handleDownload(rep: Report) {
     const rows = [
-      ["Ref #", "Reporter", "Phone", "Crime Type", "Location", "Date", "Status", "Urgent"],
-      [rep.caseNumber, rep.reporterName, rep.reporterPhone, rep.crimeType,
+      ["Ref #", "Citizen ID", "Crime Type", "Location", "Date", "Status", "Urgent"],
+      [rep.caseNumber, rep.citizenNumber ?? "Unlinked", rep.crimeType,
         rep.incidentLocation, rep.incidentDate?.split("T")[0] ?? "", rep.status, rep.isUrgent ? "Yes" : "No"],
     ];
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -143,7 +142,7 @@ export default function PreventiveReportsPage() {
                         <p className="text-xs text-[var(--slate)]">
                           {rep.incidentLocation} · Submitted: {rep.submittedAt?.split("T")[0] ?? "—"}
                         </p>
-                        <p className="text-xs text-[var(--muted)] mt-0.5">Reporter: {rep.reporterName}</p>
+                        <p className="text-xs text-[var(--muted)] mt-0.5">Citizen ID: {rep.citizenNumber ?? "Unlinked"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-start sm:justify-end">
@@ -194,8 +193,7 @@ export default function PreventiveReportsPage() {
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mb-3">
               {[
-                ["Reporter",  viewItem.reporterName],
-                ["Phone",     viewItem.reporterPhone],
+                ["Citizen ID", viewItem.citizenNumber ?? "Unlinked"],
                 ["Location",  viewItem.incidentLocation],
                 ["Incident Date", viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Submitted", viewItem.submittedAt?.split("T")[0] ?? "—"],

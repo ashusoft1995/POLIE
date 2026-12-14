@@ -21,6 +21,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUsername(String username);
 
+    Optional<User> findByCitizenNumber(String citizenNumber);
+
+    java.util.List<User> findByRoleAndCitizenNumberIsNullOrderByIdAsc(et.gov.police.model.Role role);
+
     boolean existsByEmail(String email);
 
     boolean existsByUsername(String username);

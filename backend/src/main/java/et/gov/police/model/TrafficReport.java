@@ -19,6 +19,9 @@ public class TrafficReport {
     private String reporterPhone;
     
     private String reporterEmail;
+
+    @Column(length = 20)
+    private String citizenNumber;
     
     @Column(nullable = false)
     private String incidentType;
@@ -81,9 +84,13 @@ public class TrafficReport {
     
     // Getters
     public Long getId() { return id; }
+    @JsonIgnore
     public String getReporterName() { return reporterName; }
+    @JsonIgnore
     public String getReporterPhone() { return reporterPhone; }
+    @JsonIgnore
     public String getReporterEmail() { return reporterEmail; }
+    public String getCitizenNumber() { return citizenNumber; }
     public String getIncidentType() { return incidentType; }
     public String getDescription() { return description; }
     public String getLocation() { return location; }
@@ -107,6 +114,7 @@ public class TrafficReport {
     public void setReporterName(String reporterName) { this.reporterName = reporterName; }
     public void setReporterPhone(String reporterPhone) { this.reporterPhone = reporterPhone; }
     public void setReporterEmail(String reporterEmail) { this.reporterEmail = reporterEmail; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
     public void setIncidentType(String incidentType) { this.incidentType = incidentType; }
     public void setDescription(String description) { this.description = description; }
     public void setLocation(String location) { this.location = location; }

@@ -35,9 +35,14 @@ function validate(d: CitizenProfile): Errors {
 interface Props {
   initial: CitizenProfile;
   storageKey?: string;
+  citizenNumber?: string;
 }
 
-export default function CitizenProfileCard({ initial, storageKey = "hcops_citizen_profile" }: Props) {
+export default function CitizenProfileCard({
+  initial,
+  storageKey = "hcops_citizen_profile",
+  citizenNumber,
+}: Props) {
   const router = useRouter();
   const [profile, setProfile] = useState<CitizenProfile>(initial);
   const [draft, setDraft] = useState<CitizenProfile>(initial);
@@ -188,6 +193,7 @@ export default function CitizenProfileCard({ initial, storageKey = "hcops_citize
             <div className="text-center sm:text-left">
               <p className="text-lg font-extrabold" style={{ color: "var(--navy)" }}>{profile.name}</p>
               <p className="text-sm" style={{ color: "var(--slate)" }}>{profile.city}</p>
+              {citizenNumber && <p className="mt-1 text-xs font-mono font-semibold" style={{ color: "var(--green)" }}>Citizen ID: {citizenNumber}</p>}
               <div className="flex items-center gap-2 mt-2 justify-center sm:justify-start flex-wrap">
                 <span className="badge badge-green">Citizen</span>
                 <span className="badge badge-blue">Verified</span>

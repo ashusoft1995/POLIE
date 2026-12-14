@@ -3,6 +3,7 @@ package et.gov.police.dto;
 import java.time.LocalDateTime;
 
 public class MissingPersonRequest {
+    private String citizenNumber;
     private String reporterName;
     private String reporterPhone;
     private String reporterEmail;
@@ -19,6 +20,8 @@ public class MissingPersonRequest {
     private String circumstances;
     private String medicalConditions;
     private Boolean isCritical;
+
+
 
     public String getReporterName() { return reporterName; }
     public void setReporterName(String reporterName) { this.reporterName = reporterName; }
@@ -67,4 +70,7 @@ public class MissingPersonRequest {
     
     public Boolean getIsCritical() { return isCritical; }
     public void setIsCritical(Boolean isCritical) { this.isCritical = isCritical; }
+
+    public String getCitizenNumber() { return citizenNumber; }
+    public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
 }
