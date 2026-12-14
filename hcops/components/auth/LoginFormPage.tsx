@@ -65,18 +65,12 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!fpDone) return;
-    const timer = window.setTimeout(() => {
-      onClose();
-      router.push(`/forgot-password?email=${encodeURIComponent(fpEmail.trim())}`);
-    }, 2000);
-    return () => window.clearTimeout(timer);
+    onClose();
+    router.push(`/forgot-password?email=${encodeURIComponent(fpEmail.trim())}`);
   }, [fpDone, fpEmail, onClose, router]);
 
-  useEffect(() => {
-    if (!fpError) return;
-    const timer = window.setTimeout(() => setFpError(""), 2000);
-    return () => window.clearTimeout(timer);
-  }, [fpError]);
+  // fpError stays until user acts — no auto-clear
+
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
@@ -325,20 +319,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
       ? "w-full px-3 py-2 text-sm text-white rounded-lg outline-none transition-all"
       : glassInput;
 
-  useEffect(() => {
-    if (!error && !success) return;
-    const timer = window.setTimeout(() => {
-      setError("");
-      setSuccess("");
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, [error, success]);
+  // Errors and success messages stay until user acts — no auto-clear timer
 
   useEffect(() => {
     setShowPasswordReset(passwordReset);
-    if (!passwordReset) return;
-    const timer = window.setTimeout(() => setShowPasswordReset(false), 2000);
-    return () => window.clearTimeout(timer);
   }, [passwordReset]);
 
   useEffect(() => {
@@ -463,8 +447,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
       const found = mockUsers.find(
         (u) =>
           (u.email.toLowerCase() === id ||
-           u.username.toLowerCase() === id ||
-           u.name.toLowerCase() === id) &&
+            u.username.toLowerCase() === id ||
+            u.name.toLowerCase() === id) &&
           u.password === password,
       );
       if (found) {
@@ -526,11 +510,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         data-login-card
-        className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${
-          mode === "signup"
-            ? "max-h-[420px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
-            : "px-5 py-5 sm:px-7 sm:py-6"
-        }`}
+        className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${mode === "signup"
+          ? "max-h-[420px] overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-3"
+          : "px-5 py-5 sm:px-7 sm:py-6"
+          }`}
         style={{
           maxHeight: mode === "signup"
             ? `min(420px, calc(100dvh - ${asModal ? "2rem" : "3rem"}))`
@@ -575,11 +558,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setError("");
                 setSuccess("");
               }}
-              className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${
-                mode === tab
-                  ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
-                  : "font-semibold text-white hover:text-white"
-              }`}
+              className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${mode === tab
+                ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
+                : "font-semibold text-white hover:text-white"
+                }`}
             >
               {tab === "login" ? "Login" : "Sign Up"}
             </button>
@@ -931,7 +913,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                   ? "Signing in…"
                   : otpSent
                     ? "Verifying code…"
-                      : "Signing up…"}
+                    : "Signing up…"}
               </>
             ) : (
               mode === "login"

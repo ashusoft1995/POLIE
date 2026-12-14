@@ -13,24 +13,17 @@ function ForgotPasswordContent() {
   const searchParams = useSearchParams();
   const { dark } = useTheme();
 
-  const [step,       setStep]       = useState<Step>("email");
-  const [email,      setEmail]      = useState(() => searchParams.get("email") ?? "");
-  const [otp,        setOtp]        = useState("");
-  const [newPw,      setNewPw]      = useState("");
-  const [confirmPw,  setConfirmPw]  = useState("");
-  const [showPw,     setShowPw]     = useState(false);
-  const [loading,    setLoading]    = useState(false);
-  const [error,      setError]      = useState("");
-  const [message,    setMessage]    = useState("");
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
+  const [otp, setOtp] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (!error && !message) return;
-    const timer = window.setTimeout(() => {
-      setError("");
-      setMessage("");
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, [error, message]);
+  // Errors and messages stay until user acts — no auto-clear timer
 
   /* ── Step 1: request OTP ────────────────────────────────────── */
   async function handleRequestOtp(e: React.FormEvent) {
@@ -86,7 +79,7 @@ function ForgotPasswordContent() {
     e.preventDefault();
     setError("");
     if (newPw !== confirmPw) { setError("Passwords do not match."); return; }
-    if (newPw.length < 8)   { setError("Password must be at least 8 characters."); return; }
+    if (newPw.length < 8) { setError("Password must be at least 8 characters."); return; }
     setLoading(true);
     try {
       const res = await resetPasswordApi(email.trim(), otp.trim(), newPw);
@@ -99,7 +92,7 @@ function ForgotPasswordContent() {
   }
 
   const stepLabels = ["Request OTP", "Verify OTP", "New Password"];
-  const stepIndex  = step === "email" ? 0 : step === "otp" ? 1 : 2;
+  const stepIndex = step === "email" ? 0 : step === "otp" ? 1 : 2;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F4F7FB] px-4 py-12">
@@ -123,11 +116,10 @@ function ForgotPasswordContent() {
             <div className="flex items-center gap-2 mt-5">
               {stepLabels.map((label, i) => (
                 <div key={label} className="flex items-center gap-2">
-                  <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
-                    i < stepIndex   ? "bg-[#15803D] text-white" :
-                    i === stepIndex ? "bg-white text-[#102A43]" :
-                    "bg-white/20 text-white/60"
-                  }`}>
+                  <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all ${i < stepIndex ? "bg-[#15803D] text-white" :
+                      i === stepIndex ? "bg-white text-[#102A43]" :
+                        "bg-white/20 text-white/60"
+                    }`}>
                     <span>{i < stepIndex ? "✓" : i + 1}</span>
                     <span className="hidden sm:inline">{label}</span>
                   </div>
@@ -142,7 +134,7 @@ function ForgotPasswordContent() {
             {/* ── Step 1: Email ── */}
             <AnimatePresence mode="wait">
               {step === "email" && (
-                <motion.form key="email" initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-20 }}
+                <motion.form key="email" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
                   onSubmit={handleRequestOtp} className="space-y-5">
                   <div>
                     <p className="text-sm text-[#64748B] mb-5 leading-relaxed">
@@ -167,7 +159,7 @@ function ForgotPasswordContent() {
 
               {/* ── Step 2: OTP ── */}
               {step === "otp" && (
-                <motion.form key="otp" initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-20 }}
+                <motion.form key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
                   onSubmit={handleVerifyOtp} className="space-y-5">
                   <p className="text-sm text-[#64748B] mb-5 leading-relaxed">
                     {message || "Check your email for the 6-digit OTP. It expires in 15 minutes."}
@@ -197,7 +189,7 @@ function ForgotPasswordContent() {
 
               {/* ── Step 3: New Password ── */}
               {step === "reset" && (
-                <motion.form key="reset" initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-20 }}
+                <motion.form key="reset" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
                   onSubmit={handleReset} className="space-y-4">
                   <p className="text-sm text-[#64748B] mb-2">OTP verified! Set your new password.</p>
                   <div>
