@@ -135,10 +135,12 @@ export default function CitizenProfileCard({
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => router.back()}
-              className="p-2 rounded-xl transition-colors"
+              type="button"
+              onClick={() => router.push("/citizen")}
+              className="p-2 rounded-xl border border-[var(--border)] transition-colors hover:bg-[var(--surface)]"
               style={{ backgroundColor: "var(--surface2)", color: "var(--slate)" }}
-              aria-label="Go back"
+              aria-label="Back to dashboard"
+              title="Back to dashboard"
             >
               <ArrowLeft size={16} />
             </button>

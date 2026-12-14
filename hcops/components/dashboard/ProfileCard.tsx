@@ -1,7 +1,8 @@
 "use client";
 import { useState, useRef, useCallback, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Camera, Save, Edit3, X } from "lucide-react";
+import { Camera, Save, Edit3, X, ArrowLeft } from "lucide-react";
 import { User, Mail, Phone, MapPin, Shield } from "lucide-react";
 import Modal from "@/components/ui/modal";
 import FormField from "@/components/ui/FormField";
@@ -40,6 +41,10 @@ interface Props {
 }
 
 export default function ProfileCard({ initial, badgeVariant = "green", storageKey = "hcops_profile_avatar" }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const rootSegment = pathname.split("/").filter(Boolean)[0];
+  const backHref = rootSegment ? `/${rootSegment}` : "/";
   const [profile, setProfile] = useState<ProfileData>(initial);
   const [draft, setDraft] = useState<ProfileData>(initial);
   // avatar stored in localStorage so it persists across page refreshes
@@ -131,9 +136,21 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
 
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h2 className="text-xl font-bold" style={{ color: "var(--navy)" }}>My Profile</h2>
-            <p className="text-sm mt-0.5" style={{ color: "var(--slate)" }}>Your account information.</p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push(backHref)}
+              className="p-2 rounded-xl border border-[var(--border)] transition-colors hover:bg-[var(--surface)]"
+              style={{ backgroundColor: "var(--surface2)", color: "var(--slate)" }}
+              aria-label="Back to dashboard"
+              title="Back to dashboard"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <div>
+              <h2 className="text-xl font-bold" style={{ color: "var(--navy)" }}>My Profile</h2>
+              <p className="text-sm mt-0.5" style={{ color: "var(--slate)" }}>Your account information.</p>
+            </div>
           </div>
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={openEdit} className="btn-primary">
             <Edit3 size={14} /> Edit Profile
