@@ -4,10 +4,10 @@ import '@/styles/globals.css';
 import '@/styles/variables.css';
 
 export const metadata: Metadata = {
-  title: 'HCOPS Police Hub - Police Management System',
-  description: 'Comprehensive police management system with crime reporting, case tracking, and HR management',
-  keywords: 'police, management, crime, case tracking, HR',
-  authors: [{ name: 'HCOPS Team' }],
+  title: 'Hossana City Police',
+  description: 'Hossana City Online Police Station Management System — crime reporting, case tracking, and HR management',
+  keywords: 'Hossana Police, crime reporting, case management, Ethiopia',
+  authors: [{ name: 'Hossana City Police Station' }],
   viewport: {
     width: 'device-width',
     initialScale: 1,
@@ -18,14 +18,18 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'HCOPS Police Hub',
+    title: 'Hossana Police',
   },
   formatDetection: {
     telephone: false,
   },
   icons: {
-    icon: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/images/hossana-logo.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/images/hossana-city.png',
+    shortcut: '/favicon.svg',
   },
   manifest: '/manifest.json',
 };
@@ -40,6 +44,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* Favicon — Hossana Police logo */}
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="shortcut icon" href="/favicon.svg" />
         {/* Viewport meta tag for mobile responsiveness */}
         <meta
           name="viewport"
