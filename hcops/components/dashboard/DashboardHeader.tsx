@@ -5,12 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu, Bell, Search, LogOut, ChevronDown,
   Sun, Moon, Languages, UserCircle,
-  X, Settings, FileText, Calendar, Scale, AlertTriangle,
+  X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
 import { languages, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, leaveApi, courtReferralApi, casesApi } from "@/lib/api-client";
+import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi } from "@/lib/api-client";
 import { logoutAndRedirect } from "@/lib/session";
 
 interface Notification {
@@ -49,7 +49,9 @@ function saveSeenNotificationIds(ids: Iterable<string>) {
 }
 
 function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
+  const ts = new Date(iso).getTime();
+  if (!iso || Number.isNaN(ts)) return "recently";
+  const diff = Date.now() - ts;
   const mins = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
@@ -112,11 +114,32 @@ export default function DashboardHeader({
       role = String(JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}").role ?? "").toUpperCase();
     } catch { }
 
+    const canSeeStaffApprovals = role === "POLICE_HEAD";
     const canSeeCrimeReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
     const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
 
+    if (canSeeStaffApprovals) {
+      try {
+        const staff = await employeeRecordApi.getAll();
+        staff
+          .filter((s) => s.employmentStatus === "PENDING_APPROVAL")
+          .slice(0, 3)
+          .forEach((s) => {
+            items.push({
+              id: `emp-${s.id}`,
+              title: "Staff Registration Pending",
+              body: `HR registered ${s.fullName} (${s.badgeNumber} · ${s.department}) for approval.`,
+              time: timeAgo(s.createdAt),
+              read: false,
+              color: "blue",
+              icon: UserCheck,
+              href: `/police-head/staff-approvals?open=${s.id}`,
+            });
+          });
+      } catch { }
+    }
     if (canSeeCrimeReports) {
       try {
         const reports = await crimeReportApi.getByStatus("PENDING");
