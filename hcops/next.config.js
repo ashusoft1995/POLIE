@@ -86,6 +86,9 @@ const nextConfig = {
 
   // Trailing slash configuration
   trailingSlash: false,
+
+  // Turbopack config — required by Vercel (Next.js 16 default)
+  turbopack: {},
 };
 
 module.exports = withPWA(nextConfig);
