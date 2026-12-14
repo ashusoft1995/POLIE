@@ -67,6 +67,35 @@ public class EmailService {
         }
     }
 
+    public void sendOfficerActivationEmail(String toEmail, String fullName, String activationUrl) {
+        try {
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(senderAddress, "Hossana City Police Station");
+            helper.setTo(toEmail);
+            helper.setSubject("Activate your Hossana Police officer account");
+            helper.setText("""
+                <!DOCTYPE html>
+                <html>
+                <body style="margin:0;padding:24px;font-family:Arial,sans-serif;background:#F4F7FB;">
+                  <div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:28px;border:1px solid #E2E8F0;">
+                    <h1 style="margin:0 0 12px;color:#102A43;font-size:20px;">Hossana City Police</h1>
+                    <p style="color:#334E68;">Hello %s,</p>
+                    <p style="color:#475569;line-height:1.6;">Your officer account has been approved. Use the secure link below to set your password and activate your account.</p>
+                    <p style="margin:24px 0;"><a href="%s" style="background:#2563EB;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold;">Activate account</a></p>
+                    <p style="color:#64748B;font-size:13px;">This one-time link expires in 24 hours. If you did not expect this email, contact your administrator.</p>
+                  </div>
+                </body>
+                </html>
+                """.formatted(escapeHtml(fullName), escapeHtml(activationUrl)), true);
+            mailSender.send(message);
+            log.info("Officer activation email sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send officer activation email to {}", toEmail, e);
+            throw new RegistrationEmailException(e);
+        }
+    }
+
     @Async
     public void sendNotificationEmail(
             String toEmail, String recipientName, String subject, String notificationTitle, String details) {
@@ -107,7 +136,9 @@ public class EmailService {
         return value
                 .replace("&", "&amp;")
                 .replace("<", "&lt;")
-                .replace(">", "&gt;");
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     private String buildOtpHtml(String name, String otp) {

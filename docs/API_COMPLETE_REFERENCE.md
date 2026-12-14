@@ -186,6 +186,7 @@ PUBLIC (No auth required):
   - POST /api/auth/register
   - POST /api/auth/forgot-password
   - POST /api/auth/reset-password
+  - POST /api/auth/activate-account
 
 AUTHENTICATED (Any logged-in user):
   - GET /api/crime-reports (view own submissions)
@@ -498,6 +499,28 @@ The code is limited to five verification attempts. An expired code can be resent
 Accepts `{ "email": "citizen@example.com" }` and sends another OTP after the 60-second expiry/cooldown.
 
 ---
+
+### Officer account activation
+HR submits a staff record with an email address through `POST /api/employee-records`.
+An active Police Head approves it through `PUT /api/employee-records/{id}/review`,
+selecting `SYSTEM_ADMIN`, `HR`, `TRAFFIC`, `DETECTIVE`, or `PREVENTIVE` in the
+`role` field. Approval creates a disabled account and emails a one-time activation
+link that expires after 24 hours. The staff member sets and confirms a password with:
+
+```http
+POST /api/auth/activate-account
+Content-Type: application/json
+
+{
+  "token": "token-from-activation-link",
+  "password": "NewPassword123",
+  "confirmPassword": "NewPassword123"
+}
+```
+
+Activation enables the account; the officer can then sign in using the badge
+number or email address. If activation email delivery fails, approval is not
+completed and the request returns a service-unavailable error.
 
 ### POST /api/auth/forgot-password
 **Request password reset**

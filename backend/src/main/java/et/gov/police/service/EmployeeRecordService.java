@@ -9,24 +9,42 @@ import et.gov.police.model.Employee;
 import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.EmployeeRepository;
+import et.gov.police.repository.UserRepository;
 import org.springframework.data.domain.Sort;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 @Transactional
 public class EmployeeRecordService {
-    private final EmployeeRepository employeeRepository;
-    @Autowired
-    private EmailService emailService;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int ACTIVATION_TOKEN_BYTES = 32;
 
-    public EmployeeRecordService(EmployeeRepository employeeRepository) {
+    private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.frontend.url:http://localhost:3000}")
+    private String frontendUrl;
+
+    public EmployeeRecordService(
+            EmployeeRepository employeeRepository,
+            UserRepository userRepository,
+            EmailService emailService,
+            PasswordEncoder passwordEncoder) {
         this.employeeRepository = employeeRepository;
+        this.userRepository = userRepository;
+        this.emailService = emailService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +111,9 @@ public class EmployeeRecordService {
             throw new ValidationException("Only pending staff records can be reviewed.");
         }
 
+        if (request.approved()) {
+            activateRecord(employee, request.role());
+        }
         employee.setEmploymentStatus(request.approved()
                 ? Employee.EmploymentStatus.ACTIVE
                 : Employee.EmploymentStatus.REJECTED);
@@ -102,12 +123,66 @@ public class EmployeeRecordService {
                 ? null
                 : request.remarks().trim());
         Employee saved = employeeRepository.save(employee);
-        notifyEmployee(saved, request.approved() ? "Staff registration approved" : "Staff registration rejected",
-                request.approved()
-                        ? "Your staff registration for badge " + saved.getBadgeNumber() + " was approved."
-                        : "Your staff registration was rejected."
-                                + (request.remarks() == null ? "" : " Reason: " + request.remarks()));
+        if (request.approved()) {
+            User account = saved.getUser();
+            String token = newActivationToken();
+            account.setActivationTokenHash(AuthService.hashToken(token));
+            account.setActivationTokenExpiry(LocalDateTime.now().plusHours(24));
+            userRepository.save(account);
+            String activationUrl = frontendUrl.replaceAll("/+$", "")
+                    + "/activate-account?token=" + token;
+            emailService.sendOfficerActivationEmail(account.getEmail(), account.getFullName(), activationUrl);
+        } else {
+            notifyEmployee(saved, "Staff registration rejected",
+                    "Your staff registration was rejected."
+                            + (request.remarks() == null ? "" : " Reason: " + request.remarks()));
+        }
         return EmployeeRecordResponse.from(saved);
+    }
+
+    private void activateRecord(Employee employee, String requestedRole) {
+        Role role;
+        try {
+            role = Role.valueOf(requestedRole == null ? "" : requestedRole.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException("Select System Admin, HR, Traffic, Detective, or Preventive for the staff role.");
+        }
+        if (role != Role.SYSTEM_ADMIN && role != Role.HR && role != Role.TRAFFIC
+                && role != Role.DETECTIVE && role != Role.PREVENTIVE) {
+            throw new ValidationException("Select System Admin, HR, Traffic, Detective, or Preventive for the staff role.");
+        }
+        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
+            throw new ValidationException("An email address is required to activate an officer account.");
+        }
+
+        String email = employee.getEmail().trim().toLowerCase(Locale.ROOT);
+        String username = employee.getBadgeNumber().trim();
+        if (userRepository.existsByEmail(email)) {
+            throw new ValidationException("An account already exists for this email address.");
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new ValidationException("An account already exists for this badge number.");
+        }
+
+        User account = new User();
+        account.setUsername(username);
+        account.setEmail(email);
+        account.setFullName(employee.getFullName());
+        account.setPhone(employee.getPhone());
+        account.setRole(role);
+        account.setBadge(employee.getBadgeNumber());
+        account.setRank(employee.getRank());
+        account.setPassword(passwordEncoder.encode(newActivationToken()));
+        account.setEnabled(false);
+        account.setAccountActivated(false);
+        employee.setEmail(email);
+        employee.setUser(userRepository.save(account));
+    }
+
+    private String newActivationToken() {
+        byte[] bytes = new byte[ACTIVATION_TOKEN_BYTES];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private void notifyEmployee(Employee employee, String title, String details) {

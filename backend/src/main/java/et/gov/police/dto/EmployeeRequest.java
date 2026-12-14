@@ -30,7 +30,9 @@ public class EmployeeRequest {
              message = "Phone must start with 09 or 07 and have 10 digits")
     private String phone;
 
+    @NotBlank(message = "Email is required for account activation")
     @Email(message = "Invalid email address")
+    @Size(max = 150, message = "Email must be at most 150 characters")
     private String email;
 
     @NotBlank(message = "Address is required")

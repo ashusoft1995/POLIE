@@ -63,37 +63,9 @@ export default function SystemAdminUsersPage() {
     try {
       const data = await employeeApi.getAll();
       setUsers(data);
-    } catch {
-      setUsers([
-        {
-          id: 1,
-          fullName: "Head Habtamu Woldemariam",
-          email: "head@hossanapolice.gov.et",
-          role: "POLICE_HEAD",
-          badge: "PHD-001",
-          rank: "Head of Police",
-          enabled: true,
-        },
-        {
-          id: 2,
-          fullName: "Det. Abebe Girma",
-          email: "detective@hossanapolice.gov.et",
-          role: "DETECTIVE",
-          badge: "DET-012",
-          rank: "Detective Sergeant",
-          enabled: true,
-        },
-        {
-          id: 3,
-          fullName: "Admin Daniel Kebede",
-          email: "admin@hossanapolice.gov.et",
-          role: "SYSTEM_ADMIN",
-          badge: "ADM-001",
-          rank: "System Admin",
-          enabled: true,
-        },
-      ]);
-      addToast("Showing cached data.", "info");
+    } catch (error) {
+      setUsers([]);
+      addToast(error instanceof Error ? error.message : "Could not load user accounts.", "error");
     } finally {
       setLoading(false);
     }
@@ -148,10 +120,7 @@ export default function SystemAdminUsersPage() {
       await fetchUsers();
       setEditUser(null);
     } catch {
-      // Optimistic update
-      setUsers((us) => us.map((u) => (u.id === editUser.id ? { ...editUser } : u)));
-      addToast("User updated (local).", "success");
-      setEditUser(null);
+      addToast("Could not update this account. No changes were saved.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -168,8 +137,10 @@ export default function SystemAdminUsersPage() {
     try {
       await employeeApi.update(resetUser.id, { password: resetForm.password });
       addToast(`Password for ${resetUser.fullName} reset successfully.`, "success");
-    } catch {
-      addToast("Password reset (local).", "success");
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Could not reset this account password.", "error");
+      setSubmitting(false);
+      return;
     } finally {
       setSubmitting(false);
     }
@@ -178,6 +149,16 @@ export default function SystemAdminUsersPage() {
     setResetUser(null);
     Object.keys(emptyResetForm).forEach((key) => setResetFieldValue(key as keyof ResetFormData, ""));
     setShowPw(false);
+  }
+
+  async function handleToggleStatus(user: any) {
+    try {
+      await employeeApi.toggleStatus(user.id);
+      await fetchUsers();
+      addToast(`Account ${user.enabled === false ? "enabled" : "disabled"} successfully.`, "success");
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Could not change this account status.", "error");
+    }
   }
 
   function handleOpenAddModal() {
@@ -331,11 +312,8 @@ export default function SystemAdminUsersPage() {
                         {u.rank || "—"}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`badge ${u.enabled !== false ? "badge-green" : "badge-yellow"
-                            } text-[11px]`}
-                        >
-                          {u.enabled !== false ? "Active" : "Inactive"}
+                        <span className={`badge ${!u.accountActivated ? "badge-yellow" : u.enabled !== false ? "badge-green" : "badge-yellow"} text-[11px]`}>
+                          {!u.accountActivated ? "Activation pending" : u.enabled !== false ? "Active" : "Inactive"}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -353,6 +331,14 @@ export default function SystemAdminUsersPage() {
                             className="p-1.5 rounded-lg text-[var(--slate)] hover:text-red-600 hover:bg-red-50 transition-colors"
                           >
                             <Lock size={14} />
+                          </button>
+                          <button
+                            onClick={() => void handleToggleStatus(u)}
+                            disabled={!u.accountActivated}
+                            title={!u.accountActivated ? "Waiting for officer activation" : u.enabled === false ? "Enable account" : "Disable account"}
+                            className="p-1.5 rounded-lg text-[var(--slate)] hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {u.enabled === false ? <CheckCircle2 size={14} /> : <X size={14} />}
                           </button>
                         </div>
                       </td>

@@ -5,12 +5,15 @@ import { CheckCircle, RefreshCw, XCircle } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { employeeRecordApi, type EmployeeRecord } from "@/lib/api-client";
 
+type StaffRole = "SYSTEM_ADMIN" | "HR" | "TRAFFIC" | "DETECTIVE" | "PREVENTIVE";
+
 export default function StaffApprovalsPage() {
   const [records, setRecords] = useState<EmployeeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState<number | null>(null);
   const [rejecting, setRejecting] = useState<number | null>(null);
   const [reason, setReason] = useState("");
+  const [selectedRoles, setSelectedRoles] = useState<Record<number, StaffRole>>({});
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) => {
@@ -41,18 +44,27 @@ export default function StaffApprovalsPage() {
   }, [addToast]);
 
   async function review(record: EmployeeRecord, approved: boolean) {
+    const role = selectedRoles[record.id];
+    if (approved && !role) {
+      addToast("error", "Assign a staff role before approval.");
+      return;
+    }
     if (!approved && !reason.trim()) {
       addToast("error", "Provide a reason before rejecting this staff record.");
       return;
     }
     setSubmitting(record.id);
     try {
-      await employeeRecordApi.review(record.id, { approved, remarks: reason.trim() });
+      await employeeRecordApi.review(record.id, {
+        approved,
+        remarks: reason.trim(),
+        ...(approved ? { role } : {}),
+      });
       setRecords((items) => items.filter((item) => item.id !== record.id));
       setReason("");
       setRejecting(null);
       addToast("success", approved
-        ? `${record.fullName} approved and activated.`
+        ? `${record.fullName} approved. An account activation email was sent.`
         : `${record.fullName} rejected.`);
     } catch (error) {
       addToast("error", error instanceof Error ? error.message : "Could not save the staff decision.");
@@ -125,12 +137,31 @@ export default function StaffApprovalsPage() {
                   )}
 
                   <div className="flex flex-wrap gap-2">
+                    <label className="flex items-center gap-2 text-sm text-[var(--charcoal)]">
+                      Officer role
+                      <select
+                        value={selectedRoles[record.id] ?? ""}
+                        onChange={(event) => setSelectedRoles((roles) => ({
+                          ...roles,
+                          [record.id]: event.target.value as OfficerRole,
+                        }))}
+                        className="input min-w-36"
+                        aria-label={`Assign role to ${record.fullName}`}
+                      >
+                        <option value="">Select role…</option>
+                        <option value="SYSTEM_ADMIN">System Admin</option>
+                        <option value="HR">HR</option>
+                        <option value="TRAFFIC">Traffic</option>
+                        <option value="PREVENTIVE">Preventive</option>
+                        <option value="DETECTIVE">Detective</option>
+                      </select>
+                    </label>
                     <button
                       onClick={() => void review(record, true)}
-                      disabled={submitting === record.id}
+                      disabled={submitting === record.id || !selectedRoles[record.id]}
                       className="inline-flex items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                     >
-                      <CheckCircle size={15} /> Approve and activate
+                      <CheckCircle size={15} /> Approve and send activation
                     </button>
                     {rejecting === record.id ? (
                       <>

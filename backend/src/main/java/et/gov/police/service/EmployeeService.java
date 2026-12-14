@@ -103,6 +103,9 @@ public class EmployeeService {
 
     public void toggleEmployeeStatus(Long id) {
         User user = getEmployeeById(id);
+        if (!user.isAccountActivated()) {
+            throw new ValidationException("An officer account cannot be enabled or disabled before activation.");
+        }
         user.setEnabled(!user.isEnabled());
         userRepository.save(user);
     }

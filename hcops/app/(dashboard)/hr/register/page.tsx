@@ -39,7 +39,7 @@ const validationRules = {
   idNumber: [validateRequired, validateMinLength(5)],
   gender: [],
   phone: [validateRequired, validateEthiopianPhone],
-  email: [(val: string) => validateEmail(val)],
+  email: [validateRequired, validateEmail],
   address: [validateRequired, validateMinLength(4)],
   badge: [validateRequired, validateBadge],
   rank: [validateRequired],
@@ -132,7 +132,7 @@ export default function HRRegisterPage() {
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Staff Registration</h2>
             <p className="text-sm text-[var(--slate)] mt-0.5">Create and manage police personnel records.</p>
-            <p className="text-xs text-[var(--muted)] mt-1">This creates a staff record only; system access can be provisioned separately.</p>
+            <p className="text-xs text-[var(--muted)] mt-1">Police Head approval assigns an officer role and sends a secure account activation link.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -296,6 +296,7 @@ export default function HRRegisterPage() {
                   label="Email"
                   placeholder="officer@hpd.gov.et"
                   type="email"
+                  required
                   value={form.email}
                   onChange={(e) => setFieldValue("email", e.target.value)}
                   onBlur={() => setFieldTouched("email")}

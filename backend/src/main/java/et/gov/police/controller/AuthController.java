@@ -78,6 +78,13 @@ public class AuthController {
         return ResponseEntity.status(response.isSuccess() ? 200 : 400).body(response);
     }
 
+    @PostMapping("/activate-account")
+    public ResponseEntity<ApiResponse<Void>> activateOfficerAccount(
+            @RequestBody ActivateAccountRequest request) {
+        ApiResponse<Void> response = authService.activateOfficerAccount(request);
+        return ResponseEntity.status(response.isSuccess() ? 200 : 400).body(response);
+    }
+
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<String>> health() {
         return ResponseEntity.ok(ApiResponse.ok("Hossana Police Backend is running", "UP"));

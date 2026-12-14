@@ -1,6 +1,7 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.ApiResponse;
+import et.gov.police.dto.ActivateAccountRequest;
 import et.gov.police.dto.CitizenRegistrationRequest;
 import et.gov.police.dto.CitizenSignupOtpRequest;
 import et.gov.police.dto.EmployeeRegistrationRequest;
@@ -22,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
@@ -64,7 +67,7 @@ public class AuthService {
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             return ApiResponse.error("Invalid username/email or password.");
         }
-        if (!user.isEnabled() || user.isAccountLocked()) {
+        if (!user.isAccountActivated() || !user.isEnabled() || user.isAccountLocked()) {
             return ApiResponse.error("This account is disabled or locked.");
         }
 
@@ -87,6 +90,31 @@ public class AuthService {
                         .build())
                 .build();
         return ApiResponse.success("Login successful.", response);
+    }
+
+    public ApiResponse<Void> activateOfficerAccount(ActivateAccountRequest request) {
+        if (request == null || request.token() == null || request.token().isBlank()) {
+            return ApiResponse.error("A valid activation link is required.");
+        }
+        if (request.password() == null || request.password().length() < 8) {
+            return ApiResponse.error("Password must be at least 8 characters.");
+        }
+        if (!request.password().equals(request.confirmPassword())) {
+            return ApiResponse.error("Passwords do not match.");
+        }
+
+        User user = userRepository.findByActivationTokenHash(hashToken(request.token()))
+                .orElse(null);
+        if (user == null || !user.hasValidActivationTokenAt(LocalDateTime.now())) {
+            return ApiResponse.error("This activation link is invalid, expired, or already used.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.clearActivationToken();
+        user.setAccountActivated(true);
+        user.setEnabled(true);
+        userRepository.save(user);
+        return ApiResponse.success("Your officer account is activated. You can now sign in.");
     }
 
     public ApiResponse<Void> forgotPassword(ForgotPasswordRequest request) {
@@ -318,5 +346,15 @@ public class AuthService {
 
     private String newSignupOtp() {
         return String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+    }
+
+    public static String hashToken(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable.", e);
+        }
     }
 }

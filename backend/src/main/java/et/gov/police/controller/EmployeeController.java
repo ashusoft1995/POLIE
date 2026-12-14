@@ -7,6 +7,7 @@ import et.gov.police.model.User;
 import et.gov.police.service.EmployeeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class EmployeeController {
     }
     
     @PostMapping
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<User>> registerEmployee(@RequestBody EmployeeRegistrationRequest request) {
         try {
             User employee = employeeService.registerEmployee(request);
@@ -58,6 +60,7 @@ public class EmployeeController {
     }
     
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<User>> updateEmployee(
             @PathVariable Long id,
             @RequestBody EmployeeRegistrationRequest request) {
@@ -70,6 +73,7 @@ public class EmployeeController {
     }
     
     @PostMapping("/{id}/toggle-status")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<String>> toggleEmployeeStatus(@PathVariable Long id) {
         try {
             employeeService.toggleEmployeeStatus(id);
@@ -80,6 +84,7 @@ public class EmployeeController {
     }
     
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<String>> deleteEmployee(@PathVariable Long id) {
         try {
             employeeService.deleteEmployee(id);

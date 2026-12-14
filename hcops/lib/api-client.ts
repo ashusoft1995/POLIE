@@ -134,7 +134,7 @@ export interface EmployeeRecord {
 export const employeeRecordApi = {
   getAll:  ()                         => api.get<EmployeeRecord[]>("/api/employee-records"),
   create:  (body: Record<string, unknown>) => api.post<EmployeeRecord>("/api/employee-records", body),
-  review:  (id: number, body: { approved: boolean; remarks?: string }) =>
+  review:  (id: number, body: { approved: boolean; remarks?: string; role?: "DETECTIVE" | "PREVENTIVE" }) =>
     api.put<EmployeeRecord>(`/api/employee-records/${id}/review`, body),
 };
 
@@ -206,6 +206,8 @@ export const courtReferralApi = {
 // Auth
 export const authApi = {
   login:         (body: any) => api.post<any>("/api/auth/login", body),
+  activateAccount: (body: { token: string; password: string; confirmPassword: string }) =>
+    api.post<void>("/api/auth/activate-account", body),
   forgotPw:      (email: string) => api.post<any>("/api/auth/forgot-password", { email }),
   verifyOtp:     (email: string, otp: string) => api.post<any>("/api/auth/verify-otp", { email, otp }),
   resetPassword: (email: string, otp: string, newPassword: string) =>

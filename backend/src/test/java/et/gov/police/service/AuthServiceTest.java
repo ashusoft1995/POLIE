@@ -2,6 +2,7 @@ package et.gov.police.service;
 
 import et.gov.police.dto.CitizenRegistrationRequest;
 import et.gov.police.dto.CitizenSignupOtpRequest;
+import et.gov.police.dto.ActivateAccountRequest;
 import et.gov.police.dto.ResetPasswordRequest;
 import et.gov.police.dto.VerifyOtpRequest;
 import et.gov.police.exception.ValidationException;
@@ -192,6 +193,74 @@ class AuthServiceTest {
         assertEquals("hashed-new-password", user.getPassword());
         assertEquals(null, user.getResetOtp());
         assertEquals(null, user.getResetOtpExpiry());
+    }
+
+    @Test
+    void officerActivationSetsPasswordEnablesAccountAndConsumesTokenOnce() {
+        User user = User.builder()
+                .username("BADGE-123")
+                .email("officer@example.com")
+                .password("random-hash")
+                .fullName("Officer Example")
+                .role(Role.DETECTIVE)
+                .enabled(false)
+                .accountActivated(false)
+                .build();
+        String activationToken = "one-time-activation-token";
+        user.setActivationTokenHash(AuthService.hashToken(activationToken));
+        user.setActivationTokenExpiry(LocalDateTime.now().plusHours(1));
+        when(userRepository.findByActivationTokenHash(AuthService.hashToken(activationToken)))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("new-secure-password")).thenReturn("hashed-new-password");
+
+        var result = authService.activateOfficerAccount(
+                new ActivateAccountRequest(activationToken, "new-secure-password", "new-secure-password"));
+
+        assertTrue(result.isSuccess());
+        assertEquals("hashed-new-password", user.getPassword());
+        assertTrue(user.isAccountActivated());
+        assertTrue(user.isEnabled());
+        assertEquals(null, user.getActivationTokenHash());
+        assertEquals(null, user.getActivationTokenExpiry());
+
+        var repeated = authService.activateOfficerAccount(
+                new ActivateAccountRequest(activationToken, "new-secure-password", "new-secure-password"));
+        assertFalse(repeated.isSuccess());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void expiredOfficerActivationTokenIsRejectedWithoutChangingAccount() {
+        User user = User.builder()
+                .username("BADGE-123")
+                .email("officer@example.com")
+                .password("random-hash")
+                .role(Role.PREVENTIVE)
+                .enabled(false)
+                .accountActivated(false)
+                .build();
+        String activationToken = "expired-token";
+        user.setActivationTokenHash(AuthService.hashToken(activationToken));
+        user.setActivationTokenExpiry(LocalDateTime.now().minusSeconds(1));
+        when(userRepository.findByActivationTokenHash(AuthService.hashToken(activationToken)))
+                .thenReturn(Optional.of(user));
+
+        var result = authService.activateOfficerAccount(
+                new ActivateAccountRequest(activationToken, "new-secure-password", "new-secure-password"));
+
+        assertFalse(result.isSuccess());
+        assertFalse(user.isAccountActivated());
+        assertFalse(user.isEnabled());
+        verify(userRepository, never()).save(user);
+    }
+
+    @Test
+    void officerActivationRejectsMismatchedPasswords() {
+        var result = authService.activateOfficerAccount(
+                new ActivateAccountRequest("token", "new-secure-password", "different-password"));
+
+        assertFalse(result.isSuccess());
+        verifyNoInteractions(userRepository, passwordEncoder);
     }
 
     @Test

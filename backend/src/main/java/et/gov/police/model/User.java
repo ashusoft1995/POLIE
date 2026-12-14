@@ -52,8 +52,18 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default true")
+    private boolean accountActivated = true;
+
     @Column(nullable = false)
     private boolean accountLocked = false;
+
+    @JsonIgnore
+    @Column(length = 64)
+    private String activationTokenHash;
+
+    @JsonIgnore
+    private LocalDateTime activationTokenExpiry;
 
     @Column(length = 6)
     @JsonIgnore
@@ -86,6 +96,7 @@ public class User {
         this.badge                = b.badge;
         this.rank                 = b.rank;
         this.enabled              = b.enabled;
+        this.accountActivated    = b.accountActivated;
         this.accountLocked        = b.accountLocked;
         this.failedLoginAttempts  = b.failedLoginAttempts;
     }
@@ -102,6 +113,7 @@ public class User {
         private String  badge;
         private String  rank;
         private boolean enabled             = true;
+        private boolean accountActivated   = true;
         private boolean accountLocked       = false;
         private int     failedLoginAttempts = 0;
 
@@ -114,6 +126,7 @@ public class User {
         public Builder badge(String v)               { this.badge = v; return this; }
         public Builder rank(String v)                { this.rank = v; return this; }
         public Builder enabled(boolean v)            { this.enabled = v; return this; }
+        public Builder accountActivated(boolean v)   { this.accountActivated = v; return this; }
         public Builder accountLocked(boolean v)      { this.accountLocked = v; return this; }
         public User build()                          { return new User(this); }
     }
@@ -129,7 +142,10 @@ public class User {
     public String        getBadge()               { return badge; }
     public String        getRank()                { return rank; }
     public boolean       isEnabled()              { return enabled; }
+    public boolean       isAccountActivated()     { return accountActivated; }
     public boolean       isAccountLocked()        { return accountLocked; }
+    public String        getActivationTokenHash() { return activationTokenHash; }
+    public LocalDateTime getActivationTokenExpiry() { return activationTokenExpiry; }
     public String        getResetOtp()            { return resetOtp; }
     public LocalDateTime getResetOtpExpiry()      { return resetOtpExpiry; }
     public int           getFailedLoginAttempts() { return failedLoginAttempts; }
@@ -148,7 +164,10 @@ public class User {
     public void setBadge(String v)                    { this.badge = v; }
     public void setRank(String v)                     { this.rank = v; }
     public void setEnabled(boolean v)                 { this.enabled = v; }
+    public void setAccountActivated(boolean v)        { this.accountActivated = v; }
     public void setAccountLocked(boolean v)           { this.accountLocked = v; }
+    public void setActivationTokenHash(String v)      { this.activationTokenHash = v; }
+    public void setActivationTokenExpiry(LocalDateTime v) { this.activationTokenExpiry = v; }
     public void setResetOtp(String v)                 { this.resetOtp = v; }
     public void setResetOtpExpiry(LocalDateTime v)    { this.resetOtpExpiry = v; }
     public void setFailedLoginAttempts(int v)         { this.failedLoginAttempts = v; }
@@ -165,5 +184,17 @@ public class User {
     public void clearResetOtp() {
         this.resetOtp = null;
         this.resetOtpExpiry = null;
+    }
+
+    public boolean hasValidActivationTokenAt(LocalDateTime now) {
+        return !accountActivated
+                && activationTokenHash != null
+                && activationTokenExpiry != null
+                && now.isBefore(activationTokenExpiry);
+    }
+
+    public void clearActivationToken() {
+        this.activationTokenHash = null;
+        this.activationTokenExpiry = null;
     }
 }

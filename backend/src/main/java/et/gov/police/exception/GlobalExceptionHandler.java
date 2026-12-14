@@ -67,6 +67,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
     }
 
+    @ExceptionHandler(RegistrationEmailException.class)
+    public ResponseEntity<ErrorResponse> handleRegistrationEmailException(
+            RegistrationEmailException ex,
+            WebRequest request) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+            .status("error")
+            .code("EMAIL_DELIVERY_FAILED")
+            .message(ex.getMessage())
+            .path(request.getDescription(false).replace("uri=", ""))
+            .timestamp(LocalDateTime.now())
+            .build();
+        return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
     /**
      * Handle authentication exceptions
      */
