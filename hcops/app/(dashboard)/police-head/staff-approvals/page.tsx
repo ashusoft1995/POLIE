@@ -6,6 +6,7 @@ import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { employeeRecordApi, type EmployeeRecord } from "@/lib/api-client";
 
 type StaffRole = "SYSTEM_ADMIN" | "HR" | "TRAFFIC" | "DETECTIVE" | "PREVENTIVE";
+type ApprovalRole = "DETECTIVE" | "PREVENTIVE" | "TRAFFIC" | "HR" | "SYSTEM_ADMIN";
 
 export default function StaffApprovalsPage() {
   const [records, setRecords] = useState<EmployeeRecord[]>([]);
@@ -58,7 +59,7 @@ export default function StaffApprovalsPage() {
       await employeeRecordApi.review(record.id, {
         approved,
         remarks: reason.trim(),
-        ...(approved ? { role } : {}),
+        ...(approved && role ? { role: role as "DETECTIVE" | "PREVENTIVE" } : {}),
       });
       setRecords((items) => items.filter((item) => item.id !== record.id));
       setReason("");
@@ -143,7 +144,7 @@ export default function StaffApprovalsPage() {
                         value={selectedRoles[record.id] ?? ""}
                         onChange={(event) => setSelectedRoles((roles) => ({
                           ...roles,
-                          [record.id]: event.target.value as OfficerRole,
+                          [record.id]: event.target.value as StaffRole,
                         }))}
                         className="input min-w-36"
                         aria-label={`Assign role to ${record.fullName}`}

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
@@ -159,7 +159,7 @@ export default function TrafficPage() {
         injuredCount: data.injuriesFlag ? 1 : 0,
         policeNotified: true,
       });
-      return result?.data?.reportNumber || result?.data?.caseNumber || result?.reportNumber || result?.caseNumber ||
+      return (result as any)?.data?.reportNumber || (result as any)?.data?.caseNumber || (result as any)?.reportNumber || (result as any)?.caseNumber ||
         `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     } catch {
       const caseNum = `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
