@@ -30,8 +30,11 @@ export default function HRDashboard() {
     return () => { active = false; };
   }, [addToast]);
 
+  const approvedOfficers = officers.filter(
+    (o) => o.employmentStatus !== "PENDING_APPROVAL" && o.employmentStatus !== "REJECTED"
+  );
   const pendingLeave = leaveRequests.filter((request) => request.status === "PENDING");
-  const onLeave = officers.filter((officer) => officer.employmentStatus === "ON_LEAVE").length;
+  const onLeave = approvedOfficers.filter((officer) => officer.employmentStatus === "ON_LEAVE").length;
 
   const dashboardContent = (
     <div className="space-y-6">
@@ -102,7 +105,7 @@ export default function HRDashboard() {
               <Link href="/hr/officers" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">View all <ArrowRight size={12} /></Link>
             </div>
             <StaggerParent className="space-y-2">
-              {officers.slice(0, 4).map(o => (
+              {approvedOfficers.slice(0, 4).map(o => (
                 <StaggerChild key={o.id}>
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-600 to-green-800 flex items-center justify-center text-white text-xs font-bold shrink-0">
@@ -116,7 +119,7 @@ export default function HRDashboard() {
                   </div>
                 </StaggerChild>
               ))}
-              {officers.length === 0 && (
+              {approvedOfficers.length === 0 && (
                 <p className="py-5 text-center text-sm text-[var(--muted)]">No staff records found.</p>
               )}
             </StaggerParent>

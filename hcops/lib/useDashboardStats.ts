@@ -63,7 +63,9 @@ export function useDashboardStats(): DashboardStats {
         s.urgentReports  = r.filter(x => x.isUrgent === true).length;
       }
       if (employees.status === "fulfilled") {
-        const e = employees.value;
+        const e = employees.value.filter(
+          x => x.employmentStatus !== "PENDING_APPROVAL" && x.employmentStatus !== "REJECTED"
+        );
         s.totalEmployees  = e.length;
         s.activeEmployees = e.filter(x => x.employmentStatus === "ACTIVE").length;
       }

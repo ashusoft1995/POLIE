@@ -83,7 +83,14 @@ export default function HRRegisterPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    const approvedOfficers = officers.filter(
+    (o) => o.employmentStatus !== "PENDING_APPROVAL" && o.employmentStatus !== "REJECTED"
+  );
+  const pendingOfficers = officers.filter(
+    (o) => o.employmentStatus === "PENDING_APPROVAL"
+  );
+
+  return () => { active = false; };
   }, [addToast]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -109,7 +116,7 @@ export default function HRRegisterPage() {
         department: form.department,
         joiningDate: form.joiningDate,
       });
-      addToast(`Staff record for ${form.fullName} was submitted for Police Head approval.`, "success");
+      addToast(`${form.fullName} sent to Police Head. Waiting for approval.`, "success");
       setOpen(false);
       resetForm();
       void fetchOfficers();
@@ -124,6 +131,13 @@ export default function HRRegisterPage() {
     resetForm();
     setOpen(true);
   }
+
+  const approvedOfficers = officers.filter(
+    (o) => o.employmentStatus !== "PENDING_APPROVAL" && o.employmentStatus !== "REJECTED"
+  );
+  const pendingOfficers = officers.filter(
+    (o) => o.employmentStatus === "PENDING_APPROVAL"
+  );
 
   return (
     <>
@@ -155,24 +169,48 @@ export default function HRRegisterPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-[var(--navy)]">{officers.length}</p>
+            <p className="text-2xl font-extrabold text-[var(--navy)]">{approvedOfficers.length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">Total Staff Records</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-blue-600">{officers.filter((o) => o.department === "CID").length}</p>
+            <p className="text-2xl font-extrabold text-blue-600">{approvedOfficers.filter((o) => o.department === "CID").length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">CID Staff</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-green-600">{officers.filter((o) => o.department === "HR").length}</p>
+            <p className="text-2xl font-extrabold text-green-600">{approvedOfficers.filter((o) => o.department === "HR").length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">HR Staff</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-            <p className="text-2xl font-extrabold text-amber-600">{officers.filter((o) => o.employmentStatus === "PENDING_APPROVAL").length}</p>
+            <p className="text-2xl font-extrabold text-amber-600">{pendingOfficers.length}</p>
             <p className="text-xs text-[var(--slate)] mt-1">Awaiting Head Approval</p>
           </motion.div>
         </div>
 
-        {/* Officers Table */}
+        {/* Awaiting Police Head Approval */}
+        {!loading && pendingOfficers.length > 0 && (
+          <div className="card overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border)] bg-amber-50/60 dark:bg-amber-900/10 flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                Awaiting Head Approval ({pendingOfficers.length})
+              </p>
+              <span className="text-[11px] text-[var(--muted)]">Not counted in Total Staff Records until approved</span>
+            </div>
+            <div className="divide-y divide-[var(--border)]">
+              {pendingOfficers.map((o) => (
+                <div key={o.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="font-mono text-xs text-[var(--slate)]">{o.badgeNumber}</span>
+                    <span className="font-semibold text-[var(--navy)] truncate">{o.fullName}</span>
+                    <span className="text-xs text-[var(--slate)]">{o.rank} · {o.department}</span>
+                  </div>
+                  <span className="badge badge-yellow">WAITING HEAD APPROVAL</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Approved Officers Table */}
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -196,7 +234,7 @@ export default function HRRegisterPage() {
                     </td>
                   </tr>
                 ) : (
-                  officers.map((o) => (
+                  approvedOfficers.map((o) => (
                     <tr key={o.id} className="hover:bg-[var(--surface2)] transition-colors">
                       <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
                         {o.badgeNumber}
@@ -216,10 +254,10 @@ export default function HRRegisterPage() {
                     </tr>
                   ))
                 )}
-                {!loading && officers.length === 0 && (
+                {!loading && approvedOfficers.length === 0 && (
                   <tr>
                     <td colSpan={7} className="px-4 py-10 text-center text-[var(--muted)] text-sm">
-                      No staff records found.
+                      No approved staff records yet.
                     </td>
                   </tr>
                 )}

@@ -50,7 +50,11 @@ export default function HROfficersPage() {
     return () => { active = false; };
   }, [addToast]);
 
-  const filtered = officers.filter(o => {
+  const approvedOfficers = officers.filter(
+    (o) => o.employmentStatus !== "PENDING_APPROVAL" && o.employmentStatus !== "REJECTED"
+  );
+
+  const filtered = approvedOfficers.filter(o => {
     const q = search.toLowerCase();
     return (!q || o.fullName.toLowerCase().includes(q) || o.badgeNumber.toLowerCase().includes(q)) &&
            (departmentFilter === "All" || o.department === departmentFilter);
@@ -72,10 +76,10 @@ export default function HROfficersPage() {
 
         <StaggerParent className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label:"Total",      value:officers.length,                                        icon:Users },
-            { label:"Active",     value:officers.filter(o=>o.employmentStatus==="ACTIVE").length, icon:Badge },
-            { label:"CID Staff",  value:officers.filter(o=>o.department==="CID").length,          icon:Users },
-            { label:"On Leave",   value:officers.filter(o=>o.employmentStatus==="ON_LEAVE").length, icon:Clock },
+            { label:"Total",      value:approvedOfficers.length,                                        icon:Users },
+            { label:"Active",     value:approvedOfficers.filter(o=>o.employmentStatus==="ACTIVE").length, icon:Badge },
+            { label:"CID Staff",  value:approvedOfficers.filter(o=>o.department==="CID").length,          icon:Users },
+            { label:"On Leave",   value:approvedOfficers.filter(o=>o.employmentStatus==="ON_LEAVE").length, icon:Clock },
           ].map(s => (
             <StaggerChild key={s.label}>
               <motion.div whileHover={{y:-4}} className="card p-5">
