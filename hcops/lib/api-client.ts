@@ -213,3 +213,14 @@ export const authApi = {
   resetPassword: (email: string, otp: string, newPassword: string) =>
     api.post<any>("/api/auth/reset-password", { email, otp, newPassword }),
 };
+
+export interface CitizenReportStatus {
+  referenceNumber: string;
+  type: string;
+  status: string;
+  submittedAt: string;
+}
+
+export const citizenReportsApi = {
+  getMine: () => api.get<CitizenReportStatus[]>("/api/citizen/reports"),
+};

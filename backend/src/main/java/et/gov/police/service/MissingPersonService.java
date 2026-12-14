@@ -30,8 +30,13 @@ public class MissingPersonService {
     }
 
     public MissingPerson submitReport(MissingPersonRequest request) {
+        return submitReport(request, null);
+    }
+
+    public MissingPerson submitReport(MissingPersonRequest request, User submittedBy) {
         validateRequest(request);
         MissingPerson person = new MissingPerson();
+        person.setSubmittedBy(submittedBy);
         person.setReporterName(request.getReporterName().trim());
         person.setReporterPhone(request.getReporterPhone().trim());
         person.setReporterEmail(request.getReporterEmail());

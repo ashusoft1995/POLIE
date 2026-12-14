@@ -3,8 +3,10 @@ package et.gov.police.controller;
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.NominationRequest;
 import et.gov.police.model.Nomination;
+import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 import et.gov.police.service.NominationService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,9 +23,12 @@ public class NominationController {
     }
     
     @PostMapping
-    public ResponseEntity<ApiResponse<Nomination>> submitNomination(@RequestBody NominationRequest request) {
+    public ResponseEntity<ApiResponse<Nomination>> submitNomination(
+            @RequestBody NominationRequest request,
+            @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
-            Nomination nomination = nominationService.submitNomination(request);
+            Nomination nomination = nominationService.submitNomination(
+                    request, principal == null ? null : principal.getUser());
             return ResponseEntity.ok(new ApiResponse<>(true, "Nomination submitted successfully", nomination));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

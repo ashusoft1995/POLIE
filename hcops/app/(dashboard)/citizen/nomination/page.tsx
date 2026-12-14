@@ -44,7 +44,6 @@ export default function NominationPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
-  const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
   const submissions = useCitizenSubmissions("nomination");
   const statuses = toSubmissionStatuses(submissions);
@@ -79,15 +78,6 @@ export default function NominationPage() {
         createdAt: new Date().toISOString(),
         description: values.category,
       });
-      const phone = (values.nominatorPhone || "").replace(/\D/g, "");
-      const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
-      setTrackPin(pin);
-      try {
-        const saved = JSON.parse(localStorage.getItem("hcops_nominations") || "[]");
-        const idx = saved.findIndex((r: { caseNumber?: string }) => r.caseNumber === caseNum);
-        if (idx >= 0) saved[idx].pin = pin; else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
-        localStorage.setItem("hcops_nominations", JSON.stringify(saved));
-      } catch { }
       clearDraft();
       setSubmitted(true);
       success("Nomination submitted successfully!");
@@ -201,7 +191,6 @@ export default function NominationPage() {
       title="Officer Nomination Submitted"
       message="Thank you for nominating an officer!"
       reference={caseNumber}
-      pin={trackPin}
       onClose={() => setSubmitted(false)}
       onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
       newLabel="New Nomination"

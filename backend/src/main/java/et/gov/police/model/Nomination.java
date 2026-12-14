@@ -1,5 +1,6 @@
 package et.gov.police.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -56,6 +57,11 @@ public class Nomination {
     private String reviewNotes;
     
     private String nominationNumber;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "submitted_by_id")
+    private User submittedBy;
     
     public enum NominationCategory {
         BRAVERY,
@@ -95,6 +101,7 @@ public class Nomination {
     public LocalDateTime getReviewedAt() { return reviewedAt; }
     public String getReviewNotes() { return reviewNotes; }
     public String getNominationNumber() { return nominationNumber; }
+    public User getSubmittedBy() { return submittedBy; }
     
     // Setters
     public void setId(Long id) { this.id = id; }
@@ -114,4 +121,5 @@ public class Nomination {
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
     public void setReviewNotes(String reviewNotes) { this.reviewNotes = reviewNotes; }
     public void setNominationNumber(String nominationNumber) { this.nominationNumber = nominationNumber; }
+    public void setSubmittedBy(User submittedBy) { this.submittedBy = submittedBy; }
 }

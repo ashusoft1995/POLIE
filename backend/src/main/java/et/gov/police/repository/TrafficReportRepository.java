@@ -18,6 +18,8 @@ public interface TrafficReportRepository extends JpaRepository<TrafficReport, Lo
     List<TrafficReport> findByStatusOrderBySubmittedAtDesc(TrafficReport.ReportStatus status);
     
     List<TrafficReport> findAllByOrderBySubmittedAtDesc();
+
+    List<TrafficReport> findBySubmittedByOrderBySubmittedAtDesc(User submittedBy);
     
     Long countByStatus(TrafficReport.ReportStatus status);
 }

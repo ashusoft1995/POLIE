@@ -48,7 +48,6 @@ export default function TrafficPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
-  const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
   const submissions = useCitizenSubmissions("traffic");
   const statuses = toSubmissionStatuses(submissions);
@@ -87,16 +86,6 @@ export default function TrafficPage() {
         createdAt: new Date().toISOString(),
         description: values.incidentLocation,
       });
-      const phone = (values.reporterPhone || "").replace(/\D/g, "");
-      const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
-      setTrackPin(pin);
-      try {
-        const saved = JSON.parse(localStorage.getItem("hcops_traffic") || "[]");
-        const idx = saved.findIndex((r: { caseNumber?: string }) => r.caseNumber === caseNum);
-        if (idx >= 0) saved[idx].pin = pin;
-        else saved.push({ caseNumber: caseNum, pin, status: "PENDING" });
-        localStorage.setItem("hcops_traffic", JSON.stringify(saved));
-      } catch { }
       clearDraft();
       setSubmitted(true);
       success("Traffic report submitted successfully!");
@@ -211,7 +200,6 @@ export default function TrafficPage() {
       title="Traffic Report Submitted"
       message="Your traffic report has been received."
       reference={caseNumber}
-      pin={trackPin}
       onClose={() => setSubmitted(false)}
       onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
       newLabel="New Report"

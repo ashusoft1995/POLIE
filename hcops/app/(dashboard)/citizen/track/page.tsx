@@ -3,12 +3,12 @@ import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Shield, CheckCircle2, Clock, AlertTriangle,
-  FileText, Hash, KeyRound, Info, X, Calendar,
-  MapPin, User, ArrowRight, ArrowLeft, ClipboardCheck, LockKeyhole,
+  FileText, Hash, Info, X, Calendar,
+  ArrowLeft, ArrowRight, ClipboardCheck, LockKeyhole,
 } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import Link from "next/link";
-import { crimeReportApi, missingPersonApi, nominationApi, trafficApi } from "@/lib/api-client";
+import { citizenReportsApi, type CitizenReportStatus } from "@/lib/api-client";
 
 const STATUS_CFG: Record<string, { badge: string; icon: typeof CheckCircle2; label: string; color: string; bg: string }> = {
   PENDING: { badge: "badge-yellow", icon: Clock, label: "Pending Review", color: "#a16207", bg: "#fef9c3" },
@@ -26,48 +26,8 @@ const STATUS_CFG: Record<string, { badge: string; icon: typeof CheckCircle2; lab
   REJECTED: { badge: "badge-red", icon: AlertTriangle, label: "Rejected", color: "#b91c1c", bg: "#fee2e2" },
 };
 
-interface TrackingRecord {
-  caseNumber?: string;
-  reportNumber?: string;
-  nominationNumber?: string;
-  referenceNumber?: string;
-  status?: string;
-  pin?: string;
-  reporterPhone?: string;
-  nominatorPhone?: string;
-  reporterName?: string;
-  nominatorName?: string;
-  crimeType?: string;
-  type?: string;
-  incidentType?: string;
-  submittedAt?: string;
-  reportedAt?: string;
-  lastSeenDate?: string;
-  date?: string;
-  incidentLocation?: string;
-  location?: string;
-  lastSeenLocation?: string;
-  message?: string;
-}
-
-function isTrackingRecord(value: unknown): value is TrackingRecord {
-  return typeof value === "object" && value !== null &&
-    "caseNumber" in value && typeof value.caseNumber === "string";
-}
-
-function readLegacySubmissions(): TrackingRecord[] {
-  return ["hcops_reports", "hcops_traffic", "hcops_missing", "hcops_nominations"].flatMap((key) => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(saved) ? saved.filter(isTrackingRecord) : [];
-    } catch {
-      return [];
-    }
-  });
-}
-
 function ResultModal({ result, data, refNum, onClose }: {
-  result: "found" | "not-found" | "wrong-pin"; data: TrackingRecord | null; refNum: string; onClose: () => void;
+  result: "found" | "not-found"; data: CitizenReportStatus | null; refNum: string; onClose: () => void;
 }) {
   const cfg = data ? (STATUS_CFG[data.status || "PENDING"] ?? STATUS_CFG["PENDING"]) : null;
   const StatusIcon = cfg?.icon ?? Clock;
@@ -103,10 +63,8 @@ function ResultModal({ result, data, refNum, onClose }: {
             <div className="px-6 py-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { icon: FileText, label: "Type", value: data.crimeType || data.type || "—" },
-                  { icon: Calendar, label: "Submitted", value: (data.submittedAt || data.date || "").split("T")[0] || "—" },
-                  { icon: MapPin, label: "Location", value: data.incidentLocation || data.location || "—" },
-                  { icon: User, label: "Reporter", value: data.reporterName || "Confidential" },
+                  { icon: FileText, label: "Type", value: data.type },
+                  { icon: Calendar, label: "Submitted", value: data.submittedAt.split("T")[0] || "—" },
                 ].map(({ icon: Icon, label, value }) => (
                   <div key={label} className="rounded-xl p-3 flex items-start gap-2" style={{ backgroundColor: "var(--surface2)" }}>
                     <Icon size={13} className="shrink-0 mt-0.5" style={{ color: "var(--muted)" }} />
@@ -122,7 +80,7 @@ function ResultModal({ result, data, refNum, onClose }: {
                   <Info size={13} /> Status Update
                 </p>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--charcoal)" }}>
-                  {data.message || "Your report is being processed by Hossana Police."}
+                  Your report is being processed by Hossana Police.
                 </p>
               </div>
               <div className="rounded-xl p-3 border border-amber-200 bg-amber-50 text-xs text-amber-800 flex items-start gap-2">
@@ -150,22 +108,6 @@ function ResultModal({ result, data, refNum, onClose }: {
             </div>
           )}
 
-          {result === "wrong-pin" && (
-            <div className="px-6 py-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
-                <KeyRound size={30} className="text-red-500" />
-              </div>
-              <h3 className="text-lg font-bold mb-2" style={{ color: "var(--navy)" }}>Incorrect PIN</h3>
-              <p className="text-sm mb-4" style={{ color: "var(--charcoal)" }}>
-                The PIN does not match for <span className="font-mono font-bold">{refNum.toUpperCase()}</span>.
-              </p>
-              <div className="rounded-xl p-3 bg-amber-50 border border-amber-200 text-xs text-amber-800 text-left mb-6 flex items-start gap-2">
-                <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-                <p>Your PIN is shown on your submission confirmation screen (last 4 digits of your phone).</p>
-              </div>
-              <button onClick={onClose} className="btn-primary w-full text-sm">Try Again</button>
-            </div>
-          )}
         </motion.div>
       </motion.div>
     </AnimatePresence>
@@ -174,11 +116,9 @@ function ResultModal({ result, data, refNum, onClose }: {
 
 export default function TrackReportPage() {
   const [ref, setRef] = useState("");
-  const [pin, setPin] = useState("");
-  const [result, setResult] = useState<null | "found" | "not-found" | "wrong-pin">(null);
-  const [data, setData] = useState<TrackingRecord | null>(null);
+  const [result, setResult] = useState<null | "found" | "not-found">(null);
+  const [data, setData] = useState<CitizenReportStatus | null>(null);
   const [loading, setLoading] = useState(false);
-  const [attempts, setAttempts] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], msg: string) =>
@@ -187,63 +127,27 @@ export default function TrackReportPage() {
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (attempts >= 5) { addToast("error", "Too many attempts."); return; }
     const trimRef = ref.trim().toUpperCase();
-    const trimPin = pin.trim();
     if (!trimRef) { addToast("warning", "Please enter your Reference Number."); return; }
-    if (trimPin && (trimPin.length !== 4 || !/^\d{4}$/.test(trimPin))) {
-      addToast("error", "PIN must be 4 digits (or leave empty)."); return;
-    }
     setLoading(true);
     try {
-      const local = readLegacySubmissions().find((report) => report.caseNumber?.toUpperCase() === trimRef);
-      if (local) {
-        if (trimPin) {
-          const phone = (local.reporterPhone || local.nominatorPhone || "").replace(/\D/g, "");
-          const expected = local.pin || phone.slice(-4);
-          if (expected && trimPin !== expected) {
-            setAttempts(a => a + 1); setResult("wrong-pin"); setData(null); setLoading(false); return;
-          }
-        }
-        setAttempts(0); setResult("found");
-        setData({ ...local, message: "Your report has been received and is being processed by Hossana Police." });
-        setLoading(false); return;
-      }
-      // Try backend
-      const [crimeReports, trafficReports, missingReports, nominations] = await Promise.all([
-        crimeReportApi.getAll(),
-        trafficApi.getAll(),
-        missingPersonApi.getAll(),
-        nominationApi.getAll(),
-      ]);
-      const reports = [
-        ...crimeReports.map((report) => ({ ...report, referenceNumber: report.caseNumber, type: "Crime Report" })),
-        ...trafficReports.map((report) => ({ ...report, referenceNumber: report.reportNumber, type: "Traffic Incident" })),
-        ...missingReports.map((report) => ({ ...report, referenceNumber: report.caseNumber, type: "Missing Person" })),
-        ...nominations.map((report) => ({ ...report, referenceNumber: report.nominationNumber, type: "Officer Nomination" })),
-      ];
-      const backend = reports.find((report) => report.referenceNumber?.toUpperCase() === trimRef);
-      if (!backend) { setAttempts(a => a + 1); setResult("not-found"); setData(null); }
+      const reports = await citizenReportsApi.getMine();
+      const ownedReport = reports.find((report) => report.referenceNumber.toUpperCase() === trimRef);
+      if (!ownedReport) { setResult("not-found"); setData(null); }
       else {
-        if (trimPin) {
-          const phone = (backend.reporterPhone || backend.nominatorPhone || "").replace(/\D/g, "");
-          const expected = phone.slice(-4);
-          if (!expected || trimPin !== expected) {
-            setAttempts(a => a + 1); setResult("wrong-pin"); setData(null); setLoading(false); return;
-          }
-        }
-        setAttempts(0); setResult("found");
-        setData({
-          ...backend,
-          crimeType: backend.crimeType || backend.type || backend.incidentType,
-          incidentLocation: backend.incidentLocation || backend.location || backend.lastSeenLocation || backend.incidentLocation,
-          submittedAt: backend.submittedAt || backend.reportedAt || backend.lastSeenDate,
-          reporterName: backend.reporterName || backend.nominatorName,
-          message: "Your report is being processed by Hossana Police.",
-        });
+        setResult("found");
+        setData(ownedReport);
       }
-    } catch {
-      addToast("error", "Unable to reach the report service. Please try again.");
+    } catch (error) {
+      const status = typeof error === "object" && error !== null && "status" in error
+        ? error.status
+        : undefined;
+      addToast(
+        "error",
+        status === 401 || status === 403
+          ? "Sign in with the citizen account used to submit this report."
+          : "Unable to retrieve your reports. Please try again.",
+      );
     } finally { setLoading(false); }
   }
 
@@ -291,7 +195,7 @@ export default function TrackReportPage() {
                 <div>
                   <h2 className="text-lg font-bold" style={{ color: "var(--navy)" }}>Find your report</h2>
                   <p className="mt-1 text-sm leading-5" style={{ color: "var(--slate)" }}>
-                    Enter your reference number to view its latest status.
+                    Sign in with the citizen account used to submit the report, then enter its reference number.
                   </p>
                 </div>
               </div>
@@ -313,27 +217,7 @@ export default function TrackReportPage() {
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="tracking-pin" className="mb-2 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
-                  <KeyRound size={15} style={{ color: "var(--green)" }} />
-                  Verification PIN <span className="text-xs font-normal" style={{ color: "var(--muted)" }}>Optional</span>
-                </label>
-                <input id="tracking-pin" type="password" inputMode="numeric" placeholder="4-digit PIN"
-                  value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="input min-h-12 text-base tracking-[0.3em] placeholder:tracking-normal"
-                  maxLength={4} autoComplete="one-time-code" aria-describedby="tracking-pin-help" />
-                <p id="tracking-pin-help" className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>
-                  Use the last 4 digits of your phone number shown on your confirmation.
-                </p>
-              </div>
-
-              {attempts >= 3 && attempts < 5 && (
-                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                  <p>{5 - attempts} attempt{5 - attempts !== 1 ? "s" : ""} remaining before tracking is temporarily locked.</p>
-                </div>
-              )}
-              <button type="submit" disabled={loading || attempts >= 5}
+              <button type="submit" disabled={loading}
                 className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
                 {loading
                   ? <>
@@ -362,8 +246,8 @@ export default function TrackReportPage() {
               <div className="mt-5 space-y-4">
                 {[
                   { number: "01", title: "Locate your reference", detail: "Use the number from your submission confirmation.", icon: Hash },
-                  { number: "02", title: "Add your PIN if available", detail: "The PIN is optional and helps verify your report.", icon: KeyRound },
-                  { number: "03", title: "Review the latest update", detail: "Status information appears when a matching report is found.", icon: Search },
+                  { number: "02", title: "Use your citizen account", detail: "Only reports submitted from your signed-in account are shown.", icon: Shield },
+                  { number: "03", title: "Review the latest update", detail: "Only the report status and submission date are displayed.", icon: Search },
                 ].map(({ number, title, detail, icon: Icon }) => (
                   <div key={number} className="flex gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"

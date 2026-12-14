@@ -2,6 +2,7 @@ package et.gov.police.service;
 
 import et.gov.police.dto.TrafficReportRequest;
 import et.gov.police.model.TrafficReport;
+import et.gov.police.model.User;
 import et.gov.police.repository.TrafficReportRepository;
 import et.gov.police.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +26,11 @@ public class TrafficReportService {
 
     /** POST /api/traffic-reports */
     public TrafficReport submitReport(TrafficReportRequest request) {
-        return createReport(request);
+        return submitReport(request, null);
+    }
+
+    public TrafficReport submitReport(TrafficReportRequest request, User submittedBy) {
+        return createReport(request, submittedBy);
     }
 
     /** GET /api/traffic-reports */
@@ -39,6 +44,10 @@ public class TrafficReportService {
     }
 
     public TrafficReport createReport(TrafficReportRequest request) {
+        return createReport(request, null);
+    }
+
+    public TrafficReport createReport(TrafficReportRequest request, User submittedBy) {
         log.info("Saving traffic report from: {}", request.getReporterName());
 
         TrafficReport r = new TrafficReport();
@@ -55,6 +64,7 @@ public class TrafficReportService {
         r.setInjuredCount(request.getInjuredCount() != null ? request.getInjuredCount() : 0);
         r.setFatalitiesCount(request.getFatalitiesCount() != null ? request.getFatalitiesCount() : 0);
         r.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
+        r.setSubmittedBy(submittedBy);
         r.setStatus(TrafficReport.ReportStatus.PENDING);
         r.setSubmittedAt(LocalDateTime.now());
         r.setReportNumber("TRF-" + LocalDateTime.now().getYear() + "-"

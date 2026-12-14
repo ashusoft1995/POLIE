@@ -3,8 +3,10 @@ package et.gov.police.controller;
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.TrafficReportRequest;
 import et.gov.police.model.TrafficReport;
+import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 import et.gov.police.service.TrafficReportService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,9 +23,12 @@ public class TrafficReportController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<TrafficReport>> submit(@RequestBody TrafficReportRequest request) {
+    public ResponseEntity<ApiResponse<TrafficReport>> submit(
+            @RequestBody TrafficReportRequest request,
+            @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
-            TrafficReport report = trafficReportService.submitReport(request);
+            TrafficReport report = trafficReportService.submitReport(
+                    request, principal == null ? null : principal.getUser());
             return ResponseEntity.ok(new ApiResponse<>(true, "Traffic report submitted successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

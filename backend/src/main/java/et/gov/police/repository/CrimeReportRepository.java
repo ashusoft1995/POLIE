@@ -27,6 +27,8 @@ public interface CrimeReportRepository extends JpaRepository<CrimeReport, Long> 
     List<CrimeReport> findByStatusOrderBySubmittedAtDesc(CrimeReport.ReportStatus status);
     
     List<CrimeReport> findAllByOrderBySubmittedAtDesc();
+
+    List<CrimeReport> findBySubmittedByOrderBySubmittedAtDesc(User submittedBy);
     
     Long countByStatus(CrimeReport.ReportStatus status);
     

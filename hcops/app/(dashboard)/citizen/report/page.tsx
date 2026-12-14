@@ -16,6 +16,7 @@ import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
+import { crimeReportApi } from "@/lib/api-client";
 import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
@@ -59,7 +60,6 @@ export default function CrimeReportPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
-  const [pin, setPin] = useState("");
   const [showForm, setShowForm] = useState(false);
   const submissions = useCitizenSubmissions("crime");
   const statuses = toSubmissionStatuses(submissions);
@@ -70,20 +70,9 @@ export default function CrimeReportPage() {
 
   const handleSubmit = useCallback(
     async (formData: typeof initialValues) => {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-      const res = await fetch(`${apiUrl}/api/crime-reports`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-        signal: AbortSignal.timeout(4000),
-      });
-      const result = await res.json();
-      if (result.success) {
-        const caseNumber = result.data?.caseNumber;
-        if (!caseNumber) throw new Error("The server did not return a reference number.");
-        return caseNumber;
-      }
-      throw new Error(result.message || "Failed to submit report");
+      const result = await crimeReportApi.submit(formData);
+      if (!result?.caseNumber) throw new Error("The server did not return a reference number.");
+      return result.caseNumber;
     },
     []
   );
@@ -99,15 +88,6 @@ export default function CrimeReportPage() {
         createdAt: new Date().toISOString(),
         description: values.incidentLocation,
       });
-      const phone = (values.reporterPhone || "").replace(/\D/g, "");
-      const pin = phone.slice(-4) || "0000";
-      setPin(pin);
-      // Save to localStorage for tracking
-      try {
-        const reports = JSON.parse(localStorage.getItem("hcops_reports") || "[]");
-        reports.push({ caseNumber: caseNum, pin, crimeType: values.crimeType, reporterPhone: values.reporterPhone, submittedAt: new Date().toISOString(), status: "PENDING" });
-        localStorage.setItem("hcops_reports", JSON.stringify(reports));
-      } catch {}
       clearDraft();
       setSubmitted(true);
       success("Crime report submitted successfully!");
@@ -316,7 +296,6 @@ export default function CrimeReportPage() {
         message="Your crime report has been received by Hossana Police."
         referenceLabel="Case Number"
         reference={caseNumber}
-        pin={pin}
         onClose={() => setSubmitted(false)}
         onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
         newLabel="New Report"

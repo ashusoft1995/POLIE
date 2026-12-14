@@ -10,7 +10,6 @@ interface SubmissionConfirmationModalProps {
   message: string;
   referenceLabel?: string;
   reference: string;
-  pin: string;
   onClose: () => void;
   onNew: () => void;
   newLabel?: string;
@@ -22,7 +21,6 @@ export default function SubmissionConfirmationModal({
   message,
   referenceLabel = "Reference Number",
   reference,
-  pin,
   onClose,
   onNew,
   newLabel = "New Submission",
@@ -39,13 +37,11 @@ export default function SubmissionConfirmationModal({
         </div>
 
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
-          <p className="mb-1 text-xs uppercase tracking-wide text-[var(--muted)]">Track PIN</p>
-          <p className="font-mono text-2xl font-extrabold tracking-[0.3em] text-emerald-700 dark:text-emerald-300">{pin}</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">Use this PIN with your reference number to track this submission.</p>
+          <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Track this submission from your signed-in citizen account.</p>
         </div>
 
         <div className="flex gap-2">
-          <Link href="/citizen" className="btn-secondary flex-1 text-center text-sm">Back</Link>
+          <Link href="/citizen/track" className="btn-secondary flex-1 text-center text-sm">Track status</Link>
           <button onClick={onNew} className="btn-primary flex-1 text-sm">{newLabel}</button>
         </div>
       </div>

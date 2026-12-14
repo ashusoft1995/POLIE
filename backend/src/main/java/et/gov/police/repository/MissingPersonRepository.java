@@ -18,6 +18,8 @@ public interface MissingPersonRepository extends JpaRepository<MissingPerson, Lo
     List<MissingPerson> findByStatusOrderByReportedAtDesc(MissingPerson.ReportStatus status);
     
     List<MissingPerson> findAllByOrderByReportedAtDesc();
+
+    List<MissingPerson> findBySubmittedByOrderByReportedAtDesc(User submittedBy);
     
     Long countByStatus(MissingPerson.ReportStatus status);
 }

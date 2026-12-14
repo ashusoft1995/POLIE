@@ -5,7 +5,9 @@ import et.gov.police.dto.CrimeReportRequest;
 import et.gov.police.model.CrimeReport;
 import et.gov.police.service.CrimeReportService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 
 import java.util.List;
 
@@ -21,9 +23,12 @@ public class CrimeReportController {
     }
     
     @PostMapping
-    public ResponseEntity<ApiResponse<CrimeReport>> submitReport(@RequestBody CrimeReportRequest request) {
+    public ResponseEntity<ApiResponse<CrimeReport>> submitReport(
+            @RequestBody CrimeReportRequest request,
+            @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
-            CrimeReport report = crimeReportService.submitReport(request);
+            CrimeReport report = crimeReportService.submitReport(
+                    request, principal == null ? null : principal.getUser());
             return ResponseEntity.ok(new ApiResponse<>(true, "Crime report submitted successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

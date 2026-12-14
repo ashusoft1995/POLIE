@@ -4,6 +4,7 @@ import et.gov.police.dto.NominationRequest;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Nomination;
+import et.gov.police.model.User;
 import et.gov.police.repository.NominationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,8 +27,13 @@ public class NominationService {
     }
 
     public Nomination submitNomination(NominationRequest request) {
+        return submitNomination(request, null);
+    }
+
+    public Nomination submitNomination(NominationRequest request, User submittedBy) {
         validateRequest(request);
         Nomination nomination = new Nomination();
+        nomination.setSubmittedBy(submittedBy);
         nomination.setNominatorName(request.getNominatorName().trim());
         nomination.setNominatorPhone(request.getNominatorPhone().trim());
         nomination.setNominatorEmail(request.getNominatorEmail());

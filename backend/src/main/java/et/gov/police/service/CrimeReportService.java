@@ -83,9 +83,14 @@ public class CrimeReportService {
     }
 
     public CrimeReport submitReport(CrimeReportRequest request) {
+        return submitReport(request, null);
+    }
+
+    public CrimeReport submitReport(CrimeReportRequest request, User submittedBy) {
         validateCrimeReportRequest(request);
         CrimeReport report = new CrimeReport();
         applyRequest(report, request);
+        report.setSubmittedBy(submittedBy);
         report.setStatus(CrimeReport.ReportStatus.PENDING);
         report.setSubmittedAt(LocalDateTime.now());
         report.setCaseNumber("RPT-" + LocalDateTime.now().getYear() + "-"

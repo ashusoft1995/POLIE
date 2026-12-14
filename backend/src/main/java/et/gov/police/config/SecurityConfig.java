@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -58,12 +59,21 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/citizen/reports").hasRole("CITIZEN")
                 .requestMatchers("/api/cases", "/api/cases/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
-                .requestMatchers("/api/crime-reports", "/api/crime-reports/**").permitAll()
-                .requestMatchers("/api/traffic-reports", "/api/traffic-reports/**").permitAll()
-                .requestMatchers("/api/missing-persons", "/api/missing-persons/**").permitAll()
-                .requestMatchers("/api/nominations", "/api/nominations/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/crime-reports").permitAll()
+                .requestMatchers("/api/crime-reports", "/api/crime-reports/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/traffic-reports").permitAll()
+                .requestMatchers("/api/traffic-reports", "/api/traffic-reports/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/missing-persons").permitAll()
+                .requestMatchers("/api/missing-persons", "/api/missing-persons/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/nominations").permitAll()
+                .requestMatchers("/api/nominations", "/api/nominations/**").hasAnyRole(
+                    "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/leave-requests", "/api/leave-requests/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers("/api/employees", "/api/employees/**").hasAnyRole(

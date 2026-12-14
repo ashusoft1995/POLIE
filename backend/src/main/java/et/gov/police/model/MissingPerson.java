@@ -1,5 +1,6 @@
 package et.gov.police.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -71,6 +72,11 @@ public class MissingPerson {
     private String caseNumber;
     
     private Boolean isCritical = false;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "submitted_by_id")
+    private User submittedBy;
     
     public enum ReportStatus {
         ACTIVE,
@@ -107,6 +113,7 @@ public class MissingPerson {
     public String getInvestigationNotes() { return investigationNotes; }
     public String getCaseNumber() { return caseNumber; }
     public Boolean getIsCritical() { return isCritical; }
+    public User getSubmittedBy() { return submittedBy; }
     
     // Setters
     public void setId(Long id) { this.id = id; }
@@ -132,4 +139,5 @@ public class MissingPerson {
     public void setInvestigationNotes(String investigationNotes) { this.investigationNotes = investigationNotes; }
     public void setCaseNumber(String caseNumber) { this.caseNumber = caseNumber; }
     public void setIsCritical(Boolean isCritical) { this.isCritical = isCritical; }
+    public void setSubmittedBy(User submittedBy) { this.submittedBy = submittedBy; }
 }
