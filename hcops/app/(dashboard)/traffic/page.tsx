@@ -22,8 +22,8 @@ export default function TrafficDashboard() {
     <div className="space-y-6">
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
-        <div className="card relative overflow-hidden rounded-3xl bg-gradient-to-br from-yellow-500 to-yellow-700 p-6 text-white shadow-xl hover-lift border-0">
-          <div className="pointer-events-none absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
+        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-yellow-500 to-yellow-700 px-4 py-3 text-white shadow-xl hover-lift border-0">
+          <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-white/5" />
           <div className="relative">
             <p className="text-yellow-200 text-sm font-medium">🚨 Traffic Division</p>
