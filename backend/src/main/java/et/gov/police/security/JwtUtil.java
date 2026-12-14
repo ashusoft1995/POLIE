@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 
 @Component
@@ -22,7 +24,15 @@ public class JwtUtil {
     private long refreshExpirationMs;
 
     private SecretKey key() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
+        if (raw.length < 32) {
+            try {
+                raw = MessageDigest.getInstance("SHA-256").digest(raw);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 is unavailable.", e);
+            }
+        }
+        return Keys.hmacShaKeyFor(raw);
     }
 
     public String generateAccessToken(String username, String role) {

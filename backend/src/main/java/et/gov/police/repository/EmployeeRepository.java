@@ -27,6 +27,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByNationalId(String nationalId);
 
+    boolean existsByEmailIgnoreCase(String email);
+
     long countByEmploymentStatus(EmploymentStatus status);
 
     long countByDepartment(String department);

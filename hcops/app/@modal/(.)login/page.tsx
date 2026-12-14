@@ -1,11 +1,12 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LoginFormPage } from "@/components/auth/LoginFormPage";
 
 export default function LoginModal() {
-  const router = useRouter();
+  const pathname = usePathname();
+  if (pathname !== "/login") return null;
 
   return (
     <div

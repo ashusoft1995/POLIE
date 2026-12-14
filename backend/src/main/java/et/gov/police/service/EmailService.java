@@ -20,12 +20,26 @@ public class EmailService {
     @Value("${spring.mail.username:}")
     private String senderAddress;
 
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
 
+    private boolean isMailConfigured() {
+        return senderAddress != null && !senderAddress.isBlank()
+                && mailPassword != null && !mailPassword.isBlank()
+                && !senderAddress.contains("example.com")
+                && !mailPassword.contains("your-");
+    }
+
     @Async
     public void sendOtpEmail(String toEmail, String officerName, String otp) {
+        if (!isMailConfigured()) {
+            log.warn("[DEV MAIL] SMTP not configured — Password reset OTP for {} ({}): {}", toEmail, officerName, otp);
+            return;
+        }
         try {
             var message = mailSender.createMimeMessage();
             var helper  = new MimeMessageHelper(message, true, "UTF-8");
@@ -44,6 +58,10 @@ public class EmailService {
     }
 
     public void sendCitizenSignupOtp(String toEmail, String fullName, String otp) {
+        if (!isMailConfigured()) {
+            log.warn("[DEV MAIL] SMTP not configured — Citizen signup OTP for {} ({}): {}", toEmail, fullName, otp);
+            return;
+        }
         try {
             var message = mailSender.createMimeMessage();
             var helper = new MimeMessageHelper(message, false, "UTF-8");
@@ -68,6 +86,10 @@ public class EmailService {
     }
 
     public void sendOfficerActivationEmail(String toEmail, String fullName, String activationUrl) {
+        if (!isMailConfigured()) {
+            log.warn("[DEV MAIL] SMTP not configured — Officer activation link for {} ({}): {}", toEmail, fullName, activationUrl);
+            return;
+        }
         try {
             var message = mailSender.createMimeMessage();
             var helper = new MimeMessageHelper(message, true, "UTF-8");

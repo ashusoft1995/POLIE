@@ -56,11 +56,18 @@ public class EmployeeRecordService {
     }
 
     public EmployeeRecordResponse createRecord(EmployeeRequest request, User registeredBy) {
-        if (employeeRepository.existsByBadgeNumber(request.getBadgeNumber().trim())) {
+        String badgeNumber = request.getBadgeNumber().trim();
+        String nationalId = request.getNationalId().trim();
+        String email = request.getEmail() == null ? null : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (employeeRepository.existsByBadgeNumber(badgeNumber) || userRepository.existsByUsername(badgeNumber)) {
             throw new ValidationException("Badge number is already registered.");
         }
-        if (employeeRepository.existsByNationalId(request.getNationalId().trim())) {
+        if (employeeRepository.existsByNationalId(nationalId)) {
             throw new ValidationException("National ID is already registered.");
+        }
+        if (email != null && !email.isBlank()
+                && (userRepository.existsByEmail(email) || employeeRepository.existsByEmailIgnoreCase(email))) {
+            throw new ValidationException("Email address is already registered.");
         }
 
         Employee employee = new Employee();

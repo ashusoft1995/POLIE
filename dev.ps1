@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # POLIE Dev Launcher — runs backend + frontend together
 # Usage: Right-click → "Run with PowerShell"  OR  .\dev.ps1
 # ============================================================
@@ -33,27 +33,45 @@ if (-not (Test-Path $JAR)) {
 
 # ── 3. Check Node ────────────────────────────────────────────
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    $desktopNode = "C:\Users\pc\Desktop\node-v24.22.1-win-x64"
+    if (Test-Path "$desktopNode\node.exe") {
+        $env:PATH = "$desktopNode;$env:PATH"
+    }
+}
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host "ERROR: Node.js not found on PATH." -ForegroundColor Red
     Write-Host "Install Node.js from https://nodejs.org/" -ForegroundColor Yellow
     pause; exit 1
 }
 
-# ── 4. Start BACKEND in a new window ─────────────────────────
+# ── 4. Load backend/.env.local if present ───────────────────
+$envLoader = @'
+$envFile = Join-Path $BACKEND ".env.local"
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*)\s*$') {
+            [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], "Process")
+        }
+    }
+}
+'@
+
+# ── 5. Start BACKEND in a new window ─────────────────────────
 Write-Host "▶ Starting backend on http://localhost:8080 ..." -ForegroundColor Green
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$BACKEND'; Write-Host '── Backend ──────────────────' -ForegroundColor Cyan; java -jar '$JAR'"
+    "`$BACKEND = '$BACKEND'; $envLoader; cd '$BACKEND'; Write-Host '── Backend ──────────────────' -ForegroundColor Cyan; java -jar '$JAR'"
 ) -WindowStyle Normal
 
 Start-Sleep -Seconds 3
 
-# ── 5. Start FRONTEND in a new window ───────────────────────
+# ── 6. Start FRONTEND in a new window ───────────────────────
 Write-Host "▶ Starting frontend on http://localhost:3000 ..." -ForegroundColor Green
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$FRONTEND'; Write-Host '── Frontend ─────────────────' -ForegroundColor Cyan; npm run dev"
+    "`$env:PATH = '$env:PATH'; cd '$FRONTEND'; Write-Host '── Frontend ─────────────────' -ForegroundColor Cyan; npm.cmd run dev"
 ) -WindowStyle Normal
 
 Write-Host ""

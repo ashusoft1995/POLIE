@@ -112,12 +112,12 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
         transition={{ duration: 0.3, ease: "easeOut" }}
         className="relative w-full sm:w-full max-w-[340px] rounded-t-2xl sm:rounded-3xl px-5 sm:px-7 py-6 sm:py-8"
         style={{
-          background: "rgba(255,255,255,0.07)",
+          background: "rgba(18, 11, 46, 0.94)",
           backdropFilter: "blur(28px)",
           WebkitBackdropFilter: "blur(28px)",
-          border: "1.5px solid rgba(255,255,255,0.13)",
+          border: "1.5px solid rgba(255,255,255,0.16)",
           boxShadow:
-            "0 8px 48px 0 rgba(109,40,217,0.35), inset 0 1px 0 rgba(255,255,255,0.12)",
+            "0 8px 48px 0 rgba(109,40,217,0.45), inset 0 1px 0 rgba(255,255,255,0.12)",
         }}
       >
         <button
@@ -505,7 +505,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
       {!asModal && <Blobs />}
 
-      <motion.div
+      {!showForgot && <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
@@ -568,10 +568,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           ))}
         </div>
 
-        {mode === "signup" && (
+        {mode === "signup" && !otpSent && (
           <div className="mb-2 text-center">
             <h1 className="text-[18px] font-bold tracking-tight text-white">
-              {otpSent ? "Verify Your Email" : "Create Citizen Account"}
+              Create Citizen Account
             </h1>
             <p className="mt-0.5 text-[10px] text-purple-300/70">
               Sign up for citizen services
@@ -749,11 +749,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
           {mode === "signup" && otpSent && (
             <div>
-              <label htmlFor="signup-otp" className="block text-[10px] sm:text-[11px] text-purple-200 mb-1 sm:mb-1.5 font-medium">
-                Six-digit email verification code
-              </label>
               <input
                 id="signup-otp"
+                aria-label="Six-digit email verification code"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -779,8 +777,21 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                   ? `Code expires in ${resendCountdown} seconds.`
                   : "Code expired. Resend a new code to continue."}
               </p>
-              <div className="mt-2 flex items-center justify-center gap-1 text-xs">
-                <span className="text-purple-200/80">Didn&apos;t receive it?</span>
+              <div className="mt-2 flex items-center justify-center gap-3 text-xs">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp("");
+                    setError("");
+                    setSuccess("");
+                  }}
+                  className="text-purple-200/80 hover:text-white underline underline-offset-2"
+                >
+                  Edit details
+                </button>
+                <span className="text-purple-300/40">·</span>
                 <button
                   type="button"
                   disabled={resendCountdown > 0 || loading}
@@ -925,7 +936,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           </motion.button>
 
         </form>
-      </motion.div>
+      </motion.div>}
 
       <AnimatePresence>
         {showForgot && (

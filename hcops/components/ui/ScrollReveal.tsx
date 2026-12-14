@@ -40,8 +40,10 @@ export default function ScrollReveal({
   once = true,
   margin = "-60px",
 }: Props) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const reduced = useReducedMotion();
-  if (reduced) return <div className={className}>{children}</div>;
+  if (mounted && reduced) return <div className={className}>{children}</div>;
 
   const reveal = (
     <motion.div
@@ -83,9 +85,11 @@ export function StaggerParent({
   className?: string;
   margin?: string;
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const reduced = useReducedMotion();
   const keyedChildren = Children.toArray(children);
-  if (reduced) return <div className={className}>{keyedChildren}</div>;
+  if (mounted && reduced) return <div className={className}>{keyedChildren}</div>;
 
   return (
     <motion.div
@@ -101,8 +105,10 @@ export function StaggerParent({
 }
 
 export function StaggerChild({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const reduced = useReducedMotion();
-  if (reduced) return <div className={className}>{children}</div>;
+  if (mounted && reduced) return <div className={className}>{children}</div>;
   return <motion.div variants={staggerItem} className={className}>{children}</motion.div>;
 }
 

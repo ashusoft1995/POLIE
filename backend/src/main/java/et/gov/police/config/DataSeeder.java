@@ -1,15 +1,19 @@
 package et.gov.police.config;
 
+import et.gov.police.model.Employee;
 import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -18,14 +22,17 @@ public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository  userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate    jdbcTemplate;
 
-    public DataSeeder(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public DataSeeder(UserRepository userRepository, PasswordEncoder passwordEncoder, JdbcTemplate jdbcTemplate) {
         this.userRepository  = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate    = jdbcTemplate;
     }
 
     @Override
     public void run(String... args) {
+        ensureSchemaConstraints();
         log.info("Checking and upserting default users...");
 
         List<Object[]> defaults = List.of(
@@ -73,5 +80,27 @@ public class DataSeeder implements CommandLineRunner {
             );
         }
         log.info("✅ All default users are ready.");
+    }
+
+    private void ensureSchemaConstraints() {
+        try {
+            String allowedRoles = Arrays.stream(Role.values())
+                    .map(r -> "'" + r.name() + "'")
+                    .collect(Collectors.joining(", "));
+            jdbcTemplate.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check");
+            jdbcTemplate.execute("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN (" + allowedRoles + "))");
+        } catch (Exception e) {
+            log.debug("Skipping users_role_check update: {}", e.getMessage());
+        }
+        try {
+            String allowedStatuses = Arrays.stream(Employee.EmploymentStatus.values())
+                    .map(s -> "'" + s.name() + "'")
+                    .collect(Collectors.joining(", "));
+            jdbcTemplate.execute("ALTER TABLE employees ALTER COLUMN user_id DROP NOT NULL");
+            jdbcTemplate.execute("ALTER TABLE employees DROP CONSTRAINT IF EXISTS employees_employment_status_check");
+            jdbcTemplate.execute("ALTER TABLE employees ADD CONSTRAINT employees_employment_status_check CHECK (employment_status IN (" + allowedStatuses + "))");
+        } catch (Exception e) {
+            log.debug("Skipping employees schema constraint update: {}", e.getMessage());
+        }
     }
 }

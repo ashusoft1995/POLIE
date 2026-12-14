@@ -134,7 +134,7 @@ export interface EmployeeRecord {
 export const employeeRecordApi = {
   getAll:  ()                         => api.get<EmployeeRecord[]>("/api/employee-records"),
   create:  (body: Record<string, unknown>) => api.post<EmployeeRecord>("/api/employee-records", body),
-  review:  (id: number, body: { approved: boolean; remarks?: string; role?: "DETECTIVE" | "PREVENTIVE" }) =>
+  review:  (id: number, body: { approved: boolean; remarks?: string; role?: "SYSTEM_ADMIN" | "HR" | "TRAFFIC" | "DETECTIVE" | "PREVENTIVE" }) =>
     api.put<EmployeeRecord>(`/api/employee-records/${id}/review`, body),
 };
 

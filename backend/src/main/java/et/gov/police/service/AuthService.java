@@ -205,14 +205,14 @@ public class AuthService {
 
     public void startCitizenRegistration(CitizenRegistrationRequest request) {
         CitizenRegistrationRequest normalized = validateCitizenRegistration(request);
-        LocalDateTime now = LocalDateTime.now();
-        signupChallengeRepository.deleteByExpiresAtBefore(now.minusMinutes(15));
         if (userRepository.existsByEmail(normalized.getEmail())) {
             throw new ValidationException("This email is already registered.");
         }
         if (userRepository.existsByUsername(normalized.getUsername())) {
             throw new ValidationException("This username is already registered.");
         }
+        LocalDateTime now = LocalDateTime.now();
+        signupChallengeRepository.deleteByExpiresAtBefore(now.minusMinutes(15));
 
         Optional<CitizenSignupChallenge> byEmail =
                 signupChallengeRepository.findByEmail(normalized.getEmail());

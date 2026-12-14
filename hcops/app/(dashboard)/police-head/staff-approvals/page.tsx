@@ -59,7 +59,7 @@ export default function StaffApprovalsPage() {
       await employeeRecordApi.review(record.id, {
         approved,
         remarks: reason.trim(),
-        ...(approved && role ? { role: role as "DETECTIVE" | "PREVENTIVE" } : {}),
+        ...(approved && role ? { role } : {}),
       });
       setRecords((items) => items.filter((item) => item.id !== record.id));
       setReason("");

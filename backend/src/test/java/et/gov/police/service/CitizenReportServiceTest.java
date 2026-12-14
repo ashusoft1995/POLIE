@@ -4,6 +4,7 @@ import et.gov.police.dto.CitizenReportStatusResponse;
 import et.gov.police.model.CrimeReport;
 import et.gov.police.model.MissingPerson;
 import et.gov.police.model.Nomination;
+import et.gov.police.model.Role;
 import et.gov.police.model.TrafficReport;
 import et.gov.police.model.User;
 import et.gov.police.repository.CrimeReportRepository;
@@ -47,6 +48,7 @@ class CitizenReportServiceTest {
     void returnsOnlyMinimalStatusesForCitizenAndSortsAcrossReportTypes() {
         User citizen = new User();
         citizen.setId(7L);
+        citizen.setRole(Role.CITIZEN);
 
         CrimeReport crimeReport = new CrimeReport();
         crimeReport.setCaseNumber("CR-1");

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useDateString } from "@/lib/useDateString";
 import {
   FolderOpen, CheckSquare, Users, AlertTriangle,
@@ -16,23 +17,21 @@ import {
   mockCases,
   mockCrimeChartData, mockCaseStatusPie,
 } from "@/lib/mock-data/cases";
-import { useTheme } from "@/lib/theme-context";
-import { translations } from "@/lib/i18n";
 import { useDashboardStats } from "@/lib/useDashboardStats";
 
 export default function PoliceHeadDashboard() {
   const dateStr = useDateString();
-  const { lang } = useTheme();
-  const tr = translations[lang];
   const stats = useDashboardStats();
+  const [chartsMounted, setChartsMounted] = useState(false);
+  useEffect(() => { setChartsMounted(true); }, []);
 
   const recentCases = mockCases.slice(0, 5);
 
   const kpis = [
-    { label: tr.totalActiveCases, value: stats.openCases, trend: "up" as const, trendValue: tr.thisWeek, icon: FolderOpen, color: "blue" as const },
-    { label: tr.pendingClosure, value: stats.pendingClosure, trend: "neutral" as const, trendValue: tr.awaitingReview, icon: CheckSquare, color: "yellow" as const },
-    { label: tr.officersOnDuty, value: stats.activeEmployees, trend: "up" as const, trendValue: tr.fromLastShift, icon: Users, color: "green" as const },
-    { label: tr.highPriorityCases, value: stats.pendingReports, trend: "down" as const, trendValue: tr.fromYesterday, icon: AlertTriangle, color: "pink" as const },
+    { label: "Total Active Cases", value: stats.openCases, trend: "up" as const, trendValue: "This Week", icon: FolderOpen, color: "blue" as const },
+    { label: "Pending Closure", value: stats.pendingClosure, trend: "neutral" as const, trendValue: "Awaiting Review", icon: CheckSquare, color: "yellow" as const },
+    { label: "Officers on Duty", value: stats.activeEmployees, trend: "up" as const, trendValue: "From Last Shift", icon: Users, color: "green" as const },
+    { label: "Pending Reports", value: stats.pendingReports, trend: "down" as const, trendValue: "From Yesterday", icon: AlertTriangle, color: "pink" as const },
   ];
 
   const tickColor = "var(--slate)";
@@ -120,7 +119,7 @@ export default function PoliceHeadDashboard() {
                 <p className={`text-3xl font-extrabold tabular-nums ${s.color.split(" ")[0]}`}>
                   <CountUp to={s.value} />
                 </p>
-                <p className="text-xs font-semibold mt-1 text-var(--charcoal)">{s.label}</p>
+                <p className="text-xs font-semibold mt-1 text-[var(--charcoal)]">{s.label}</p>
               </div>
             </StaggerChild>
           ))}
@@ -133,19 +132,23 @@ export default function PoliceHeadDashboard() {
         <ScrollReveal variant="slideLeft">
           <div className="card p-5 h-full">
             <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📊 Crime Trend by Month</h3>
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={mockCrimeChartData} barSize={8} barGap={2}>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--surface2)" }} />
-                <Legend wrapperStyle={{ fontSize: 11, color: tickColor }} />
-                <Bar dataKey="robbery" fill="#EC4899" radius={[4, 4, 0, 0]} name="Robbery" />
-                <Bar dataKey="theft" fill="#FACC15" radius={[4, 4, 0, 0]} name="Theft" />
-                <Bar dataKey="assault" fill="#F97316" radius={[4, 4, 0, 0]} name="Assault" />
-                <Bar dataKey="fraud" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Fraud" />
-              </BarChart>
-            </ResponsiveContainer>
+            {chartsMounted ? (
+              <ResponsiveContainer width="100%" height={230}>
+                <BarChart data={mockCrimeChartData} barSize={8} barGap={2}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--surface2)" }} />
+                  <Legend wrapperStyle={{ fontSize: 11, color: tickColor }} />
+                  <Bar dataKey="robbery" fill="#EC4899" radius={[4, 4, 0, 0]} name="Robbery" />
+                  <Bar dataKey="theft" fill="#FACC15" radius={[4, 4, 0, 0]} name="Theft" />
+                  <Bar dataKey="assault" fill="#F97316" radius={[4, 4, 0, 0]} name="Assault" />
+                  <Bar dataKey="fraud" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Fraud" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[230px]" />
+            )}
           </div>
         </ScrollReveal>
 
@@ -153,33 +156,37 @@ export default function PoliceHeadDashboard() {
         <ScrollReveal variant="slideRight">
           <div className="card p-5 h-full">
             <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📋 Cases by Status</h3>
-            <ResponsiveContainer width="100%" height={170}>
-              <PieChart>
-                <Pie
-                  data={mockCaseStatusPie}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={46}
-                  outerRadius={70}
-                  paddingAngle={3}
-                  dataKey="value"
-                >
-                  {mockCaseStatusPie.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
-              </PieChart>
-            </ResponsiveContainer>
+            {chartsMounted ? (
+              <ResponsiveContainer width="100%" height={170}>
+                <PieChart>
+                  <Pie
+                    data={mockCaseStatusPie}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={46}
+                    outerRadius={70}
+                    paddingAngle={3}
+                    dataKey="value"
+                  >
+                    {mockCaseStatusPie.map((entry, i) => (
+                      <Cell key={i} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={tooltipStyle} />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[170px]" />
+            )}
             <StaggerParent className="space-y-2 mt-2">
               {mockCaseStatusPie.map((entry) => (
                 <StaggerChild key={entry.name}>
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: entry.color }} />
-                      <span className="text-var(--charcoal)">{entry.name}</span>
+                      <span className="text-[var(--charcoal)]">{entry.name}</span>
                     </div>
-                    <span className="font-bold text-var(--navy)">{entry.value}</span>
+                    <span className="font-bold text-[var(--navy)]">{entry.value}</span>
                   </div>
                 </StaggerChild>
               ))}
@@ -193,21 +200,21 @@ export default function PoliceHeadDashboard() {
         <div className="card p-5">
           <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 Recent Cases</h3>
           <div className="relative pl-5">
-            <div className="absolute left-1.5 top-0 bottom-0 w-px bg-var(--border)" />
+            <div className="absolute left-1.5 top-0 bottom-0 w-px bg-[var(--border)]" />
             <StaggerParent className="space-y-4">
               {recentCases.slice(0, 4).map((cse) => (
                 <StaggerChild key={cse.id}>
                   <div className="relative">
-                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-green-500 border-2 border-var(--card-bg)" />
+                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-green-500 border-2 border-[var(--card-bg)]" />
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                       <div className="text-sm flex-1">
-                        <span className="font-bold text-var(--navy)">{cse.trackingId}</span>
-                        <span className="text-var(--slate)"> - </span>
+                        <span className="font-bold text-[var(--navy)]">{cse.trackingId}</span>
+                        <span className="text-[var(--slate)]"> - </span>
                         <span className="font-semibold text-green-600">{cse.crimeType}</span>
                       </div>
-                      <div className="flex items-center gap-1 text-xs text-var(--muted) shrink-0">
+                      <div className="flex items-center gap-1 text-xs text-[var(--muted)] shrink-0">
                         <Clock size={11} />
-                        {new Date(cse.reportedDate).toLocaleString()}
+                        {cse.reportedDate.slice(0, 16).replace("T", " ")}
                       </div>
                     </div>
                   </div>

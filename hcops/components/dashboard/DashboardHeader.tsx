@@ -105,7 +105,7 @@ export default function DashboardHeader({
   const fetchNotifications = useCallback(async () => {
     const items: Notification[] = [];
     const token = typeof window !== "undefined" ? sessionStorage.getItem("hcops_token") : null;
-    if (!token) { setNotifs(items); return; }
+    if (!token || isCitizen) { setNotifs(items); return; }
 
     try {
       const reports = await crimeReportApi.getByStatus("PENDING");
@@ -143,7 +143,7 @@ export default function DashboardHeader({
       const readMap = new Map(prev.map(n => [n.id, n.read]));
       return unique.map(n => ({ ...n, read: seenIds.has(n.id) || readMap.get(n.id) || false }));
     });
-  }, []);
+  }, [isCitizen]);
 
   useEffect(() => {
     fetchNotifications();

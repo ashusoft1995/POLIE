@@ -13,15 +13,18 @@ function ForgotPasswordContent() {
   const searchParams = useSearchParams();
   const { dark } = useTheme();
 
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
+  const initialEmail = (searchParams.get("email") ?? "").trim();
+  const [step, setStep] = useState<Step>(() => (initialEmail ? "otp" : "email"));
+  const [email, setEmail] = useState(() => initialEmail);
   const [otp, setOtp] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() =>
+    initialEmail ? `Check ${initialEmail} for the 6-digit OTP. It expires in 15 minutes.` : ""
+  );
 
   // Errors and messages stay until user acts — no auto-clear timer
 
@@ -85,7 +88,7 @@ function ForgotPasswordContent() {
       const res = await resetPasswordApi(email.trim(), otp.trim(), newPw);
       if (!res.success) { setError(res.message); setLoading(false); return; }
       setMessage("Password reset successfully.");
-      router.replace("/login?passwordReset=1");
+      window.location.assign("/login?passwordReset=1");
     } catch {
       setError("Could not connect to the server.");
     } finally { setLoading(false); }
@@ -180,10 +183,16 @@ function ForgotPasswordContent() {
                   <button type="submit" disabled={loading || otp.length !== 6} className="btn-primary w-full">
                     {loading ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Verifying…</> : "Verify OTP"}
                   </button>
-                  <button type="button" onClick={handleResendOtp} disabled={loading}
-                    className="w-full text-sm text-[#2563EB] hover:underline">
-                    ← Resend OTP
-                  </button>
+                  <div className="flex items-center justify-between gap-3">
+                    <button type="button" onClick={() => { setStep("email"); setError(""); setOtp(""); }}
+                      className="text-sm text-[#64748B] hover:underline">
+                      ← Change email
+                    </button>
+                    <button type="button" onClick={handleResendOtp} disabled={loading}
+                      className="text-sm text-[#2563EB] hover:underline">
+                      Resend OTP
+                    </button>
+                  </div>
                 </motion.form>
               )}
 
@@ -229,7 +238,7 @@ function ForgotPasswordContent() {
 
             {/* Back to login */}
             <div className="mt-5 text-center">
-              <button onClick={() => router.push("/login")}
+              <button onClick={() => window.location.assign("/login")}
                 className="text-xs text-[#64748B] hover:text-[#2563EB] flex items-center gap-1 mx-auto transition-colors">
                 <ArrowLeft size={12} /> Back to Login
               </button>
