@@ -141,7 +141,7 @@ export default function ProfileDropdown({
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">{userName}</p>
                     {userEmail && (
-                      <p className="text-[10px] text-green-200 truncate">{userEmail}</p>
+                      <p className="text-[10px] text-blue-200 truncate">{userEmail}</p>
                     )}
                   </div>
                 </div>

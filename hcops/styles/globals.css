@@ -12,10 +12,10 @@
    ============================================================ */
 
 :root {
-  /* Brand greens */
-  --green:        #16a34a;
-  --green-dark:   #15803d;
-  --green-light:  #dcfce7;
+  /* Brand Federal Police Blue (mapped to --green tokens) */
+  --green:        #1d4ed8;
+  --green-dark:   #1e3a8a;
+  --green-light:  #dbeafe;
 
   /* Brand accent */
   --yellow:       #ca8a04;
@@ -56,9 +56,9 @@
 
 /* Dark mode overrides */
 .dark {
-  --green:        #22c55e;
-  --green-dark:   #16a34a;
-  --green-light:  #14532d;
+  --green:        #3b82f6;
+  --green-dark:   #1d4ed8;
+  --green-light:  #1e3a8a;
 
   --navy:         #f1f5f9;
   --charcoal:     #e2e8f0;

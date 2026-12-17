@@ -56,7 +56,7 @@ export default function PreventiveDashboard() {
               {mockCriminals.slice(0, 5).map(c => (
                 <StaggerChild key={c.id}>
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
-                    <div className="w-9 h-9 rounded-xl bg-green-100 dark:bg-green-900/20 flex items-center justify-center text-[var(--green)] font-bold text-sm shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center text-[var(--green)] font-bold text-sm shrink-0">
                       {c.name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
                     </div>
                     <div className="min-w-0 flex-1">

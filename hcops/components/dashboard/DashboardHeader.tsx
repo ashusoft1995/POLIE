@@ -438,7 +438,7 @@ export default function DashboardHeader({
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate leading-tight">{userName}</p>
-                          <p className="text-[10px] text-green-200 truncate leading-tight">{userRole}</p>
+                          <p className="text-[10px] text-blue-200 truncate leading-tight">{userRole}</p>
                         </div>
                       </div>
                       <button onClick={() => setProfileOpen(false)} className="p-0.5 hover:bg-white/20 rounded-lg shrink-0">

@@ -48,15 +48,15 @@ export default function PoliceHeadDashboard() {
     <div className="space-y-6">
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
-        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-5 py-4 text-white shadow-xl hover-lift border-0">
+        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-blue-950 px-5 py-4 text-white shadow-xl hover-lift border-0">
           <div className="pointer-events-none absolute -top-12 -right-12 w-52 h-52 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute -bottom-8 -left-8 w-40 h-40 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute top-4 right-24 w-16 h-16 rounded-full bg-white/5" />
 
           <div className="relative">
-            <p className="text-green-200 text-xs font-medium">👑 Police Command Center</p>
+            <p className="text-blue-200 text-xs font-medium">👑 Police Command Center</p>
             <h2 className="text-xl font-extrabold mt-0.5">Operations Dashboard</h2>
-            <p className="text-green-100 text-xs mt-1">
+            <p className="text-blue-100 text-xs mt-1">
               {dateStr} · Monitor all operations and performance metrics
             </p>
 
@@ -69,7 +69,7 @@ export default function PoliceHeadDashboard() {
                 <CheckSquare size={15} />
                 Review Closure
                 {stats.pendingClosure > 0 && (
-                  <span className="bg-yellow-400 text-green-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  <span className="bg-yellow-400 text-blue-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                     {stats.pendingClosure}
                   </span>
                 )}

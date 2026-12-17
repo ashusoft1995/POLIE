@@ -40,13 +40,13 @@ export default function HRDashboard() {
     <div className="space-y-6">
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
-        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-4 py-3 text-white shadow-xl hover-lift border-0">
+        <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-blue-950 px-4 py-3 text-white shadow-xl hover-lift border-0">
           <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-white/5" />
           <div className="relative">
-            <p className="text-green-200 text-sm font-medium">👥 Human Resources Department</p>
+            <p className="text-blue-200 text-sm font-medium">👥 Human Resources Department</p>
             <h2 className="text-2xl font-extrabold mt-1">HR Management</h2>
-            <p className="text-green-100 text-sm mt-2">
+            <p className="text-blue-100 text-sm mt-2">
               {dateStr} · Manage staff and leave requests
             </p>
           </div>
@@ -108,7 +108,7 @@ export default function HRDashboard() {
               {approvedOfficers.slice(0, 4).map(o => (
                 <StaggerChild key={o.id}>
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-600 to-green-800 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-700 to-blue-950 flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {o.fullName.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                     </div>
                     <div className="min-w-0 flex-1">

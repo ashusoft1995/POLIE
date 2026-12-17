@@ -135,7 +135,7 @@ export default function ChatAssistant() {
                   <p className="text-white font-bold text-xs leading-tight">Police Assistant</p>
                   <div className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse" />
-                    <p className="text-green-100 text-[9px]">Online</p>
+                    <p className="text-blue-100 text-[9px]">Online</p>
                   </div>
                 </div>
               </div>
