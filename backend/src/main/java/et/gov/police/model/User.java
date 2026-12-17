@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "users", indexes = {
@@ -38,6 +39,24 @@ public class User {
 
     @Column(length = 20)
     private String phone;
+
+    @Column(name = "national_id", length = 50)
+    private String nationalId;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(length = 20)
+    private String gender;
+
+    @Column(columnDefinition = "TEXT")
+    private String address;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
 
     @Column(unique = true, length = 20)
     private String citizenNumber;
@@ -141,6 +160,12 @@ public class User {
     public String        getPassword()            { return password; }
     public String        getFullName()            { return fullName; }
     public String        getPhone()               { return phone; }
+    public String        getNationalId()           { return nationalId; }
+    public LocalDate    getDateOfBirth()          { return dateOfBirth; }
+    public String        getGender()               { return gender; }
+    public String        getAddress()              { return address; }
+    public String        getCity()                 { return city; }
+    public String        getBio()                  { return bio; }
     public String        getCitizenNumber()        { return citizenNumber; }
     public Role          getRole()                { return role; }
     public String        getBadge()               { return badge; }
@@ -164,6 +189,12 @@ public class User {
     public void setPassword(String v)                 { this.password = v; }
     public void setFullName(String v)                 { this.fullName = v; }
     public void setPhone(String v)                    { this.phone = v; }
+    public void setNationalId(String v)               { this.nationalId = v; }
+    public void setDateOfBirth(LocalDate v)           { this.dateOfBirth = v; }
+    public void setGender(String v)                   { this.gender = v; }
+    public void setAddress(String v)                  { this.address = v; }
+    public void setCity(String v)                     { this.city = v; }
+    public void setBio(String v)                      { this.bio = v; }
     public void setCitizenNumber(String v)             { this.citizenNumber = v; }
     public void setRole(Role v)                       { this.role = v; }
     public void setBadge(String v)                    { this.badge = v; }

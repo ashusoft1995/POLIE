@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import type { Lang } from "./i18n";
+import { preferencesApi } from "@/lib/api-client";
 
 interface ThemeCtx {
   dark: boolean;
@@ -25,6 +26,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const savedLang = localStorage.getItem("hcops_lang") as Lang | null;
     if (saved === "1") setDark(true);
     if (savedLang) setLangState(savedLang);
+
+    if (!sessionStorage.getItem("hcops_token")) return;
+    let active = true;
+    preferencesApi.get().then(preferences => {
+      if (!active) return;
+      setDark(preferences.darkMode);
+      setLangState(preferences.language as Lang);
+    }).catch(error => {
+      console.error("Could not load saved appearance preferences.", error);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

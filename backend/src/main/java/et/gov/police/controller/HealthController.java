@@ -20,9 +20,11 @@ import java.util.Set;
 public class HealthController {
 
     private static final Set<String> REQUIRED_TABLES = Set.of(
+            "audit_logs",
             "cases",
             "citizen_signup_challenges",
             "court_referrals",
+            "criminal_records",
             "crime_reports",
             "employees",
             "evidences",
@@ -30,7 +32,9 @@ public class HealthController {
             "missing_persons",
             "nominations",
             "payrolls",
+            "role_permissions",
             "traffic_reports",
+            "user_preferences",
             "users");
 
     private final DataSource dataSource;

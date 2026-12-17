@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CitizenProfileCard, { CitizenProfile } from "@/components/dashboard/CitizenProfileCard";
+import { profileApi } from "@/lib/api-client";
 
 const DEFAULT_PROFILE: CitizenProfile = {
   name: "",
@@ -14,44 +15,49 @@ const DEFAULT_PROFILE: CitizenProfile = {
   bio: "",
 };
 
-const STORAGE_KEY = "hcops_citizen_profile";
-
 export default function CitizenProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
-  const [storageKey, setStorageKey] = useState(STORAGE_KEY);
   const [citizenNumber, setCitizenNumber] = useState<string>();
+  const [loadError, setLoadError] = useState("");
+
+  const loadProfile = useCallback(() =>
+    profileApi.get().then(saved => {
+      const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      setLoadError("");
+      setCitizenNumber(sessionUser.citizenNumber);
+      setProfile({
+        ...DEFAULT_PROFILE,
+        name: saved.name || "",
+        email: saved.email || "",
+        phone: saved.phone || "",
+        idNumber: saved.nationalId || "",
+        dateOfBirth: saved.dateOfBirth || "",
+        gender: saved.gender || "",
+        address: saved.address || "",
+        city: saved.city || "",
+        bio: saved.bio || "",
+      });
+    }).catch(error => {
+      setLoadError(error instanceof Error ? error.message : "Could not load your profile.");
+    }), []);
 
   useEffect(() => {
-    try {
-      const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
-      setCitizenNumber(sessionUser.citizenNumber);
-      const scope = encodeURIComponent(
-        sessionUser.id?.toString() || sessionUser.email?.trim().toLowerCase() || sessionUser.username?.trim() || "citizen"
-      );
-      const key = `${STORAGE_KEY}:${scope}`;
-      setStorageKey(key);
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        setProfile(JSON.parse(saved));
-      } else {
-        setProfile({
-          ...DEFAULT_PROFILE,
-          name: sessionUser.fullName ?? sessionUser.name ?? "",
-          email: sessionUser.email ?? "",
-          phone: "",
-        });
-      }
-    } catch {
-      setProfile(DEFAULT_PROFILE);
-    }
-  }, []);
+    void loadProfile();
+  }, [loadProfile]);
 
-  if (!profile) return null; // wait for localStorage to load
+  if (loadError) {
+    return (
+      <div role="alert" className="card p-5 space-y-3">
+        <p className="text-sm text-red-600">{loadError}</p>
+        <button type="button" className="btn-primary" onClick={loadProfile}>Retry</button>
+      </div>
+    );
+  }
+  if (!profile) return <p className="text-sm text-[var(--muted)]">Loading profile…</p>;
 
   return (
     <CitizenProfileCard
       initial={profile}
-      storageKey={storageKey}
       citizenNumber={citizenNumber}
     />
   );

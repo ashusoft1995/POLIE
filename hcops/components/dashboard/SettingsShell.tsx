@@ -3,7 +3,7 @@
  * Shared settings shell — used by every role dashboard.
  * Pass role-specific notification labels via `notifLabels`.
  */
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Bell, Shield, Globe, Moon, Sun, Save, KeyRound } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
@@ -11,6 +11,7 @@ import { languages } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
+import { preferencesApi } from "@/lib/api-client";
 
 interface NotifLabel { key: string; label: string; sub: string }
 
@@ -61,11 +62,38 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
   );
   const [pwOpen, setPwOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
     setToasts(t => [...t, { id: `${Date.now()}`, type, message }]), []);
   const removeToast = useCallback((id: string) =>
     setToasts(t => t.filter(x => x.id !== id)), []);
+
+  useEffect(() => {
+    let active = true;
+    preferencesApi.get().then(saved => {
+      if (active) setNotifs(current => ({ ...current, ...saved.notifications }));
+    }).catch(error => {
+      if (active) addToast("error", error instanceof Error ? error.message : "Could not load preferences.");
+    });
+    return () => { active = false; };
+  }, [addToast]);
+
+  async function saveSettings() {
+    setSaving(true);
+    try {
+      await preferencesApi.update({
+        darkMode: dark,
+        language: lang,
+        notifications: notifs,
+      });
+      addToast("success", "Settings saved successfully.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save settings.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <>
@@ -118,8 +146,8 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
         </SettingSection>
 
         <div className="flex justify-end">
-          <button onClick={() => addToast("success", "Settings saved successfully.")} className="btn-primary">
-            <Save size={14} /> Save Settings
+          <button onClick={saveSettings} disabled={saving} className="btn-primary">
+            <Save size={14} /> {saving ? "Saving…" : "Save Settings"}
           </button>
         </div>
       </div>

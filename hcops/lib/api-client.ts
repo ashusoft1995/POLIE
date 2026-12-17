@@ -214,6 +214,64 @@ export const authApi = {
     api.post<any>("/api/auth/reset-password", { email, otp, newPassword }),
 };
 
+export interface UserProfile {
+  name: string;
+  email: string;
+  phone: string;
+  nationalId: string;
+  dateOfBirth: string;
+  gender: string;
+  address: string;
+  city: string;
+  badge: string;
+  rank: string;
+  department: string;
+  location: string;
+  bio: string;
+}
+
+export const profileApi = {
+  get: () => api.get<UserProfile>("/api/profile/me"),
+  update: (profile: Partial<UserProfile>) => api.put<UserProfile>("/api/profile/me", profile),
+};
+
+export interface UserPreferences {
+  language: string;
+  darkMode: boolean;
+  notifications: Record<string, boolean>;
+}
+
+export const preferencesApi = {
+  get: () => api.get<UserPreferences>("/api/preferences/me"),
+  update: (preferences: Partial<UserPreferences>) =>
+    api.put<UserPreferences>("/api/preferences/me", preferences),
+};
+
+export interface CriminalRecord {
+  id: number;
+  fullName: string;
+  aliases: string | null;
+  nationalId: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  offence: string;
+  caseNumber: string | null;
+  status: string;
+  lastKnownAddress: string | null;
+  notes: string | null;
+  registeredBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const criminalRecordsApi = {
+  getAll: () => api.get<CriminalRecord[]>("/api/criminal-records"),
+  create: (record: Partial<CriminalRecord>) =>
+    api.post<CriminalRecord>("/api/criminal-records", record),
+  update: (id: number, record: Partial<CriminalRecord>) =>
+    api.put<CriminalRecord>(`/api/criminal-records/${id}`, record),
+};
+
 export interface CitizenReportStatus {
   referenceNumber: string;
   type: string;

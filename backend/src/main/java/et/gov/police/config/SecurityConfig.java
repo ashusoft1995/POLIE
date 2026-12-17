@@ -60,6 +60,9 @@ public class SecurityConfig {
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/citizen/reports").hasRole("CITIZEN")
+                .requestMatchers("/api/profile/**", "/api/preferences/**").authenticated()
+                .requestMatchers("/api/criminal-records", "/api/criminal-records/**").hasAnyRole(
+                    "PREVENTIVE", "POLICE_HEAD", "DETECTIVE", "SYSTEM_ADMIN")
                 .requestMatchers("/api/cases", "/api/cases/**").hasAnyRole(
                     "POLICE_HEAD", "DETECTIVE", "PREVENTIVE", "TRAFFIC", "HR", "SYSTEM_ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/crime-reports").hasAnyRole(

@@ -5,6 +5,7 @@ import { Camera, Save, Edit3, X, User, Mail, Phone, MapPin, Calendar, CreditCard
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/ui/modal";
+import { profileApi } from "@/lib/api-client";
 
 export interface CitizenProfile {
   name: string;
@@ -34,13 +35,11 @@ function validate(d: CitizenProfile): Errors {
 
 interface Props {
   initial: CitizenProfile;
-  storageKey?: string;
   citizenNumber?: string;
 }
 
 export default function CitizenProfileCard({
   initial,
-  storageKey = "hcops_citizen_profile",
   citizenNumber,
 }: Props) {
   const router = useRouter();
@@ -93,23 +92,46 @@ export default function CitizenProfileCard({
     const errs = validate(draft);
     if (Object.keys(errs).length > 0) { setErrors(errs); addToast("error", "Please fix the highlighted fields."); return; }
     setSaving(true);
-    await new Promise(r => setTimeout(r, 600));
-    setProfile({ ...draft });
     try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
+      const saved = await profileApi.update({
+        name: draft.name,
+        phone: draft.phone,
+        nationalId: draft.idNumber,
+        dateOfBirth: draft.dateOfBirth,
+        gender: draft.gender,
+        address: draft.address,
+        city: draft.city,
+        bio: draft.bio,
+      });
+      const updated: CitizenProfile = {
+        ...draft,
+        name: saved.name || draft.name,
+        email: saved.email || draft.email,
+        phone: saved.phone || draft.phone,
+        idNumber: saved.nationalId || draft.idNumber,
+        dateOfBirth: saved.dateOfBirth || draft.dateOfBirth,
+        gender: saved.gender || draft.gender,
+        address: saved.address || draft.address,
+        city: saved.city || draft.city,
+        bio: saved.bio || draft.bio,
+      };
+      setProfile(updated);
+      setDraft(updated);
       const rawUser = sessionStorage.getItem("hcops_user");
       if (rawUser) {
         const user = JSON.parse(rawUser);
-        user.fullName = draft.name;
-        user.name = draft.name;
+        user.fullName = updated.name;
+        user.name = updated.name;
         sessionStorage.setItem("hcops_user", JSON.stringify(user));
       }
       window.dispatchEvent(new Event("profile-updated"));
-      window.dispatchEvent(new Event("storage")); // tell header to refresh avatar
-    } catch { }
-    setSaving(false);
-    setModalOpen(false);
-    addToast("success", "Profile updated successfully.");
+      setModalOpen(false);
+      addToast("success", "Profile updated successfully.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const initials = profile.name.trim()
@@ -275,9 +297,9 @@ export default function CitizenProfileCard({
             {/* Email */}
             <div className="col-span-2">
               <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Email</label>
-              <input type="email" value={draft.email} onChange={e => set("email", e.target.value)}
-                className="input text-sm w-full" placeholder="user@email.com (optional)" />
-              {errors.email && <p className="text-[11px] text-red-500 mt-0.5">{errors.email}</p>}
+              <input type="email" value={draft.email} readOnly
+                className="input text-sm w-full" />
+              <p className="text-[11px] text-[var(--muted)] mt-0.5">Contact support to change your account email.</p>
             </div>
 
             {/* Phone */}

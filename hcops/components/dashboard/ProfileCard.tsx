@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Camera, Save, Edit3, X, ArrowLeft } from "lucide-react";
@@ -8,6 +8,7 @@ import Modal from "@/components/ui/modal";
 import FormField from "@/components/ui/FormField";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { validators } from "@/lib/validation";
+import { profileApi } from "@/lib/api-client";
 
 export interface ProfileData {
   name: string;
@@ -45,16 +46,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
   const pathname = usePathname();
   const rootSegment = pathname.split("/").filter(Boolean)[0];
   const backHref = rootSegment ? `/${rootSegment}` : "/";
-  const [profile, setProfile] = useState<ProfileData>(() => {
-    if (typeof window === "undefined") return initial;
-    try {
-      const savedProfile = localStorage.getItem(`profile:${storageKey}`);
-      return savedProfile ? JSON.parse(savedProfile) as ProfileData : initial;
-    } catch {
-      return initial;
-    }
-  });
-  const [draft, setDraft] = useState<ProfileData>(profile);
+  const [profile, setProfile] = useState<ProfileData>(initial);
+  const [draft, setDraft] = useState<ProfileData>(initial);
   // avatar stored in localStorage so it persists across page refreshes
   const [avatar, setAvatar] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
@@ -78,6 +71,28 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
     (id: string) => setToasts(t => t.filter(x => x.id !== id)),
     []
   );
+
+  useEffect(() => {
+    let active = true;
+    profileApi.get().then(saved => {
+      if (!active) return;
+      const loaded: ProfileData = {
+        name: saved.name || initial.name,
+        email: saved.email || initial.email,
+        phone: saved.phone || initial.phone,
+        badge: saved.badge || initial.badge,
+        rank: saved.rank || initial.rank,
+        department: saved.department || initial.department,
+        location: saved.location || initial.location,
+        bio: saved.bio || initial.bio,
+      };
+      setProfile(loaded);
+      setDraft(loaded);
+    }).catch(error => {
+      if (active) addToast("error", error instanceof Error ? error.message : "Could not load profile from server.");
+    });
+    return () => { active = false; };
+  }, [addToast, initial]);
 
   function processPhoto(file: File) {
     if (file.size > 2 * 1024 * 1024) { addToast("error", "Image must be smaller than 2 MB."); return; }
@@ -113,23 +128,37 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
     const errs = validateProfile(draft);
     if (Object.keys(errs).length > 0) { setErrors(errs); addToast("error", "Please fix the highlighted fields."); return; }
     setSaving(true);
-    await new Promise(r => setTimeout(r, 600));
-    setProfile({ ...draft });
-    setSaving(false);
-    setModalOpen(false);
     try {
-      localStorage.setItem(`profile:${storageKey}`, JSON.stringify(draft));
+      const saved = await profileApi.update(draft);
+      const updated: ProfileData = {
+        ...draft,
+        name: saved.name,
+        email: saved.email,
+        phone: saved.phone || draft.phone,
+        badge: saved.badge || draft.badge,
+        rank: saved.rank || draft.rank,
+        department: saved.department || draft.department,
+        location: saved.location || draft.location,
+        bio: saved.bio || draft.bio,
+      };
+      setProfile(updated);
+      setDraft(updated);
       const rawUser = sessionStorage.getItem("hcops_user");
       if (rawUser) {
         const user = JSON.parse(rawUser);
-        user.fullName = draft.name;
-        user.name = draft.name;
+        user.fullName = updated.name;
+        user.name = updated.name;
         sessionStorage.setItem("hcops_user", JSON.stringify(user));
       }
       window.dispatchEvent(new Event("profile-updated"));
       window.dispatchEvent(new Event("storage"));
-    } catch { }
-    addToast("success", "Profile updated successfully.");
+      setModalOpen(false);
+      addToast("success", "Profile updated successfully.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const initials = profile.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
@@ -267,8 +296,9 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
               value={draft.name} onChange={e => set("name", (e.target as HTMLInputElement).value)}
               error={errors.name} className="sm:col-span-2" />
             <FormField label="Email" required id="pcEmail" type="email" placeholder="user@domain.gov.et"
-              value={draft.email} onChange={e => set("email", (e.target as HTMLInputElement).value)}
-              error={errors.email} className="sm:col-span-2" />
+              value={draft.email} readOnly
+              hint="Contact an administrator to change your account email."
+              className="sm:col-span-2" />
             <FormField label="Phone" required id="pcPhone" type="tel" placeholder="09XXXXXXXX"
               value={draft.phone} onChange={e => set("phone", (e.target as HTMLInputElement).value)}
               error={errors.phone} hint="09 or 07, 10 digits" />
