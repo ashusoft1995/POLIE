@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -123,6 +124,32 @@ function SidebarInner({
   onClose?: () => void;
 }) {
   const initials = userName.split(" ").map(n => n[0]).slice(0, 2).join("");
+  const [sidebarAvatar, setSidebarAvatar] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ALL_KEYS = [
+      "hcops_citizen_avatar",
+      "hcops_profile_detective",
+      "hcops_profile_hr",
+      "hcops_profile_traffic",
+      "hcops_profile_preventive",
+      "hcops_profile_policehead",
+      "hcops_profile_sysadmin",
+      "hcops_profile_avatar",
+    ];
+    function loadAvatar() {
+      for (const key of ALL_KEYS) {
+        try {
+          const v = localStorage.getItem(key);
+          if (v && v.startsWith("data:image")) { setSidebarAvatar(v); return; }
+        } catch { }
+      }
+      setSidebarAvatar(null);
+    }
+    loadAvatar();
+    window.addEventListener("storage", loadAvatar);
+    return () => window.removeEventListener("storage", loadAvatar);
+  }, []);
 
   return (
     <div
@@ -243,14 +270,16 @@ function SidebarInner({
             <Link
               href={profileHref}
               onClick={onClose}
-              title={userName}
+              title={`${userName} — My Profile`}
               className="flex justify-center py-1"
             >
               <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow overflow-hidden"
                 style={{ background: "linear-gradient(135deg, var(--green), var(--green-dark))" }}
               >
-                {initials}
+                {sidebarAvatar
+                  ? <img src={sidebarAvatar} alt={userName} className="w-full h-full object-cover" />
+                  : initials}
               </div>
             </Link>
             <button
@@ -266,14 +295,16 @@ function SidebarInner({
             <Link
               href={profileHref}
               onClick={onClose}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors hover:opacity-90"
               style={{ backgroundColor: "var(--surface2)" }}
             >
               <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 shadow"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 shadow overflow-hidden"
                 style={{ background: "linear-gradient(135deg, var(--green), var(--green-dark))" }}
               >
-                {initials}
+                {sidebarAvatar
+                  ? <img src={sidebarAvatar} alt={userName} className="w-full h-full object-cover" />
+                  : initials}
               </div>
               <div className="min-w-0 flex-1">
                 <p
