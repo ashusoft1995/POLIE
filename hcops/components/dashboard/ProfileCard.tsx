@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Camera, Save, Edit3, X, ArrowLeft } from "lucide-react";
@@ -45,10 +45,21 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
   const pathname = usePathname();
   const rootSegment = pathname.split("/").filter(Boolean)[0];
   const backHref = rootSegment ? `/${rootSegment}` : "/";
-  const [profile, setProfile] = useState<ProfileData>(initial);
-  const [draft, setDraft] = useState<ProfileData>(initial);
+  const [profile, setProfile] = useState<ProfileData>(() => {
+    if (typeof window === "undefined") return initial;
+    try {
+      const savedProfile = localStorage.getItem(`profile:${storageKey}`);
+      return savedProfile ? JSON.parse(savedProfile) as ProfileData : initial;
+    } catch {
+      return initial;
+    }
+  });
+  const [draft, setDraft] = useState<ProfileData>(profile);
   // avatar stored in localStorage so it persists across page refreshes
-  const [avatar, setAvatar] = useState<string | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try { return localStorage.getItem(storageKey); } catch { return null; }
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -57,14 +68,6 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
   // separate ref for modal upload vs main card upload
   const fileRefMain = useRef<HTMLInputElement>(null);
   const fileRefModal = useRef<HTMLInputElement>(null);
-
-  // Load avatar from localStorage on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) setAvatar(saved);
-    } catch { }
-  }, [storageKey]);
 
   const addToast = useCallback(
     (type: ToastMessage["type"], message: string) =>
@@ -114,7 +117,18 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
     setProfile({ ...draft });
     setSaving(false);
     setModalOpen(false);
-    try { window.dispatchEvent(new Event("storage")); } catch { }
+    try {
+      localStorage.setItem(`profile:${storageKey}`, JSON.stringify(draft));
+      const rawUser = sessionStorage.getItem("hcops_user");
+      if (rawUser) {
+        const user = JSON.parse(rawUser);
+        user.fullName = draft.name;
+        user.name = draft.name;
+        sessionStorage.setItem("hcops_user", JSON.stringify(user));
+      }
+      window.dispatchEvent(new Event("profile-updated"));
+      window.dispatchEvent(new Event("storage"));
+    } catch { }
     addToast("success", "Profile updated successfully.");
   }
 

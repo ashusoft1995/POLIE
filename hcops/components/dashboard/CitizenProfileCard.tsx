@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Camera, Save, Edit3, X, User, Mail, Phone, MapPin, Calendar, CreditCard, ArrowLeft } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
@@ -57,14 +57,6 @@ export default function CitizenProfileCard({
   const fileRef = useRef<HTMLInputElement>(null);
   const fileRefModal = useRef<HTMLInputElement>(null);
 
-  // Load avatar from localStorage on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("hcops_citizen_avatar");
-      if (saved) setAvatar(saved);
-    } catch { }
-  }, []);
-
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
     setToasts(t => [...t, { id: `${Date.now()}-${Math.random()}`, type, message }]), []);
   const removeToast = useCallback((id: string) =>
@@ -105,6 +97,14 @@ export default function CitizenProfileCard({
     setProfile({ ...draft });
     try {
       localStorage.setItem(storageKey, JSON.stringify(draft));
+      const rawUser = sessionStorage.getItem("hcops_user");
+      if (rawUser) {
+        const user = JSON.parse(rawUser);
+        user.fullName = draft.name;
+        user.name = draft.name;
+        sessionStorage.setItem("hcops_user", JSON.stringify(user));
+      }
+      window.dispatchEvent(new Event("profile-updated"));
       window.dispatchEvent(new Event("storage")); // tell header to refresh avatar
     } catch { }
     setSaving(false);

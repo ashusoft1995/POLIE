@@ -30,9 +30,66 @@ export default function DashboardShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mounted,          setMounted]          = useState(false);
   const [authorized,       setAuthorized]       = useState(true);
+  const [displayName,      setDisplayName]      = useState(userName);
   const pathname = usePathname();
   const router   = useRouter();
   const meta     = metaMap[pathname] ?? fallbackMeta;
+
+  useEffect(() => {
+    function loadProfileName() {
+      let savedName = "";
+
+      try {
+        const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+        const citizenScope = encodeURIComponent(
+          sessionUser.id?.toString()
+          || sessionUser.email?.trim().toLowerCase()
+          || sessionUser.username?.trim()
+          || "citizen"
+        );
+        const profileKeyMap: Record<string, string> = {
+          "/detective/profile": "hcops_profile_detective",
+          "/hr/profile": "hcops_profile_hr",
+          "/traffic/profile": "hcops_profile_traffic",
+          "/preventive/profile": "hcops_profile_preventive",
+          "/police-head/profile": "hcops_profile_policehead",
+          "/system-admin/profile": "hcops_profile_sysadmin",
+        };
+        const staffKey = profileKeyMap[profileHref];
+        const keys = profileHref === "/citizen/profile"
+          ? [`hcops_citizen_profile:${citizenScope}`, "hcops_citizen_profile"]
+          : staffKey ? [`profile:${staffKey}`] : [];
+
+        for (const key of keys) {
+          if (!key) continue;
+          const saved = localStorage.getItem(key);
+          if (!saved) continue;
+          const profile = JSON.parse(saved);
+          if (profile?.name?.trim()) {
+            savedName = profile.name.trim();
+            break;
+          }
+        }
+
+        if (!savedName) {
+          savedName = sessionUser.fullName?.trim()
+            || sessionUser.name?.trim()
+            || sessionUser.username?.trim()
+            || "";
+        }
+      } catch { }
+
+      setDisplayName(savedName || userName);
+    }
+
+    loadProfileName();
+    window.addEventListener("storage", loadProfileName);
+    window.addEventListener("profile-updated", loadProfileName);
+    return () => {
+      window.removeEventListener("storage", loadProfileName);
+      window.removeEventListener("profile-updated", loadProfileName);
+    };
+  }, [userName, profileHref]);
 
   // ── Session timeout ────────────────────────────────────────────
   const { showWarning, secondsLeft, extendSession, logoutNow } = useSessionTimeout();
@@ -72,8 +129,9 @@ export default function DashboardShell({
         <Sidebar
           items={navItems}
           roleLabel={roleLabel}
-          userName={userName}
+          userName={displayName}
           userRole={userRole}
+          profileHref={profileHref}
           mobileOpen={mobileOpen}
           onMobileClose={() => setMobileOpen(false)}
           collapsed={mounted ? sidebarCollapsed : false}
@@ -86,8 +144,9 @@ export default function DashboardShell({
         <Sidebar
           items={navItems}
           roleLabel={roleLabel}
-          userName={userName}
+          userName={displayName}
           userRole={userRole}
+          profileHref={profileHref}
           mobileOpen={mobileOpen}
           onMobileClose={() => setMobileOpen(false)}
           collapsed={false}
@@ -100,7 +159,7 @@ export default function DashboardShell({
           <DashboardHeader
             pageTitle={meta.title}
             breadcrumb={roleLabel === "Citizen" ? undefined : meta.breadcrumb}
-            userName={userName}
+            userName={displayName}
             userRole={userRole}
             onMenuClick={() => setMobileOpen(true)}
             profileHref={profileHref}

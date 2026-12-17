@@ -1,7 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -19,6 +18,7 @@ interface Props {
   roleLabel: string;
   userName: string;
   userRole: string;
+  profileHref: string;
   mobileOpen: boolean;
   onMobileClose: () => void;
   collapsed?: boolean;
@@ -108,6 +108,7 @@ function SidebarInner({
   roleLabel,
   userName,
   userRole,
+  profileHref,
   collapsed,
   onToggleCollapse,
   onClose,
@@ -116,11 +117,11 @@ function SidebarInner({
   roleLabel: string;
   userName: string;
   userRole: string;
+  profileHref: string;
   collapsed: boolean;
   onToggleCollapse?: () => void;
   onClose?: () => void;
 }) {
-  const router = useRouter();
   const initials = userName.split(" ").map(n => n[0]).slice(0, 2).join("");
 
   return (
@@ -239,14 +240,19 @@ function SidebarInner({
       >
         {collapsed ? (
           <>
-            <div className="flex justify-center py-1">
+            <Link
+              href={profileHref}
+              onClick={onClose}
+              title={userName}
+              className="flex justify-center py-1"
+            >
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow"
                 style={{ background: "linear-gradient(135deg, var(--green), var(--green-dark))" }}
               >
                 {initials}
               </div>
-            </div>
+            </Link>
             <button
               onClick={() => { onClose?.(); logoutAndRedirect(); }}
               title="Sign Out"
@@ -257,7 +263,9 @@ function SidebarInner({
           </>
         ) : (
           <>
-            <div
+            <Link
+              href={profileHref}
+              onClick={onClose}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors"
               style={{ backgroundColor: "var(--surface2)" }}
             >
@@ -281,7 +289,7 @@ function SidebarInner({
                   {userRole}
                 </p>
               </div>
-            </div>
+            </Link>
             <button
               onClick={() => { onClose?.(); logoutAndRedirect(); }}
               className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
@@ -301,6 +309,7 @@ export default function Sidebar({
   roleLabel,
   userName,
   userRole,
+  profileHref,
   mobileOpen,
   onMobileClose,
   collapsed = false,
@@ -322,6 +331,7 @@ export default function Sidebar({
           roleLabel={roleLabel}
           userName={userName}
           userRole={userRole}
+          profileHref={profileHref}
           collapsed={collapsed}
           onToggleCollapse={() => onCollapse?.(!collapsed)}
         />
@@ -355,6 +365,7 @@ export default function Sidebar({
                 roleLabel={roleLabel}
                 userName={userName}
                 userRole={userRole}
+                profileHref={profileHref}
                 collapsed={false}
                 onClose={onMobileClose}
               />
