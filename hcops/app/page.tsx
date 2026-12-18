@@ -1,20 +1,31 @@
-import Link from "next/link";
-import { LogoIcon } from "@/components/ui/Logo";
+import type { Metadata } from "next";
+import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
+import PublicLanding from "@/components/landing/PublicLanding";
+
+const notoSans = Noto_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-landing",
+  display: "swap",
+});
+
+const notoEthiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ethiopic",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "HCOPS | Hossana City Online Police Station",
+  description:
+    "Public page for the Hossana City Online Police Station. Report a crime, track a report, and open citizen services.",
+};
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-white">
-      <header className="flex w-full items-center justify-between px-4 py-4 sm:px-8 sm:py-6 lg:px-12">
-        <Link href="/" aria-label="Hossana Police home" className="shrink-0">
-          <LogoIcon size={44} />
-        </Link>
-        <Link
-          href="/login"
-          className="rounded-md px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 sm:px-5"
-        >
-          Login
-        </Link>
-      </header>
-    </main>
+    <div className={`${notoSans.variable} ${notoEthiopic.variable}`}>
+      <PublicLanding />
+    </div>
   );
 }
