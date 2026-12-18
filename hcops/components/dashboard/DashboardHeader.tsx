@@ -10,7 +10,7 @@ import {
 import { useTheme } from "@/lib/theme-context";
 import { languages, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi } from "@/lib/api-client";
+import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi } from "@/lib/api-client";
 import { logoutAndRedirect } from "@/lib/session";
 
 interface Notification {
@@ -194,31 +194,20 @@ export default function DashboardHeader({
 
   const initials = userName.split(" ").map(w => w[0]).slice(0, 2).join("");
 
-  // Read avatar from localStorage — works for all roles
   const [headerAvatar, setHeaderAvatar] = useState<string | null>(null);
   useEffect(() => {
-    const ALL_KEYS = [
-      "hcops_citizen_avatar",
-      "hcops_profile_detective",
-      "hcops_profile_hr",
-      "hcops_profile_traffic",
-      "hcops_profile_preventive",
-      "hcops_profile_policehead",
-      "hcops_profile_sysadmin",
-      "hcops_profile_avatar",
-    ];
-    function loadAvatar() {
-      for (const key of ALL_KEYS) {
-        try {
-          const v = localStorage.getItem(key);
-          if (v && v.startsWith("data:image")) { setHeaderAvatar(v); return; }
-        } catch { }
-      }
-      setHeaderAvatar(null);
+    let active = true;
+    const loadAvatar = () => {
+      profileApi.get()
+        .then(profile => { if (active) setHeaderAvatar(profile.avatarDataUrl || null); })
+        .catch(() => { if (active) setHeaderAvatar(null); });
     }
     loadAvatar();
-    window.addEventListener("storage", loadAvatar);
-    return () => window.removeEventListener("storage", loadAvatar);
+    window.addEventListener("profile-avatar-updated", loadAvatar);
+    return () => {
+      active = false;
+      window.removeEventListener("profile-avatar-updated", loadAvatar);
+    };
   }, []);
 
   return (

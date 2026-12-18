@@ -13,10 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Base64;
 
 @Service
 @Transactional
 public class UserProfileService {
+    private static final int MAX_AVATAR_DATA_URL_LENGTH = 700_000;
+
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
 
@@ -72,6 +75,25 @@ public class UserProfileService {
         return toResponse(saved, employee);
     }
 
+    public UserProfileResponse updateAvatar(Long userId, String avatarDataUrl) {
+        User user = findUser(userId);
+        if (avatarDataUrl == null || avatarDataUrl.isBlank()) {
+            user.setAvatarDataUrl(null);
+        } else {
+            if (avatarDataUrl.length() > MAX_AVATAR_DATA_URL_LENGTH
+                    || !avatarDataUrl.matches("^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$")) {
+                throw new ValidationException("Profile photo must be a JPEG, PNG, or WebP image under 512 KB.");
+            }
+            try {
+                Base64.getDecoder().decode(avatarDataUrl.substring(avatarDataUrl.indexOf(',') + 1));
+            } catch (IllegalArgumentException e) {
+                throw new ValidationException("Profile photo data is invalid.");
+            }
+            user.setAvatarDataUrl(avatarDataUrl);
+        }
+        return toResponse(userRepository.save(user), employeeRepository.findByUserId(userId).orElse(null));
+    }
+
     private User findUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
@@ -96,7 +118,8 @@ public class UserProfileService {
                 employee != null ? employee.getRank() : user.getRank(),
                 employee != null ? employee.getDepartment() : null,
                 location,
-                employee != null && employee.getNotes() != null ? employee.getNotes() : user.getBio());
+                employee != null && employee.getNotes() != null ? employee.getNotes() : user.getBio(),
+                user.getAvatarDataUrl());
     }
 
     private LocalDate parseDate(String value) {

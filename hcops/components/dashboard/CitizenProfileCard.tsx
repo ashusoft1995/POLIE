@@ -1,11 +1,12 @@
 "use client";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Camera, Save, Edit3, X, User, Mail, Phone, MapPin, Calendar, CreditCard, ArrowLeft } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/ui/modal";
 import { profileApi } from "@/lib/api-client";
+import { compressProfileAvatar, compressProfileAvatarDataUrl } from "@/lib/profile-avatar";
 
 export interface CitizenProfile {
   name: string;
@@ -36,19 +37,18 @@ function validate(d: CitizenProfile): Errors {
 interface Props {
   initial: CitizenProfile;
   citizenNumber?: string;
+  initialAvatarDataUrl?: string | null;
 }
 
 export default function CitizenProfileCard({
   initial,
   citizenNumber,
+  initialAvatarDataUrl,
 }: Props) {
   const router = useRouter();
   const [profile, setProfile] = useState<CitizenProfile>(initial);
   const [draft, setDraft] = useState<CitizenProfile>(initial);
-  const [avatar, setAvatar] = useState<string | null>(() => {
-    if (typeof window !== "undefined") return localStorage.getItem("hcops_citizen_avatar");
-    return null;
-  });
+  const [avatar, setAvatar] = useState<string | null>(initialAvatarDataUrl ?? null);
   const [modalOpen, setModalOpen] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -61,23 +61,43 @@ export default function CitizenProfileCard({
   const removeToast = useCallback((id: string) =>
     setToasts(t => t.filter(x => x.id !== id)), []);
 
-  function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+  useEffect(() => {
+    let active = true;
+    setAvatar(initialAvatarDataUrl ?? null);
+    if (!initialAvatarDataUrl) {
+      const legacyAvatar = localStorage.getItem("hcops_citizen_avatar");
+      if (legacyAvatar?.startsWith("data:image/")) {
+        void compressProfileAvatarDataUrl(legacyAvatar)
+          .then(compressed => profileApi.updateAvatar(compressed))
+          .then(saved => {
+            if (!active) return;
+            setAvatar(saved.avatarDataUrl || null);
+            localStorage.removeItem("hcops_citizen_avatar");
+            window.dispatchEvent(new Event("profile-avatar-updated"));
+          })
+          .catch(() => {
+            if (active) addToast("error", "Could not sync your existing profile photo. Please upload it again.");
+          });
+      }
+    }
+    return () => { active = false; };
+  }, [addToast, initialAvatarDataUrl]);
+
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { addToast("error", "Image must be smaller than 2 MB."); return; }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { addToast("error", "Only JPG, PNG, or WebP accepted."); return; }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setAvatar(result);
-      try {
-        localStorage.setItem("hcops_citizen_avatar", result);
-        window.dispatchEvent(new Event("storage")); // update header instantly
-      } catch { }
+    try {
+      const result = await compressProfileAvatar(file);
+      const saved = await profileApi.updateAvatar(result);
+      setAvatar(saved.avatarDataUrl || null);
+      window.dispatchEvent(new Event("profile-avatar-updated"));
       addToast("success", "Profile photo updated.");
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save your profile photo.");
+    }
   }
 
   function set(field: keyof CitizenProfile, value: string) {

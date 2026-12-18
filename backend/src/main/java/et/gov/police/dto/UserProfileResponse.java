@@ -13,5 +13,6 @@ public record UserProfileResponse(
         String rank,
         String department,
         String location,
-        String bio) {
+        String bio,
+        String avatarDataUrl) {
 }

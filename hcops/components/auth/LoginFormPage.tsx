@@ -720,6 +720,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         const { accessToken, refreshToken, user } = res.data;
         // saveSession writes both sessionStorage AND cookies (for middleware)
         saveSession(accessToken, refreshToken, user);
+        setEmail("");
+        setPassword("");
         // replace = login page removed from history → back button can't return here
         router.replace(roleDashboardMap[user.role] ?? "/");
         return;
@@ -841,6 +843,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setMode(tab);
                 setError("");
                 setSuccess("");
+                if (tab === "login") {
+                  setEmail("");
+                  setPassword("");
+                }
               }}
               className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${mode === tab
                 ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
@@ -882,7 +888,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           )}
         </AnimatePresence>
 
-        <form onSubmit={handleSubmit} noValidate className={mode === "signup" ? "space-y-2.5" : "space-y-3 sm:space-y-4"}>
+        <form onSubmit={handleSubmit} noValidate autoComplete="off" className={mode === "signup" ? "space-y-2.5" : "space-y-3 sm:space-y-4"}>
           <div
             className={
               mode === "signup" && !otpSent
@@ -972,7 +978,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             <input
               id="account-email"
               type={mode === "login" ? "text" : "email"}
-              autoComplete={mode === "login" ? "username" : "email"}
+              autoComplete={mode === "login" ? "off" : "email"}
               maxLength={mode === "signup" ? 60 : undefined}
               required
               value={email}
@@ -1108,7 +1114,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             <div className="relative">
               <input
                 type={showPw ? "text" : "password"}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                autoComplete="off"
                 minLength={mode === "signup" ? 8 : undefined}
                 required
                 value={password}
@@ -1239,10 +1245,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         {showForgot && (
           <ForgotPasswordModal
             onClose={() => setShowForgot(false)}
-            onResetComplete={(resetEmail) => {
+            onResetComplete={() => {
               setShowForgot(false);
               setMode("login");
-              setEmail(resetEmail);
+              setEmail("");
               setPassword("");
               setError("");
               setSuccess("Your password was changed. Sign in with your new password.");

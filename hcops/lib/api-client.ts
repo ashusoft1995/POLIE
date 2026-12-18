@@ -228,11 +228,14 @@ export interface UserProfile {
   department: string;
   location: string;
   bio: string;
+  avatarDataUrl: string | null;
 }
 
 export const profileApi = {
   get: () => api.get<UserProfile>("/api/profile/me"),
   update: (profile: Partial<UserProfile>) => api.put<UserProfile>("/api/profile/me", profile),
+  updateAvatar: (avatarDataUrl: string | null) =>
+    api.put<UserProfile>("/api/profile/me/avatar", { avatarDataUrl }),
 };
 
 export interface UserPreferences {

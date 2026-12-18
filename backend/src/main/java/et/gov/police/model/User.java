@@ -58,6 +58,10 @@ public class User {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
+    @JsonIgnore
+    @Column(name = "avatar_data_url", columnDefinition = "TEXT")
+    private String avatarDataUrl;
+
     @Column(unique = true, length = 20)
     private String citizenNumber;
 
@@ -166,6 +170,8 @@ public class User {
     public String        getAddress()              { return address; }
     public String        getCity()                 { return city; }
     public String        getBio()                  { return bio; }
+    @JsonIgnore
+    public String        getAvatarDataUrl()         { return avatarDataUrl; }
     public String        getCitizenNumber()        { return citizenNumber; }
     public Role          getRole()                { return role; }
     public String        getBadge()               { return badge; }
@@ -195,6 +201,7 @@ public class User {
     public void setAddress(String v)                  { this.address = v; }
     public void setCity(String v)                     { this.city = v; }
     public void setBio(String v)                      { this.bio = v; }
+    public void setAvatarDataUrl(String v)             { this.avatarDataUrl = v; }
     public void setCitizenNumber(String v)             { this.citizenNumber = v; }
     public void setRole(Role v)                       { this.role = v; }
     public void setBadge(String v)                    { this.badge = v; }

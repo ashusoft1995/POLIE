@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { logoutAndRedirect } from "@/lib/session";
+import { profileApi } from "@/lib/api-client";
 
 export interface NavItem {
   labelKey: string;
@@ -127,28 +128,18 @@ function SidebarInner({
   const [sidebarAvatar, setSidebarAvatar] = useState<string | null>(null);
 
   useEffect(() => {
-    const ALL_KEYS = [
-      "hcops_citizen_avatar",
-      "hcops_profile_detective",
-      "hcops_profile_hr",
-      "hcops_profile_traffic",
-      "hcops_profile_preventive",
-      "hcops_profile_policehead",
-      "hcops_profile_sysadmin",
-      "hcops_profile_avatar",
-    ];
-    function loadAvatar() {
-      for (const key of ALL_KEYS) {
-        try {
-          const v = localStorage.getItem(key);
-          if (v && v.startsWith("data:image")) { setSidebarAvatar(v); return; }
-        } catch { }
-      }
-      setSidebarAvatar(null);
+    let active = true;
+    const loadAvatar = () => {
+      profileApi.get()
+        .then(profile => { if (active) setSidebarAvatar(profile.avatarDataUrl || null); })
+        .catch(() => { if (active) setSidebarAvatar(null); });
     }
     loadAvatar();
-    window.addEventListener("storage", loadAvatar);
-    return () => window.removeEventListener("storage", loadAvatar);
+    window.addEventListener("profile-avatar-updated", loadAvatar);
+    return () => {
+      active = false;
+      window.removeEventListener("profile-avatar-updated", loadAvatar);
+    };
   }, []);
 
   return (

@@ -9,6 +9,7 @@ import FormField from "@/components/ui/FormField";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { validators } from "@/lib/validation";
 import { profileApi } from "@/lib/api-client";
+import { compressProfileAvatar, compressProfileAvatarDataUrl } from "@/lib/profile-avatar";
 
 export interface ProfileData {
   name: string;
@@ -48,11 +49,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
   const backHref = rootSegment ? `/${rootSegment}` : "/";
   const [profile, setProfile] = useState<ProfileData>(initial);
   const [draft, setDraft] = useState<ProfileData>(initial);
-  // avatar stored in localStorage so it persists across page refreshes
-  const [avatar, setAvatar] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    try { return localStorage.getItem(storageKey); } catch { return null; }
-  });
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -74,7 +71,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
 
   useEffect(() => {
     let active = true;
-    profileApi.get().then(saved => {
+    profileApi.get().then(async saved => {
       if (!active) return;
       const loaded: ProfileData = {
         name: saved.name || initial.name,
@@ -88,32 +85,58 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
       };
       setProfile(loaded);
       setDraft(loaded);
+      setAvatar(saved.avatarDataUrl || null);
+      if (!saved.avatarDataUrl) {
+        const legacyAvatar = localStorage.getItem(storageKey);
+        if (legacyAvatar?.startsWith("data:image/")) {
+          try {
+            const compressed = await compressProfileAvatarDataUrl(legacyAvatar);
+            const avatarProfile = await profileApi.updateAvatar(compressed);
+            if (active) {
+              setAvatar(avatarProfile.avatarDataUrl || null);
+              localStorage.removeItem(storageKey);
+              window.dispatchEvent(new Event("profile-avatar-updated"));
+            }
+          } catch {
+            if (active) addToast("error", "Could not sync your existing profile photo. Please upload it again.");
+          }
+        }
+      }
     }).catch(error => {
       if (active) addToast("error", error instanceof Error ? error.message : "Could not load profile from server.");
     });
     return () => { active = false; };
   }, [addToast, initial]);
 
-  function processPhoto(file: File) {
+  async function processPhoto(file: File) {
     if (file.size > 2 * 1024 * 1024) { addToast("error", "Image must be smaller than 2 MB."); return; }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { addToast("error", "Only JPG, PNG, or WebP accepted."); return; }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setAvatar(result);
-      try {
-        localStorage.setItem(storageKey, result);
-        window.dispatchEvent(new Event("storage")); // update header avatar instantly
-      } catch { }
+    try {
+      const result = await compressProfileAvatar(file);
+      const saved = await profileApi.updateAvatar(result);
+      setAvatar(saved.avatarDataUrl || null);
+      window.dispatchEvent(new Event("profile-avatar-updated"));
       addToast("success", "Profile photo updated.");
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save your profile photo.");
+    }
   }
 
   function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) processPhoto(file);
+    if (file) void processPhoto(file);
+  }
+
+  async function removePhoto() {
+    try {
+      await profileApi.updateAvatar(null);
+      setAvatar(null);
+      localStorage.removeItem(storageKey);
+      window.dispatchEvent(new Event("profile-avatar-updated"));
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not remove your profile photo.");
+    }
   }
 
   function set(field: keyof ProfileData, value: string) {
@@ -230,7 +253,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
                 <span className="badge badge-blue">Active</span>
               </div>
               {avatar && (
-                <button onClick={() => { setAvatar(null); try { localStorage.removeItem(storageKey); } catch { } }}
+                <button onClick={() => void removePhoto()}
                   className="text-[10px] mt-2 text-red-400 hover:underline">Remove photo</button>
               )}
             </div>

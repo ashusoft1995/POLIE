@@ -18,6 +18,7 @@ const DEFAULT_PROFILE: CitizenProfile = {
 export default function CitizenProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
   const [citizenNumber, setCitizenNumber] = useState<string>();
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
 
   const loadProfile = useCallback(() =>
@@ -25,6 +26,7 @@ export default function CitizenProfilePage() {
       const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
       setLoadError("");
       setCitizenNumber(sessionUser.citizenNumber);
+      setAvatarDataUrl(saved.avatarDataUrl || null);
       setProfile({
         ...DEFAULT_PROFILE,
         name: saved.name || "",
@@ -59,6 +61,7 @@ export default function CitizenProfilePage() {
     <CitizenProfileCard
       initial={profile}
       citizenNumber={citizenNumber}
+      initialAvatarDataUrl={avatarDataUrl}
     />
   );
 }
