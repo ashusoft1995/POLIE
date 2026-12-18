@@ -134,7 +134,7 @@ public class MissingPersonService {
                 || isBlank(request.getMissingPersonName())
                 || request.getMissingPersonAge() == null
                 || request.getMissingPersonAge() < 1
-                || request.getMissingPersonAge() > 150
+                || request.getMissingPersonAge() >= 100
                 || isBlank(request.getGender())
                 || isBlank(request.getLastSeenLocation())
                 || request.getLastSeenDate() == null) {

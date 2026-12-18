@@ -33,7 +33,7 @@ const validationRules = {
   age: (v: string) => {
     const age = Number(v);
     if (!v) return "Age is required";
-    if (!Number.isInteger(age) || age < 1 || age > 150) return "Age must be a whole number between 1 and 150";
+    if (!Number.isInteger(age) || age < 1 || age >= 100) return "Age must be a whole number between 1 and 99";
     return null;
   },
   gender: (v: string) => !v ? "Gender is required" : null,
@@ -167,7 +167,7 @@ export default function MissingPersonPage() {
 
           <FormGroup title="Missing Person Details" twoColumn>
             <FormInput label="Missing Person Name" required value={values.missingName} onChange={(e) => setFieldValue("missingName", e.target.value)} onBlur={() => setFieldTouched("missingName")} error={touched.missingName ? errors.missingName : undefined} />
-            <FormInput label="Age" required type="number" value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
+            <FormInput label="Age" required type="number" min={1} max={99} step={1} value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
             <FormSelect label="Gender" required value={values.gender} onChange={(e) => setFieldValue("gender", e.target.value)} onBlur={() => setFieldTouched("gender")} error={touched.gender ? errors.gender : undefined}>
               <option value="">Select…</option>
               <option>Male</option>
