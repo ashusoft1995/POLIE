@@ -41,6 +41,7 @@ async function request<T>(
       (error as any).status = res.status;
       throw error;
     }
+    if (res.status === 204) return undefined as T;
     const json = await res.json();
     // Backend wraps in { success, message, data }
     if (json && typeof json === "object" && "data" in json) return json.data as T;
@@ -170,6 +171,20 @@ export const payrollApi = {
 export const evidenceApi = {
   getByCase: (caseId: number) => api.get<any[]>(`/api/evidence/case/${caseId}`),
   add:       (body: any)      => api.post<any>("/api/evidence", body),
+  delete:    (id: number)     => api.del<void>(`/api/evidence/${id}`),
+  download: async (id: number, filename: string) => {
+    const token = getToken();
+    const response = await fetch(`${BASE}/api/evidence/${id}/file`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) throw new Error("Could not download the evidence file.");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
 
 // Missing persons

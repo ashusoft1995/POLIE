@@ -19,6 +19,7 @@ export default function CourtReferralsPage() {
   const [cases, setCases] = useState<Case[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [formData, setFormData] = useState({
     caseId: "",
     investigationSummary: "",
@@ -41,13 +42,11 @@ export default function CourtReferralsPage() {
         (c: any) => c.status === "UNDER_INVESTIGATION" || c.status === "PENDING_EVIDENCE"
       );
       setCases(eligibleCases);
-      return;
-    } catch {}
-    // Mock fallback
-    setCases([
-      { id: 1, caseNumber: "TRK-2024-001", title: "Armed Robbery at Market", caseType: "Robbery", status: "UNDER_INVESTIGATION" },
-      { id: 2, caseNumber: "TRK-2024-004", title: "Fraud and Document Forgery", caseType: "Fraud",   status: "UNDER_INVESTIGATION" },
-    ]);
+      setLoadError("");
+    } catch (error) {
+      setCases([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load eligible cases.");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -83,14 +82,8 @@ export default function CourtReferralsPage() {
       setIsModalOpen(false);
       setFormData({ caseId:"", investigationSummary:"", recommendedCharges:"", witnessDetails:"", evidenceSummary:"" });
       fetchCases();
-      return;
-    } catch {
-      // Mock fallback
-      const year = new Date().getFullYear();
-      const ref = `REF-${year}-${String(Math.floor(Math.random()*900)+100)}`;
-      showToast(`Court referral submitted! Reference: ${ref}`, "success");
-      setIsModalOpen(false);
-      setFormData({ caseId:"", investigationSummary:"", recommendedCharges:"", witnessDetails:"", evidenceSummary:"" });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not submit the court referral.", "error");
     } finally {
       setLoading(false);
     }
@@ -98,6 +91,7 @@ export default function CourtReferralsPage() {
 
   return (
     <div className="p-6 space-y-6">
+    {loadError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

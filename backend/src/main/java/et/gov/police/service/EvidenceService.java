@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.Year;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import java.util.UUID;
 @Service
 @Transactional
 public class EvidenceService {
+    private static final int MAX_FILE_BYTES = 5 * 1024 * 1024;
     private final EvidenceRepository evidenceRepository;
     private final CaseRepository caseRepository;
     private final UserRepository userRepository;
@@ -59,7 +61,30 @@ public class EvidenceService {
                 ? LocalDateTime.now() : request.getCollectedDate());
         evidence.setStorageLocation(request.getStorageLocation());
         evidence.setNotes(request.getNotes());
-        evidence.setFilePath(request.getFilePath());
+        if (request.getFileData() == null || request.getFileName() == null || request.getContentType() == null) {
+            throw new ValidationException("A file, file name, and content type are required.");
+        }
+        byte[] fileData;
+        try {
+            fileData = Base64.getDecoder().decode(request.getFileData());
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException("The uploaded file data is invalid.");
+        }
+        if (fileData.length == 0 || fileData.length > MAX_FILE_BYTES) {
+            throw new ValidationException("Evidence files must be between 1 byte and 5 MB.");
+        }
+        if (!List.of("image/jpeg", "image/png", "image/webp", "video/mp4", "audio/mpeg", "application/pdf")
+                .contains(request.getContentType())) {
+            throw new ValidationException("This evidence file type is not supported.");
+        }
+        String fileName = request.getFileName().replaceAll("[\\\\/\\r\\n\\u0000]", "_").trim();
+        if (fileName.isBlank() || fileName.length() > 255) {
+            throw new ValidationException("A valid file name is required.");
+        }
+        evidence.setFileName(fileName);
+        evidence.setContentType(request.getContentType());
+        evidence.setFileSize((long) fileData.length);
+        evidence.setFileData(fileData);
         evidence.setCustody(Evidence.ChainOfCustody.COLLECTED);
         return evidenceRepository.save(evidence);
     }
@@ -75,6 +100,10 @@ public class EvidenceService {
     public Evidence getEvidenceById(Long id) {
         return evidenceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Evidence not found."));
+    }
+
+    public void deleteEvidence(Long id) {
+        evidenceRepository.delete(getEvidenceById(id));
     }
 
     public Evidence updateCustody(Long id, Evidence.ChainOfCustody custody) {

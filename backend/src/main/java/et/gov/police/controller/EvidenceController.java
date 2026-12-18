@@ -7,6 +7,9 @@ import et.gov.police.model.User;
 import et.gov.police.security.UserDetailsServiceImpl;
 import et.gov.police.service.EvidenceService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,6 +57,25 @@ public class EvidenceController {
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @GetMapping("/{id}/file")
+    public ResponseEntity<byte[]> downloadEvidenceFile(@PathVariable Long id) {
+        Evidence evidence = evidenceService.getEvidenceById(id);
+        if (evidence.getFileData() == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(evidence.getContentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(evidence.getFileName()).build().toString())
+                .body(evidence.getFileData());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEvidence(@PathVariable Long id) {
+        evidenceService.deleteEvidence(id);
+        return ResponseEntity.noContent().build();
     }
     
     @PutMapping("/{id}/custody")

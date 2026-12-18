@@ -7,7 +7,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function PoliceHeadLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Head Habtamu Woldemariam");
+  const userName = useUserName("Police Head");
 
   const navItems = [
     { labelKey: "dashboard", label: "Dashboard", href: "/police-head", icon: LayoutDashboard },

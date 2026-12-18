@@ -38,6 +38,11 @@ export default function HRDashboard() {
 
   const dashboardContent = (
     <div className="space-y-6">
+      {stats.unavailableSources.length > 0 && (
+        <p role="alert" className="card p-4 text-sm text-amber-700">
+          Some dashboard totals may be incomplete because these records could not be loaded: {stats.unavailableSources.join(", ")}.
+        </p>
+      )}
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
         <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-blue-950 px-4 py-3 text-white shadow-xl hover-lift border-0">

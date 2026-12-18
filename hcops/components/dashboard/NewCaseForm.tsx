@@ -5,6 +5,7 @@ import {
   X, Save, MapPin, Calendar, User, FileText,
   AlertCircle, ChevronDown,
 } from "lucide-react";
+import { employeeApi } from "@/lib/api-client";
 
 interface NewCaseFormProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ type FormData = {
   description: string;
   reporterName: string;
   reporterContact: string;
-  assignedDetective: string;
+  assignedDetectiveId: string;
 };
 
 type FormErrors = Partial<Record<keyof FormData, string>>;
@@ -30,7 +31,7 @@ const EMPTY: FormData = {
   title: "", crimeType: "", location: "",
   reportedDate: new Date().toISOString().split("T")[0],
   priority: "Medium", description: "",
-  reporterName: "", reporterContact: "", assignedDetective: "",
+  reporterName: "", reporterContact: "", assignedDetectiveId: "",
 };
 
 function FieldError({ msg }: { msg?: string }) {
@@ -63,10 +64,36 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export default function NewCaseForm({ isOpen, onClose, onSubmit }: NewCaseFormProps) {
   const [formData, setFormData] = useState<FormData>({ ...EMPTY });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [detectives, setDetectives] = useState<{ id: number; fullName: string }[]>([]);
+  const [detectivesError, setDetectivesError] = useState("");
+  const [detectivesLoading, setDetectivesLoading] = useState(false);
 
   useEffect(() => {
-    if (isOpen) setFormData({ ...EMPTY, reportedDate: new Date().toISOString().split("T")[0] });
+    if (!isOpen) {
+      setErrors({});
+      return;
+    }
+
+    setFormData({ ...EMPTY, reportedDate: new Date().toISOString().split("T")[0] });
     setErrors({});
+    setDetectivesError("");
+    setDetectivesLoading(true);
+    let active = true;
+    employeeApi.getByRole("DETECTIVE")
+      .then(records => {
+        if (active) setDetectives(records.map((record: any) => ({
+          id: Number(record.id),
+          fullName: String(record.fullName ?? record.name ?? ""),
+        })).filter((record: { id: number; fullName: string }) => record.id && record.fullName));
+      })
+      .catch(error => {
+        if (active) {
+          setDetectives([]);
+          setDetectivesError(error instanceof Error ? error.message : "Could not load detectives.");
+        }
+      })
+      .finally(() => { if (active) setDetectivesLoading(false); });
+    return () => { active = false; };
   }, [isOpen]);
 
   function set<K extends keyof FormData>(field: K, value: FormData[K]) {
@@ -81,6 +108,7 @@ export default function NewCaseForm({ isOpen, onClose, onSubmit }: NewCaseFormPr
     if (!formData.location.trim()) e.location = "Location is required.";
     if (!formData.description.trim() || formData.description.trim().length < 10)
       e.description = "Description must be at least 10 characters.";
+    if (!formData.assignedDetectiveId) e.assignedDetectiveId = "Select a detective to assign this case.";
     return e;
   }
 
@@ -89,14 +117,9 @@ export default function NewCaseForm({ isOpen, onClose, onSubmit }: NewCaseFormPr
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
-    const year = new Date().getFullYear();
-    const num  = String(Math.floor(Math.random() * 900) + 100).padStart(3, "0");
     onSubmit({
       ...formData,
-      id: `C${Date.now()}`,
-      trackingId: `TRK-${year}-${num}`,
-      status: "Open",
-      closureRequested: false,
+      assignedDetectiveId: Number(formData.assignedDetectiveId),
     });
   };
 
@@ -279,19 +302,20 @@ export default function NewCaseForm({ isOpen, onClose, onSubmit }: NewCaseFormPr
 
               {/* Assignment */}
               <div>
-                <SectionLabel>Assignment (Optional)</SectionLabel>
+                <SectionLabel>Assignment</SectionLabel>
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--slate)] uppercase tracking-wide mb-1.5">Assign to Detective</label>
+                  <label className="block text-xs font-semibold text-[var(--slate)] uppercase tracking-wide mb-1.5">Assign to Detective <span className="text-red-500">*</span></label>
                   <div className="relative">
-                    <select value={formData.assignedDetective} onChange={e => set("assignedDetective", e.target.value)}
+                    <select value={formData.assignedDetectiveId} onChange={e => set("assignedDetectiveId", e.target.value)}
                       className="input text-sm appearance-none pr-9">
-                      <option value="">Unassigned</option>
-                      <option value="Det. Abebe Girma">Det. Abebe Girma</option>
-                      <option value="Det. Tigist Mekonnen">Det. Tigist Mekonnen</option>
-                      <option value="Det. Lemlem Haile">Det. Lemlem Haile</option>
+                      <option value="">{detectivesLoading ? "Loading detectives…" : "Select detective…"}</option>
+                      {detectives.map(detective => (
+                        <option key={detective.id} value={detective.id}>{detective.fullName}</option>
+                      ))}
                     </select>
                     <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
                   </div>
+                  <FieldError msg={errors.assignedDetectiveId || detectivesError} />
                 </div>
               </div>
             </div>

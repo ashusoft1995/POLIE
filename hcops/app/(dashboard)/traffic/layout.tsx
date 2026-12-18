@@ -4,7 +4,7 @@ import { LayoutDashboard, AlertTriangle, Car, BarChart2, UserCircle, Settings } 
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function TrafficLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Off. Kebede Alemu");
+  const userName = useUserName("Traffic Officer");
   const navItems = [
     { labelKey:"dashboard", label:"Dashboard",        href:"/traffic",           icon:LayoutDashboard },
     { labelKey:"accidents", label:"Accident Records", href:"/traffic/accidents", icon:AlertTriangle   },

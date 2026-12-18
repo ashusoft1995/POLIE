@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, UserPlus, CalendarDays, DollarSign, UserCircle,
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function HRLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Insp. Almaz Bekele");
+  const userName = useUserName("HR Officer");
   const navItems = [
     { labelKey:"dashboard", label:"Dashboard",        href:"/hr",           icon:LayoutDashboard },
     { labelKey:"officers",  label:"Officer Directory", href:"/hr/officers",  icon:Users           },

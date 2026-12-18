@@ -26,6 +26,7 @@ const BADGE: Record<string,string> = { PENDING:"badge-yellow","Pending":"badge-y
 export default function NominationsPage() {
   const [nominations, setNominations] = useState<any[]>([]);
   const [loading, setLoading]         = useState(true);
+  const [loadError, setLoadError]     = useState("");
   const [modalOpen, setModalOpen]     = useState(false);
   const [viewItem, setViewItem]       = useState<any|null>(null);
   const [form, setForm]               = useState({ ...emptyForm });
@@ -43,12 +44,10 @@ export default function NominationsPage() {
     try {
       const data = await nominationApi.getAll();
       setNominations(data);
-    } catch {
-      setNominations([
-        { id:1, citizenNumber:null, officerName:"Sgt. Lemlem Haile", category:"BRAVERY",        status:"PENDING",  submittedAt:"2024-11-18" },
-        { id:2, citizenNumber:null, officerName:"Det. Tigist M.",    category:"PROFESSIONALISM", status:"APPROVED", submittedAt:"2024-11-10" },
-      ]);
-      addToast("info","Showing cached data.");
+      setLoadError("");
+    } catch (error) {
+      setNominations([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load nominations from the server.");
     } finally { setLoading(false); }
   }, [addToast]);
 
@@ -74,16 +73,15 @@ export default function NominationsPage() {
       addToast("success",`Nomination submitted successfully.`);
       await fetchNominations();
       setModalOpen(false); setForm({ ...emptyForm });
-    } catch {
-      setNominations(n => [{ id:Date.now(), officerName:form.suspect, category:"OTHER", status:"PENDING", submittedAt:new Date().toISOString() }, ...n]);
-      addToast("success","Nomination submitted (local).");
-      setModalOpen(false); setForm({ ...emptyForm });
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not submit the nomination.");
     } finally { setSubmitting(false); }
   }
 
   return (
     <>
       <div className="space-y-5">
+        {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Citizen Tips & Nominations</h2>

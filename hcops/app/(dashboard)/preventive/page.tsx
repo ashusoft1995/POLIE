@@ -1,21 +1,38 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { Users, UserPlus, FileText, ArrowRight, Clock, AlertTriangle } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import { mockCriminals } from "@/lib/mock-data/criminals";
-import { mockActivityLog } from "@/lib/mock-data/cases";
+import { criminalRecordsApi } from "@/lib/api-client";
 import { useDashboardStats } from "@/lib/useDashboardStats";
 import DashboardHero from "@/components/dashboard/DashboardHero";
 
 export default function PreventiveDashboard() {
   const dateStr = useDateString();
   const stats = useDashboardStats();
+  const [records, setRecords] = useState<any[]>([]);
+  const [recordsError, setRecordsError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    criminalRecordsApi.getAll()
+      .then(data => { if (active) { setRecords(data); setRecordsError(""); } })
+      .catch(error => {
+        if (active) setRecordsError(error instanceof Error ? error.message : "Could not load criminal records.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const dashboardContent = (
     <div className="space-y-6">
+      {stats.unavailableSources.length > 0 && (
+        <p role="alert" className="card p-4 text-sm text-amber-700">
+          Some dashboard totals may be incomplete because these records could not be loaded: {stats.unavailableSources.join(", ")}.
+        </p>
+      )}
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
         <DashboardHero
@@ -30,9 +47,9 @@ export default function PreventiveDashboard() {
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: "Criminals Registered", value: stats.totalCases || mockCriminals.length, trend: "up" as const, trendValue: "+2 this month", icon: Users, color: "blue" as const },
-            { label: "Convicted", value: mockCriminals.filter(c => c.status === "Convicted").length, trend: "up" as const, trendValue: "In database", icon: AlertTriangle, color: "green" as const },
-            { label: "Arrested", value: mockCriminals.filter(c => c.status === "Arrested").length, trend: "neutral" as const, trendValue: "Awaiting trial", icon: Users, color: "yellow" as const },
+            { label: "Criminal Records", value: records.length, trend: "neutral" as const, trendValue: "In database", icon: Users, color: "blue" as const },
+            { label: "Convicted", value: records.filter(c => c.status === "CONVICTED").length, trend: "neutral" as const, trendValue: "In database", icon: AlertTriangle, color: "green" as const },
+            { label: "Arrested", value: records.filter(c => c.status === "ARRESTED").length, trend: "neutral" as const, trendValue: "In database", icon: Users, color: "yellow" as const },
             { label: "Pending Reports", value: stats.pendingReports, trend: "up" as const, trendValue: "This month", icon: FileText, color: "green" as const },
           ].map((k, i) => <StaggerChild key={k.label}><KpiCard {...k} delay={i * 0.08} /></StaggerChild>)}
         </StaggerParent>
@@ -52,8 +69,9 @@ export default function PreventiveDashboard() {
                 View all <ArrowRight size={12} />
               </Link>
             </div>
+            {recordsError && <p role="alert" className="text-sm text-red-600">{recordsError}</p>}
             <StaggerParent className="space-y-2">
-              {mockCriminals.slice(0, 5).map(c => (
+              {records.slice(0, 5).map(c => (
                 <StaggerChild key={c.id}>
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
                     <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center text-[var(--green)] font-bold text-sm shrink-0">
@@ -61,12 +79,13 @@ export default function PreventiveDashboard() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-[var(--navy)] truncate">{c.name}</p>
-                      <p className="text-xs text-[var(--slate)]">{c.crimeType} · {c.registeredDate}</p>
+                      <p className="text-xs text-[var(--slate)]">{c.offence} · {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Date unavailable"}</p>
                     </div>
-                    <StatusBadge label={c.status} />
+                    <StatusBadge label={c.status?.replaceAll("_", " ") ?? "Unknown"} />
                   </div>
                 </StaggerChild>
               ))}
+              {!recordsError && records.length === 0 && <p className="py-6 text-center text-sm text-[var(--muted)]">No criminal records found.</p>}
             </StaggerParent>
           </div>
         </ScrollReveal>
@@ -97,35 +116,6 @@ export default function PreventiveDashboard() {
         </ScrollReveal>
       </div>
 
-      {/* Activity Log */}
-      <ScrollReveal variant="fadeUp">
-        <div className="card p-5">
-          <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 Recent Activity</h3>
-          <div className="relative pl-5">
-            <div className="absolute left-1.5 top-0 bottom-0 w-px bg-[var(--border)]" />
-            <StaggerParent className="space-y-4">
-              {mockActivityLog.slice(0, 4).map((log) => (
-                <StaggerChild key={log.id}>
-                  <div className="relative">
-                    <span className="absolute -left-[22px] top-1 w-3 h-3 rounded-full bg-[var(--green)] border-2 border-[var(--card-bg)]" />
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                      <div className="text-sm flex-1">
-                        <span className="font-bold text-[var(--navy)]">{log.action}</span>
-                        <span className="text-[var(--slate)]"> - </span>
-                        <span className="text-[var(--slate)]">{log.target}</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs text-[var(--muted)] shrink-0">
-                        <Clock size={11} />
-                        {log.timestamp}
-                      </div>
-                    </div>
-                  </div>
-                </StaggerChild>
-              ))}
-            </StaggerParent>
-          </div>
-        </div>
-      </ScrollReveal>
     </div>
   );
 

@@ -11,6 +11,9 @@ public class EvidenceRequest {
     private String storageLocation;
     private String notes;
     private String filePath;
+    private String fileName;
+    private String contentType;
+    private String fileData;
 
     public Long getCaseId() { return caseId; }
     public void setCaseId(Long caseId) { this.caseId = caseId; }
@@ -35,4 +38,13 @@ public class EvidenceRequest {
     
     public String getFilePath() { return filePath; }
     public void setFilePath(String filePath) { this.filePath = filePath; }
+
+    public String getFileName() { return fileName; }
+    public void setFileName(String fileName) { this.fileName = fileName; }
+
+    public String getContentType() { return contentType; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+
+    public String getFileData() { return fileData; }
+    public void setFileData(String fileData) { this.fileData = fileData; }
 }

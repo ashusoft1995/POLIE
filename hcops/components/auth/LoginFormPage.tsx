@@ -15,7 +15,6 @@ import {
   resendCitizenRegistrationOtp,
   verifyCitizenRegistrationOtp,
 } from "@/lib/api";
-import { mockUsers, roleRedirectMap } from "@/lib/mock-data/auth";
 import { saveSession, isSessionAlive } from "@/lib/session";
 
 const glassInput =
@@ -727,22 +726,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         return;
       }
       setError("Incorrect username or password.");
-    } catch {
-      // Backend unreachable — try local mock accounts
-      const id = email.trim().toLowerCase();
-      const found = mockUsers.find(
-        (u) =>
-          (u.email.toLowerCase() === id ||
-            u.username.toLowerCase() === id ||
-            u.name.toLowerCase() === id) &&
-          u.password === password,
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error && loginError.name === "TimeoutError"
+          ? "The sign-in request timed out. Please try again."
+          : "Unable to connect to the sign-in service. Please try again later.",
       );
-      if (found) {
-        saveSession("session-token", "", found);
-        router.replace(roleRedirectMap[found.role] ?? "/");
-        return;
-      }
-      setError("Incorrect username or password.");
     } finally {
       setLoading(false);
     }

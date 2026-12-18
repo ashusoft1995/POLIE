@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { mockUsers, roleRedirectMap } from "@/lib/mock-data/auth";
 
 interface User {
   id: string;
@@ -39,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (ssToken && ssUser) {
       try {
         const parsed = JSON.parse(ssUser);
-        // Normalise mock user shape to User shape
+        // Normalize the backend response to the session user shape.
         setToken(ssToken);
         setUser({
           id:       parsed.id       ?? parsed.id,
@@ -91,32 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: true };
       }
       return { success: false, message: result.message || "Invalid credentials." };
-    } catch { /* backend down — use mock */ }
-
-    // 2. Mock fallback
-    const id = username.trim().toLowerCase();
-    const mockUser = mockUsers.find(
-      u => (u.email.toLowerCase() === id || u.username.toLowerCase() === id || u.name.toLowerCase() === id) && u.password === password
-    );
-    if (mockUser) {
-      const authUser: User = {
-        id:       mockUser.id,
-        username: mockUser.email,
-        email:    mockUser.email,
-        fullName: mockUser.name,
-        role:     mockUser.role,
-        badge:    mockUser.badge,
-        rank:     mockUser.rank,
+    } catch (error) {
+      return {
+        success: false,
+        message: error instanceof Error && error.name === "TimeoutError"
+          ? "The sign-in request timed out. Please try again."
+          : "Unable to connect to the sign-in service. Please try again later.",
       };
-      setToken("demo-token");
-      setUser(authUser);
-      sessionStorage.setItem("hcops_token", "demo-token");
-      sessionStorage.setItem("hcops_user",  JSON.stringify(authUser));
-      redirectToDashboard(mockUser.role);
-      return { success: true };
     }
-
-    return { success: false, message: "Invalid username or password." };
   };
 
   const logout = () => {

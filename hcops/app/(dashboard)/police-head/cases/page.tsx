@@ -1,14 +1,12 @@
 "use client";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, Filter, Plus, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, X, RefreshCw } from "lucide-react";
+import { Search, Filter, Plus, Eye, ChevronLeft, ChevronRight, X, RefreshCw } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import NewCaseForm from "@/components/dashboard/NewCaseForm";
 import { casesApi } from "@/lib/api-client";
-import { mockCases } from "@/lib/mock-data/cases";
 import type { CrimeCase, CaseStatus, Priority } from "@/types";
 
 const PAGE_SIZE = 5;
@@ -20,10 +18,10 @@ export default function CasesPage() {
   const [statusFilter, setStatusFilter] = useState<CaseStatus | "All">("All");
   const [priorityFilter, setPriorityFilter] = useState<Priority | "All">("All");
   const [page, setPage]             = useState(1);
-  const [toDeleteId, setToDeleteId] = useState<string | null>(null);
   const [toasts, setToasts]         = useState<ToastMessage[]>([]);
   const [viewCase, setViewCase]     = useState<CrimeCase | null>(null);
   const [showNewCaseForm, setShowNewCaseForm] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
     setToasts(t => [...t, { id: `${Date.now()}-${Math.random()}`, type, message }]), []);
@@ -46,9 +44,10 @@ export default function CasesPage() {
         assignedDetective: c.assignedDetective?.fullName,
         closureRequested:  c.status === "PENDING_CLOSURE_REVIEW",
       })));
-    } catch {
-      setCases(mockCases);
-      addToast("info", "Showing cached data — backend unavailable.");
+      setLoadError("");
+    } catch (error) {
+      setCases([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load cases from the server.");
     } finally { setLoading(false); }
   }, [addToast]);
 
@@ -56,28 +55,19 @@ export default function CasesPage() {
 
   const handleNewCase = useCallback(async (caseData: CrimeCase) => {
     try {
-      await casesApi.create({
+      const createdCase = await casesApi.create({
         title: caseData.title, caseType: caseData.crimeType?.toUpperCase().replace(/ /g,"_"),
         description: (caseData as any).description ?? "New case", location: caseData.location,
         priority: caseData.priority?.toUpperCase(),
-        assignedDetectiveId: (caseData as any).assignedDetectiveId
-          ?? JSON.parse(sessionStorage.getItem("hcops_user") || "{}").id
-          ?? 2,
+        assignedDetectiveId: (caseData as any).assignedDetectiveId,
       });
-      addToast("success", `Case ${caseData.trackingId} created successfully.`);
+      addToast("success", `Case ${createdCase.caseNumber} created successfully.`);
       await fetchCases();
-    } catch {
-      setCases(prev => [caseData, ...prev]);
-      addToast("success", `Case ${caseData.trackingId} created (local).`);
+      setShowNewCaseForm(false);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not save this case.");
     }
-    setShowNewCaseForm(false);
   }, [addToast, fetchCases]);
-
-  const handleDelete = useCallback(async (id: string) => {
-    setCases(prev => prev.filter(c => c.id !== id));
-    setToDeleteId(null);
-    addToast("success", "Case removed.");
-  }, [addToast]);
 
   const filtered = useMemo(() => cases.filter(c => {
     const q = search.toLowerCase();
@@ -92,6 +82,7 @@ export default function CasesPage() {
   return (
     <>
       <div className="space-y-5">
+        {loadError && <div role="alert" className="card p-4 text-sm text-red-600">{loadError}</div>}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Case Management</h2>
@@ -152,8 +143,6 @@ export default function CasesPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
                         <button onClick={() => setViewCase(c)} className="action-btn action-btn-view" title="View"><Eye size={15}/></button>
-                        <button onClick={() => addToast("info","Edit coming soon.")} className="action-btn action-btn-edit" title="Edit"><Pencil size={15}/></button>
-                        <button onClick={() => setToDeleteId(c.id)} className="action-btn action-btn-delete" title="Delete"><Trash2 size={15}/></button>
                       </div>
                     </td>
                   </motion.tr>
@@ -195,8 +184,6 @@ export default function CasesPage() {
         </div>
       )}
 
-      <ConfirmDialog open={!!toDeleteId} title="Remove case" message="Remove this case from the list?" confirmLabel="Remove"
-        onConfirm={() => toDeleteId && handleDelete(toDeleteId)} onCancel={() => setToDeleteId(null)}/>
       <NewCaseForm isOpen={showNewCaseForm} onClose={() => setShowNewCaseForm(false)} onSubmit={handleNewCase}/>
       <ToastContainer toasts={toasts} onRemove={removeToast}/>
     </>

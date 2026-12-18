@@ -7,35 +7,34 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { useEffect, useState } from "react";
 import { useDashboardStats } from "@/lib/useDashboardStats";
+import { crimeReportApi } from "@/lib/api-client";
 
 export default function DetectiveDashboard() {
   const [crimeReports, setCrimeReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reportsError, setReportsError] = useState("");
   const stats = useDashboardStats();
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-    fetch(`${apiUrl}/api/crime-reports/status/PENDING`, { signal: AbortSignal.timeout(3000) })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) setCrimeReports(data.data);
-        else throw new Error();
+    let active = true;
+    crimeReportApi.getByStatus("PENDING")
+      .then(data => { if (active) { setCrimeReports(data); setReportsError(""); } })
+      .catch(error => {
+        if (active) setReportsError(error instanceof Error ? error.message : "Could not load pending crime reports.");
       })
-      .catch(() => {
-        setCrimeReports([
-          { id: 1, caseNumber: "RPT-2024-101", crimeType: "THEFT", isUrgent: false, submittedAt: "2024-11-25T09:00:00", incidentLocation: "Hossana Market", status: "PENDING" },
-          { id: 2, caseNumber: "RPT-2024-102", crimeType: "ASSAULT", isUrgent: true, submittedAt: "2024-11-26T14:30:00", incidentLocation: "Kebele 03", status: "PENDING" },
-          { id: 3, caseNumber: "RPT-2024-103", crimeType: "DOMESTIC_VIOLENCE", isUrgent: true, submittedAt: "2024-11-27T08:15:00", incidentLocation: "Residential Area", status: "PENDING" },
-          { id: 4, caseNumber: "RPT-2024-104", crimeType: "FRAUD", isUrgent: false, submittedAt: "2024-11-27T11:00:00", incidentLocation: "Admin Office", status: "PENDING" },
-        ]);
-      })
-      .finally(() => setLoading(false));
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const dateStr = useDateString();
 
   const dashboardContent = (
     <div className="space-y-6">
+      {stats.unavailableSources.length > 0 && (
+        <p role="alert" className="card p-4 text-sm text-amber-700">
+          Some dashboard totals may be incomplete because these records could not be loaded: {stats.unavailableSources.join(", ")}.
+        </p>
+      )}
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
         <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 px-4 py-3 text-white shadow-xl hover-lift border-0">
@@ -56,8 +55,8 @@ export default function DetectiveDashboard() {
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: "Pending Reports", value: stats.pendingReports || crimeReports.length, trend: "up" as const, trendValue: "Need review", icon: AlertCircle, color: "pink" as const },
-            { label: "Urgent Cases", value: stats.urgentReports || crimeReports.filter(r => r.isUrgent).length, trend: "neutral" as const, trendValue: "Requires attention", icon: FolderOpen, color: "yellow" as const },
+            { label: "Pending Reports", value: crimeReports.length, trend: "neutral" as const, trendValue: "Need review", icon: AlertCircle, color: "pink" as const },
+            { label: "Urgent Reports", value: crimeReports.filter(r => r.isUrgent).length, trend: "neutral" as const, trendValue: "Requires attention", icon: FolderOpen, color: "yellow" as const },
             { label: "Open Investigations", value: stats.openCases, trend: "up" as const, trendValue: "Active cases", icon: FileText, color: "green" as const },
             { label: "Pending Court", value: stats.pendingCourt, trend: "neutral" as const, trendValue: "Awaiting hearing", icon: CheckSquare, color: "blue" as const },
           ].map((k, i) => <StaggerChild key={k.label}><KpiCard {...k} delay={i * 0.08} /></StaggerChild>)}
@@ -73,6 +72,7 @@ export default function DetectiveDashboard() {
               <div><h3 className="text-sm font-bold text-[var(--navy)]">📋 Pending Crime Reports</h3><p className="text-xs text-[var(--slate)] mt-0.5">New reports awaiting assignment</p></div>
               <Link href="/detective/cases" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">View all <ArrowRight size={12} /></Link>
             </div>
+            {reportsError && <p role="alert" className="text-sm text-red-600">{reportsError}</p>}
             {loading ? (
               <p className="text-sm text-[var(--muted)] text-center py-6">Loading reports...</p>
             ) : (
@@ -97,7 +97,7 @@ export default function DetectiveDashboard() {
                     </div>
                   </StaggerChild>
                 ))}
-                {crimeReports.length === 0 && <p className="text-sm text-[var(--muted)] text-center py-6">No pending reports.</p>}
+                {!reportsError && crimeReports.length === 0 && <p className="text-sm text-[var(--muted)] text-center py-6">No pending reports.</p>}
               </StaggerParent>
             )}
           </div>

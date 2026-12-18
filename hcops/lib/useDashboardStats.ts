@@ -21,6 +21,7 @@ export interface DashboardStats {
   totalMissing:      number;
   activeMissing:     number;
   loading:           boolean;
+  unavailableSources: string[];
 }
 
 const DEFAULT: DashboardStats = {
@@ -30,6 +31,7 @@ const DEFAULT: DashboardStats = {
   totalTraffic:0, pendingTraffic:0,
   totalMissing:0, activeMissing:0,
   loading:true,
+  unavailableSources:[],
 };
 
 export function useDashboardStats(): DashboardStats {
@@ -39,7 +41,6 @@ export function useDashboardStats(): DashboardStats {
     let alive = true;
     async function load() {
       const s = { ...DEFAULT, loading: false };
-      // Run all fetches in parallel, fail silently per-call
       const [cases, reports, employees, leaves, traffic, missing] = await Promise.allSettled([
         casesApi.getAll(),
         crimeReportApi.getAll(),
@@ -83,6 +84,14 @@ export function useDashboardStats(): DashboardStats {
         s.totalMissing  = m.length;
         s.activeMissing = m.filter(x => x.status === "ACTIVE").length;
       }
+      s.unavailableSources = [
+        cases.status === "rejected" && "cases",
+        reports.status === "rejected" && "crime reports",
+        employees.status === "rejected" && "employees",
+        leaves.status === "rejected" && "leave requests",
+        traffic.status === "rejected" && "traffic reports",
+        missing.status === "rejected" && "missing-person reports",
+      ].filter((source): source is string => Boolean(source));
       if (alive) setStats(s);
     }
     load();

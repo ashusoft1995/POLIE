@@ -1,25 +1,55 @@
 "use client";
+import { useEffect, useMemo, useState } from "react";
 import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { AlertTriangle, FilePlus, BarChart2, ArrowRight, Clock, Car } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
-import { mockAccidents } from "@/lib/mock-data/criminals";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { useDashboardStats } from "@/lib/useDashboardStats";
-
-const weeklyData = [
-  { day: "Mon", accidents: 2 }, { day: "Tue", accidents: 1 }, { day: "Wed", accidents: 3 },
-  { day: "Thu", accidents: 1 }, { day: "Fri", accidents: 4 }, { day: "Sat", accidents: 2 }, { day: "Sun", accidents: 0 },
-];
+import { trafficApi } from "@/lib/api-client";
 
 export default function TrafficDashboard() {
   const dateStr = useDateString();
-  const stats = useDashboardStats();
+  const [reports, setReports] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    trafficApi.getAll()
+      .then(data => { if (active) { setReports(data); setLoadError(""); } })
+      .catch(error => {
+        if (active) setLoadError(error instanceof Error ? error.message : "Could not load traffic reports.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  const weeklyData = useMemo(() => {
+    const today = new Date();
+    const monday = new Date(today);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      return { key: date.toDateString(), day: date.toLocaleDateString("en", { weekday: "short" }), accidents: 0 };
+    });
+    for (const report of reports) {
+      const date = new Date(report.incidentDate);
+      const day = days.find(item => item.key === date.toDateString());
+      if (day) day.accidents += 1;
+    }
+    return days;
+  }, [reports]);
+  const injuries = reports.reduce((sum, item) => sum + (item.injuredCount ?? 0), 0);
+  const fatalities = reports.reduce((sum, item) => sum + (item.fatalitiesCount ?? 0), 0);
+  const recentReports = useMemo(() => [...reports]
+    .sort((a, b) => Date.parse(b.incidentDate ?? "") - Date.parse(a.incidentDate ?? ""))
+    .slice(0, 4), [reports]);
 
   const dashboardContent = (
     <div className="space-y-6">
+      {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
       {/* Hero Section */}
       <ScrollReveal variant="fadeDown">
         <div className="card relative overflow-hidden rounded-2xl bg-gradient-to-br from-yellow-500 to-yellow-700 px-4 py-3 text-white shadow-xl hover-lift border-0">
@@ -40,10 +70,10 @@ export default function TrafficDashboard() {
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: "Total Accidents", value: stats.totalTraffic, trend: "up" as const, trendValue: "This period", icon: Car, color: "blue" as const },
-            { label: "Under Review", value: stats.pendingTraffic, trend: "neutral" as const, trendValue: "Pending review", icon: AlertTriangle, color: "yellow" as const },
-            { label: "Total Injuries", value: mockAccidents.reduce((s, a) => s + a.injuries, 0), trend: "down" as const, trendValue: "This period", icon: AlertTriangle, color: "pink" as const },
-            { label: "Fatalities", value: mockAccidents.reduce((s, a) => s + a.fatalities, 0), trend: "down" as const, trendValue: "This period", icon: AlertTriangle, color: "green" as const },
+            { label: "Traffic Reports", value: reports.length, trend: "neutral" as const, trendValue: "All records", icon: Car, color: "blue" as const },
+            { label: "Under Review", value: reports.filter(item => ["PENDING", "UNDER_REVIEW"].includes(item.status)).length, trend: "neutral" as const, trendValue: "Current records", icon: AlertTriangle, color: "yellow" as const },
+            { label: "Reported Injuries", value: injuries, trend: "neutral" as const, trendValue: "All records", icon: AlertTriangle, color: "pink" as const },
+            { label: "Reported Fatalities", value: fatalities, trend: "neutral" as const, trendValue: "All records", icon: AlertTriangle, color: "green" as const },
           ].map((k, i) => <StaggerChild key={k.label}><KpiCard {...k} delay={i * 0.08} /></StaggerChild>)}
         </StaggerParent>
       </div>
@@ -63,20 +93,21 @@ export default function TrafficDashboard() {
               </Link>
             </div>
             <StaggerParent className="space-y-2">
-              {mockAccidents.slice(0, 4).map(a => (
+              {recentReports.map(a => (
                 <StaggerChild key={a.id}>
                   <div className="flex items-start gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
                     <div className="w-9 h-9 rounded-xl bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center shrink-0">
                       <Car size={16} className="text-yellow-600" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[var(--navy)] truncate">{a.type} · {a.location}</p>
-                      <p className="text-xs text-[var(--slate)]">{a.date} · {a.injuries} injuries · {a.fatalities} fatalities</p>
+                      <p className="text-sm font-semibold text-[var(--navy)] truncate">{a.incidentType} · {a.location}</p>
+                      <p className="text-xs text-[var(--slate)]">{a.incidentDate ? new Date(a.incidentDate).toLocaleDateString() : "Date unavailable"} · {a.injuredCount ?? 0} injuries · {a.fatalitiesCount ?? 0} fatalities</p>
                     </div>
-                    <StatusBadge label={a.status} />
+                    <StatusBadge label={a.status?.replaceAll("_", " ") ?? "Unknown"} />
                   </div>
                 </StaggerChild>
               ))}
+              {recentReports.length === 0 && !loadError && <p className="py-6 text-center text-sm text-[var(--muted)]">No traffic reports found.</p>}
             </StaggerParent>
           </div>
         </ScrollReveal>

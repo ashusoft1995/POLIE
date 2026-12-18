@@ -50,6 +50,16 @@ public class Evidence {
 
     private String filePath;
 
+    private String fileName;
+
+    private String contentType;
+
+    private Long fileSize;
+
+    @JsonIgnore
+    @Column(columnDefinition = "bytea")
+    private byte[] fileData;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -95,6 +105,11 @@ public class Evidence {
     public String getStorageLocation() { return storageLocation; }
     public String getNotes() { return notes; }
     public String getFilePath() { return filePath; }
+    public String getFileName() { return fileName; }
+    public String getContentType() { return contentType; }
+    public Long getFileSize() { return fileSize; }
+    @JsonIgnore
+    public byte[] getFileData() { return fileData; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getAnalyzedAt() { return analyzedAt; }
     public String getAnalysisResult() { return analysisResult; }
@@ -112,6 +127,10 @@ public class Evidence {
     public void setStorageLocation(String storageLocation) { this.storageLocation = storageLocation; }
     public void setNotes(String notes) { this.notes = notes; }
     public void setFilePath(String filePath) { this.filePath = filePath; }
+    public void setFileName(String fileName) { this.fileName = fileName; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+    public void setFileSize(Long fileSize) { this.fileSize = fileSize; }
+    public void setFileData(byte[] fileData) { this.fileData = fileData; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public void setAnalyzedAt(LocalDateTime analyzedAt) { this.analyzedAt = analyzedAt; }
     public void setAnalysisResult(String analysisResult) { this.analysisResult = analysisResult; }

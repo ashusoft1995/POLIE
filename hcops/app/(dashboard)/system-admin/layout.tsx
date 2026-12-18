@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, Shield, Activity, Settings, UserCircle } from "
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function SystemAdminLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Sys. Admin Daniel Kebede");
+  const userName = useUserName("System Administrator");
   const navItems = [
     { labelKey:"dashboard", label:"Dashboard",    href:"/system-admin",           icon:LayoutDashboard },
     { labelKey:"users",     label:"User Accounts",href:"/system-admin/users",     icon:Users           },

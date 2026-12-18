@@ -4,7 +4,7 @@ import { FolderOpen, FileText, Users, CheckSquare, UserCircle, Settings, LayoutD
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function DetectiveLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Det. Abebe Girma");
+  const userName = useUserName("Detective");
   const navItems = [
     { labelKey:"dashboard",   label:"Dashboard",         href:"/detective",             icon:LayoutDashboard },
     { labelKey:"cases",       label:"My Assigned Cases", href:"/detective/cases",       icon:FolderOpen      },

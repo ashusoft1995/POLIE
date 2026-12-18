@@ -6,7 +6,6 @@ import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { useToast } from "@/lib/hooks/useToast";
 import ToastContainer from "@/components/ui/toast";
 import { casesApi } from "@/lib/api-client";
-import { mockCases } from "@/lib/mock-data/cases";
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "badge-yellow",
@@ -33,6 +32,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 export default function DetectiveCasesPage() {
   const [cases, setCases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewCase, setViewCase] = useState<any | null>(null);
@@ -44,9 +44,10 @@ export default function DetectiveCasesPage() {
       const user = JSON.parse(sessionStorage.getItem("hcops_user") || "{}");
       const data = user.id ? await casesApi.getByDetective(user.id) : await casesApi.getAll();
       setCases(data);
-    } catch {
-      setCases(mockCases);
-      addToast("Showing cached data.", "info");
+      setLoadError("");
+    } catch (error) {
+      setCases([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load cases from the server.");
     } finally {
       setLoading(false);
     }
@@ -78,6 +79,7 @@ export default function DetectiveCasesPage() {
 
   return (
     <>
+      {loadError && <div role="alert" className="card p-4 text-sm text-red-600">{loadError}</div>}
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 flex-wrap">
           <div>

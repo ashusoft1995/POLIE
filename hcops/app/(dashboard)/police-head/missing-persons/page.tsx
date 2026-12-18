@@ -9,6 +9,7 @@ import { missingPersonApi } from "@/lib/api-client";
 export default function MissingPersonsPage() {
   const [persons, setPersons]       = useState<any[]>([]);
   const [loading, setLoading]       = useState(true);
+  const [loadError, setLoadError]   = useState("");
   const [search, setSearch]         = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewPerson, setViewPerson] = useState<any|null>(null);
@@ -24,13 +25,10 @@ export default function MissingPersonsPage() {
     try {
       const data = await missingPersonApi.getAll();
       setPersons(data);
-    } catch {
-      setPersons([
-        { id:1, name:"Biruk Alemu",      age:17, lastSeenLocation:"Kebele 05", lastSeenDate:"2024-11-20", status:"MISSING",  description:"Male, blue school uniform." },
-        { id:2, name:"Selamawit Desta",  age:34, lastSeenLocation:"Weekly Market", lastSeenDate:"2024-11-15", status:"MISSING", description:"Female, yellow dress." },
-        { id:3, name:"Yonas Tesfaye",    age:28, lastSeenLocation:"Bus Terminal",  lastSeenDate:"2024-10-30", status:"WANTED",  description:"Wanted for armed robbery." },
-      ]);
-      addToast("info","Showing cached data.");
+      setLoadError("");
+    } catch (error) {
+      setPersons([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load missing-person records.");
     } finally { setLoading(false); }
   }, [addToast]);
 
@@ -44,6 +42,7 @@ export default function MissingPersonsPage() {
   return (
     <>
       <div className="space-y-6 pb-8">
+        {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Missing & Wanted Persons</h2>
@@ -104,7 +103,7 @@ export default function MissingPersonsPage() {
                 </button>
               </motion.div>
             ))}
-            {filtered.length===0 && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">No records match your filters.</div>}
+            {!loadError && filtered.length===0 && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">No records match your filters.</div>}
           </div>
         )}
       </div>

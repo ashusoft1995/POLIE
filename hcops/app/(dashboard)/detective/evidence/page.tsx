@@ -8,19 +8,11 @@ import {
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { evidenceApi } from "@/lib/api-client";
+import { casesApi, evidenceApi } from "@/lib/api-client";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
-type Evidence = { id:string; caseId:string; type:string; name:string; size:string; uploaded:string; officer:string; url?:string; };
-
-const MOCK: Evidence[] = [
-  { id:"E001", caseId:"TRK-2024-001", type:"Photo",    name:"crime-scene-001.jpg",      size:"2.4 MB", uploaded:"2024-11-10", officer:"Det. Abebe Girma" },
-  { id:"E002", caseId:"TRK-2024-001", type:"Video",    name:"cctv-footage.mp4",         size:"45.2 MB",uploaded:"2024-11-11", officer:"Off. Meron Tadesse" },
-  { id:"E003", caseId:"TRK-2024-003", type:"Document", name:"witness-statement.pdf",    size:"1.1 MB", uploaded:"2024-11-18", officer:"Det. Tigist Mekonnen" },
-  { id:"E004", caseId:"TRK-2024-003", type:"Photo",    name:"victim-injuries.jpg",      size:"3.8 MB", uploaded:"2024-11-19", officer:"Det. Tigist Mekonnen" },
-  { id:"E005", caseId:"TRK-2024-004", type:"Document", name:"forged-documents.pdf",     size:"5.2 MB", uploaded:"2024-11-21", officer:"Det. Abebe Girma" },
-  { id:"E006", caseId:"TRK-2024-001", type:"Audio",    name:"witness-interview.mp3",    size:"12.5 MB",uploaded:"2024-11-12", officer:"Det. Abebe Girma" },
-];
+type Evidence = { id:number; caseId:string; type:string; name:string; size:string; uploaded:string; officer:string; };
+type CaseOption = { id:number; caseNumber:string };
 
 const TYPE_ICONS: Record<string, typeof FileText> = { Photo:ImageIcon, Video:Video, Document:FileText, Audio:Paperclip };
 const TYPE_COLORS: Record<string, string> = {
@@ -31,12 +23,15 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export default function EvidencePage() {
-  const [evidence, setEvidence] = useState<Evidence[]>(MOCK);
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [cases, setCases] = useState<CaseOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch]     = useState("");
   const [filterType, setFilterType] = useState("All");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [viewItem, setViewItem] = useState<Evidence|null>(null);
-  const [deleteId, setDeleteId] = useState<string|null>(null);
+  const [deleteId, setDeleteId] = useState<number|null>(null);
   const [selectedFile, setSelectedFile] = useState<File|null>(null);
   const [uploadCaseId, setUploadCaseId] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -47,6 +42,42 @@ export default function EvidencePage() {
     setToasts(t => [...t, { id:`${Date.now()}-${Math.random()}`, type, message }]), []);
   const removeToast = useCallback((id: string) =>
     setToasts(t => t.filter(x => x.id !== id)), []);
+
+  const loadEvidence = useCallback(async () => {
+    setLoading(true);
+    try {
+      const caseRecords = await casesApi.getAll();
+      const caseOptions = caseRecords.map((record: any) => ({
+        id: Number(record.id),
+        caseNumber: String(record.caseNumber ?? record.id),
+      }));
+      const evidenceLists = await Promise.all(
+        caseOptions.map(async (caseOption) => ({
+          caseOption,
+          records: await evidenceApi.getByCase(caseOption.id),
+        })),
+      );
+      setCases(caseOptions);
+      setEvidence(evidenceLists.flatMap(({ caseOption, records }) => records.map((record: any) => ({
+        id: Number(record.id),
+        caseId: caseOption.caseNumber,
+        type: record.type === "PHOTOGRAPH" ? "Photo"
+          : record.type === "VIDEO" ? "Video"
+          : record.type === "AUDIO" ? "Audio" : "Document",
+        name: record.fileName || record.description,
+        size: `${((record.fileSize ?? 0) / 1024 / 1024).toFixed(2)} MB`,
+        uploaded: record.collectedDate ? new Date(record.collectedDate).toLocaleDateString() : "",
+        officer: record.collectedBy?.fullName ?? "Unknown",
+      }))));
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not load evidence from the server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadEvidence(); }, [loadEvidence]);
 
   const filtered = evidence.filter(e => {
     const q = search.toLowerCase();
@@ -60,46 +91,67 @@ export default function EvidencePage() {
     }
     const allowed = ["image/jpeg","image/png","image/webp","application/pdf","video/mp4","audio/mpeg"];
     if (!allowed.includes(selectedFile.type)) { addToast("error","File type not supported."); return; }
-    if (selectedFile.size > 50 * 1024 * 1024) { addToast("error","File must be under 50 MB."); return; }
+    if (selectedFile.size > 5 * 1024 * 1024) { addToast("error","File must be under 5 MB."); return; }
+    const matchedCase = cases.find(item => item.caseNumber.toLowerCase() === uploadCaseId.trim().toLowerCase());
+    if (!matchedCase) { addToast("error", "Enter an existing case number."); return; }
 
     setUploading(true);
     try {
-      await evidenceApi.add({ caseId: uploadCaseId, fileName: selectedFile.name, fileSize: selectedFile.size, fileType: selectedFile.type });
-      addToast("success","Evidence uploaded successfully.");
-    } catch {
-      // Mock success
-      const newEv: Evidence = {
-        id: `E${String(evidence.length+1).padStart(3,"0")}`,
-        caseId: uploadCaseId,
-        type: selectedFile.type.startsWith("image") ? "Photo" : selectedFile.type.startsWith("video") ? "Video" : selectedFile.type.startsWith("audio") ? "Audio" : "Document",
-        name: selectedFile.name,
-        size: `${(selectedFile.size/1024/1024).toFixed(1)} MB`,
-        uploaded: new Date().toISOString().split("T")[0],
-        officer: "Det. Abebe Girma",
-      };
-      setEvidence(ev => [newEv, ...ev]);
-      addToast("success","Evidence uploaded.");
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read the file."));
+        reader.onerror = () => reject(new Error("Could not read the file."));
+        reader.readAsDataURL(selectedFile);
+      });
+      const [, fileData] = dataUrl.split(",", 2);
+      const evidenceType = selectedFile.type.startsWith("image/") ? "PHOTOGRAPH"
+        : selectedFile.type.startsWith("video/") ? "VIDEO"
+        : selectedFile.type.startsWith("audio/") ? "AUDIO" : "DOCUMENT";
+      await evidenceApi.add({
+        caseId: matchedCase.id,
+        type: evidenceType,
+        description: selectedFile.name,
+        collectedLocation: "Digital upload",
+        collectedDate: new Date().toISOString(),
+        fileName: selectedFile.name,
+        contentType: selectedFile.type,
+        fileData,
+      });
+      await loadEvidence();
+      addToast("success","Evidence file saved.");
+      setUploadOpen(false);
+      setSelectedFile(null);
+      setUploadCaseId("");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not upload the evidence file.");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false); setUploadOpen(false); setSelectedFile(null); setUploadCaseId("");
   }
 
-  function handleDelete(id: string) {
-    setEvidence(ev => ev.filter(e => e.id !== id));
-    setDeleteId(null); addToast("success","Evidence record removed.");
+  async function handleDelete(id: number) {
+    try {
+      await evidenceApi.delete(id);
+      setDeleteId(null);
+      await loadEvidence();
+      addToast("success","Evidence file removed.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not remove the evidence file.");
+    }
   }
 
-  function handleDownload(ev: Evidence) {
-    // For real files we'd fetch the URL; for mock we just show a toast
-    if (ev.url) {
-      const a = document.createElement("a"); a.href = ev.url; a.download = ev.name; a.click();
-    } else {
-      addToast("info",`Download: ${ev.name} — file available when backend is running.`);
+  async function handleDownload(ev: Evidence) {
+    try {
+      await evidenceApi.download(ev.id, ev.name);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not download the evidence file.");
     }
   }
 
   return (
     <>
       <div className="space-y-6">
+        {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Evidence Management</h2>
@@ -179,7 +231,8 @@ export default function EvidencePage() {
               </StaggerChild>
             );
           })}
-          {filtered.length===0 && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">No evidence files match your filters.</div>}
+          {loading && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">Loading evidence…</div>}
+          {!loading && !loadError && filtered.length===0 && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">No evidence files match your filters.</div>}
         </StaggerParent>
       </div>
 
@@ -213,8 +266,10 @@ export default function EvidencePage() {
         <div className="space-y-4">
           <div>
             <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Case ID <span className="text-red-500">*</span></label>
-            <input type="text" value={uploadCaseId} onChange={e=>setUploadCaseId(e.target.value)}
-              placeholder="e.g. TRK-2024-001" className="input text-sm w-full"/>
+            <select value={uploadCaseId} onChange={e=>setUploadCaseId(e.target.value)} className="input text-sm w-full">
+              <option value="">Select a case</option>
+              {cases.map(item => <option key={item.id} value={item.caseNumber}>{item.caseNumber}</option>)}
+            </select>
           </div>
           <div
             onClick={() => fileRef.current?.click()}
@@ -228,7 +283,7 @@ export default function EvidencePage() {
             ) : (
               <div>
                 <p className="text-sm text-[var(--slate)] mb-1">Click to select a file</p>
-                <p className="text-xs text-[var(--muted)]">Photo, Video, PDF, Audio — max 50 MB</p>
+                <p className="text-xs text-[var(--muted)]">Photo, Video, PDF, Audio — max 5 MB</p>
               </div>
             )}
           </div>
@@ -244,7 +299,7 @@ export default function EvidencePage() {
         </div>
       </Modal>
 
-      <ConfirmDialog open={!!deleteId} title="Remove evidence" message="Remove this evidence record?" confirmLabel="Remove"
+      <ConfirmDialog open={deleteId !== null} title="Remove evidence" message="Permanently remove this evidence file?" confirmLabel="Remove"
         onConfirm={() => deleteId && handleDelete(deleteId)} onCancel={() => setDeleteId(null)}/>
       <ToastContainer toasts={toasts} onRemove={removeToast}/>
     </>

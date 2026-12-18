@@ -10,13 +10,6 @@ import { employeeApi } from "@/lib/api-client";
 const ROLES = ["POLICE_HEAD","DETECTIVE","PREVENTIVE","TRAFFIC","HR","SYSTEM_ADMIN"];
 const RANKS = ["Head of Police","Detective Sergeant","Detective Constable","Police Officer I","Police Officer II","Traffic Officer","HR Inspector","System Administrator","Inspector","Sergeant","Constable"];
 
-const MOCK_OFFICERS = [
-  { id:"1", name:"Det. Abebe Girma",     email:"detective@hossanapolice.gov.et",  badge:"DET-012", rank:"Detective Sergeant", role:"DETECTIVE",   status:"Active",   joined:"2018-03-15" },
-  { id:"2", name:"Off. Meron Tadesse",   email:"preventive@hossanapolice.gov.et", badge:"PRV-021", rank:"Police Officer I",   role:"PREVENTIVE",  status:"Active",   joined:"2020-07-01" },
-  { id:"3", name:"Off. Kebede Alemu",    email:"traffic@hossanapolice.gov.et",    badge:"TRF-033", rank:"Traffic Officer",    role:"TRAFFIC",     status:"Active",   joined:"2019-11-20" },
-  { id:"4", name:"Insp. Almaz Worku",    email:"hr@hossanapolice.gov.et",         badge:"HR-005",  rank:"HR Inspector",       role:"HR",          status:"Active",   joined:"2015-09-08" },
-  { id:"5", name:"Admin Daniel Kebede",  email:"admin@hossanapolice.gov.et",      badge:"ADM-001", rank:"System Administrator",role:"SYSTEM_ADMIN",status:"Active",   joined:"2014-01-01" },
-];
 const PAGE_SIZE = 5;
 
 interface Officer {
@@ -25,8 +18,9 @@ interface Officer {
 }
 
 export default function OfficersPage() {
-  const [officers, setOfficers]       = useState<Officer[]>(MOCK_OFFICERS);
+  const [officers, setOfficers]       = useState<Officer[]>([]);
   const [loading, setLoading]         = useState(true);
+  const [loadError, setLoadError]     = useState("");
   const [search, setSearch]           = useState("");
   const [roleFilter, setRoleFilter]   = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -59,8 +53,10 @@ export default function OfficersPage() {
         status: o.enabled !== false ? "Active" : "Inactive",
         joined: (o.createdAt ?? "").split("T")[0],
       })));
-    } catch {
-      setOfficers(MOCK_OFFICERS);
+      setLoadError("");
+    } catch (error) {
+      setOfficers([]);
+      setLoadError(error instanceof Error ? error.message : "Could not load officers from the server.");
     } finally {
       setLoading(false);
     }
@@ -101,10 +97,8 @@ export default function OfficersPage() {
       await employeeApi.delete(Number(id));
       setOfficers(prev => prev.filter(o => o.id !== id));
       addToast("success", "Officer deleted.");
-    } catch {
-      // fallback: remove from local list only
-      setOfficers(prev => prev.filter(o => o.id !== id));
-      addToast("warning", "Removed from list (server sync may differ).");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not delete the officer.");
     }
     setToDeleteId(null);
   }
@@ -124,6 +118,7 @@ export default function OfficersPage() {
   return (
     <>
       <div className="space-y-6 pb-8">
+        {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>

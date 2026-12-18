@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, UserPlus, FileText, ArrowRight, UserCircle, Set
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function PreventiveLayout({ children }: { children: React.ReactNode }) {
-  const userName = useUserName("Off. Meron Tadesse");
+  const userName = useUserName("Preventive Officer");
   const navItems = [
     { labelKey:"dashboard", label:"Dashboard",           href:"/preventive",           icon:LayoutDashboard },
     { labelKey:"criminals", label:"Criminal Database",   href:"/preventive/criminals", icon:Users           },
