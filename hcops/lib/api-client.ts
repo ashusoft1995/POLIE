@@ -187,6 +187,20 @@ export const evidenceApi = {
   },
 };
 
+export interface AuditLogRecord {
+  id: number;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  username: string;
+  success: boolean;
+  timestamp: string;
+}
+
+export const auditLogApi = {
+  getRecent: () => api.get<AuditLogRecord[]>("/api/audit-logs"),
+};
+
 // Missing persons
 export const missingPersonApi = {
   getAll:      ()            => api.get<any[]>("/api/missing-persons"),

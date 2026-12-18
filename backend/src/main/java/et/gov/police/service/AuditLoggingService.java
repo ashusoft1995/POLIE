@@ -1,5 +1,6 @@
 package et.gov.police.service;
 
+import et.gov.police.dto.AuditLogResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
@@ -187,6 +188,24 @@ public class AuditLoggingService {
     public List<AuditLog> getUserAuditLogs(String username, int limit) {
         return auditLogRepository.findByUsernameOrderByTimestampDesc(username, 
             org.springframework.data.domain.PageRequest.of(0, limit));
+    }
+
+    public List<AuditLogResponse> getRecentAuditLogs(int limit) {
+        return auditLogRepository.findAll(org.springframework.data.domain.PageRequest.of(
+                        0,
+                        limit,
+                        org.springframework.data.domain.Sort.by(
+                                org.springframework.data.domain.Sort.Direction.DESC, "timestamp")))
+                .stream()
+                .map(log -> new AuditLogResponse(
+                        log.getId(),
+                        log.getAction(),
+                        log.getEntityType(),
+                        log.getEntityId(),
+                        log.getUsername(),
+                        log.isSuccess(),
+                        log.getTimestamp()))
+                .toList();
     }
 
     /**

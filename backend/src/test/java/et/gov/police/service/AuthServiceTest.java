@@ -3,6 +3,7 @@ package et.gov.police.service;
 import et.gov.police.dto.CitizenRegistrationRequest;
 import et.gov.police.dto.CitizenSignupOtpRequest;
 import et.gov.police.dto.ActivateAccountRequest;
+import et.gov.police.dto.LoginRequest;
 import et.gov.police.dto.ResetPasswordRequest;
 import et.gov.police.dto.VerifyOtpRequest;
 import et.gov.police.exception.ValidationException;
@@ -47,6 +48,8 @@ class AuthServiceTest {
     private EmailService emailService;
     @Mock
     private CitizenNumberService citizenNumberService;
+    @Mock
+    private AuditLoggingService auditLoggingService;
 
     private AuthService authService;
 
@@ -54,7 +57,48 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository, signupChallengeRepository, passwordEncoder, tokenProvider,
-                emailService, citizenNumberService);
+                emailService, citizenNumberService, auditLoggingService);
+    }
+
+    @Test
+    void failedLoginIsRecordedInAuditLogs() {
+        LoginRequest request = new LoginRequest();
+        request.setIdentifier("unknown-user");
+        request.setPassword("bad-password");
+        when(userRepository.findByUsernameOrEmail("unknown-user")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("unknown-user")).thenReturn(Optional.empty());
+
+        var result = authService.login(request);
+
+        assertFalse(result.isSuccess());
+        verify(auditLoggingService).logLogin("unknown-user", false);
+    }
+
+    @Test
+    void successfulLoginIsRecordedInAuditLogs() {
+        User user = new User();
+        user.setId(1L);
+        user.setUsername("head");
+        user.setEmail("head@example.com");
+        user.setPassword("hashed-password");
+        user.setRole(Role.POLICE_HEAD);
+        user.setEnabled(true);
+        user.setAccountActivated(true);
+
+        LoginRequest request = new LoginRequest();
+        request.setIdentifier("head");
+        request.setPassword("correct-password");
+        when(userRepository.findByUsernameOrEmail("head")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+        when(tokenProvider.generateAccessToken("head", Role.POLICE_HEAD.name())).thenReturn("access-token");
+        when(tokenProvider.generateRefreshToken("head")).thenReturn("refresh-token");
+        when(tokenProvider.getExpirationMs()).thenReturn(60_000L);
+        when(userRepository.save(user)).thenReturn(user);
+
+        var result = authService.login(request);
+
+        assertTrue(result.isSuccess());
+        verify(auditLoggingService).logLogin("head", true);
     }
 
     @Test

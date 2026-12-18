@@ -40,6 +40,7 @@ public class AuthService {
     private final EmailService emailService;
     private final CitizenSignupChallengeRepository signupChallengeRepository;
     private final CitizenNumberService citizenNumberService;
+    private final AuditLoggingService auditLoggingService;
 
     public AuthService(
             UserRepository userRepository,
@@ -47,13 +48,15 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtTokenProvider tokenProvider,
             EmailService emailService,
-            CitizenNumberService citizenNumberService) {
+            CitizenNumberService citizenNumberService,
+            AuditLoggingService auditLoggingService) {
         this.userRepository = userRepository;
         this.signupChallengeRepository = signupChallengeRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
         this.emailService = emailService;
         this.citizenNumberService = citizenNumberService;
+        this.auditLoggingService = auditLoggingService;
     }
 
     public ApiResponse<LoginResponse> login(LoginRequest request) {
@@ -68,12 +71,15 @@ public class AuthService {
                         .findByEmail(identifier.toLowerCase(Locale.ROOT))
                         .orElse(null));
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("Invalid username/email or password.");
         }
         if (!user.isAccountActivated() || !user.isEnabled() || user.isAccountLocked()) {
+            auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("This account is disabled or locked.");
         }
 
+        auditLoggingService.logLogin(user.getUsername(), true);
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
         String role = user.getRole().name();

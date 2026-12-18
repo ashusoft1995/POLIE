@@ -38,6 +38,8 @@ Thumbs.db
 # Logs
 *.log
 logs/
+!hcops/app/(dashboard)/system-admin/logs/
+!hcops/app/(dashboard)/system-admin/logs/**
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
