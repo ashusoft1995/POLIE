@@ -1,5 +1,6 @@
 package et.gov.police.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -10,10 +11,22 @@ import org.springframework.beans.factory.annotation.Value;
 
 import et.gov.police.exception.RegistrationEmailException;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
 @Service
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private final JavaMailSender mailSender;
 
@@ -23,15 +36,92 @@ public class EmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    @Value("${BREVO_API_KEY:}")
+    private String brevoApiKey;
+
+    @Value("${RESEND_API_KEY:}")
+    private String resendApiKey;
+
+    @Value("${MAIL_FROM:}")
+    private String mailFrom;
+
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
 
+    private boolean isHttpsApiConfigured() {
+        return (brevoApiKey != null && !brevoApiKey.isBlank())
+                || (resendApiKey != null && !resendApiKey.isBlank());
+    }
+
     private boolean isMailConfigured() {
-        return senderAddress != null && !senderAddress.isBlank()
+        return isHttpsApiConfigured()
+                || (senderAddress != null && !senderAddress.isBlank()
                 && mailPassword != null && !mailPassword.isBlank()
                 && !senderAddress.contains("example.com")
-                && !mailPassword.contains("your-");
+                && !mailPassword.contains("your-"));
+    }
+
+    private String effectiveSender() {
+        if (mailFrom != null && !mailFrom.isBlank()) return mailFrom.trim();
+        if (senderAddress != null && !senderAddress.isBlank()) return senderAddress.trim();
+        return "onboarding@resend.dev";
+    }
+
+    private void sendViaHttpsApi(String toEmail, String subject, String content, boolean isHtml) throws Exception {
+        String from = effectiveSender();
+        if (brevoApiKey != null && !brevoApiKey.isBlank()) {
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", "Hossana City Police Station", "email", from),
+                    "to", List.of(Map.of("email", toEmail)),
+                    "subject", subject,
+                    isHtml ? "htmlContent" : "textContent", content
+            );
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .header("api-key", brevoApiKey.trim())
+                    .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                throw new IllegalStateException("Brevo API error (" + resp.statusCode() + "): " + resp.body());
+            }
+            return;
+        }
+        Map<String, Object> payload = Map.of(
+                "from", "Hossana City Police Station <" + from + ">",
+                "to", List.of(toEmail),
+                "subject", subject,
+                isHtml ? "html" : "text", content
+        );
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.resend.com/emails"))
+                .timeout(Duration.ofSeconds(15))
+                .header("content-type", "application/json")
+                .header("Authorization", "Bearer " + resendApiKey.trim())
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(payload)))
+                .build();
+        HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("Resend API error (" + resp.statusCode() + "): " + resp.body());
+        }
+    }
+
+    private void deliverEmail(String toEmail, String subject, String content, boolean isHtml) throws Exception {
+        if (isHttpsApiConfigured()) {
+            sendViaHttpsApi(toEmail, subject, content, isHtml);
+            return;
+        }
+        var message = mailSender.createMimeMessage();
+        var helper = new MimeMessageHelper(message, isHtml, "UTF-8");
+        helper.setFrom(senderAddress, "Hossana City Police Station");
+        helper.setTo(toEmail);
+        helper.setSubject(subject);
+        helper.setText(content, isHtml);
+        mailSender.send(message);
     }
 
     @Async
@@ -41,15 +131,7 @@ public class EmailService {
             return;
         }
         try {
-            var message = mailSender.createMimeMessage();
-            var helper  = new MimeMessageHelper(message, true, "UTF-8");
-
-            helper.setFrom(senderAddress, "Hossana City Police Station");
-            helper.setTo(toEmail);
-            helper.setSubject("Password Reset OTP — Hossana Police Station");
-            helper.setText(buildOtpHtml(officerName, otp), true);
-
-            mailSender.send(message);
+            deliverEmail(toEmail, "Password Reset OTP — Hossana Police Station", buildOtpHtml(officerName, otp), true);
             log.info("OTP email sent to {}", toEmail);
 
         } catch (Exception e) {
@@ -63,12 +145,10 @@ public class EmailService {
             return;
         }
         try {
-            var message = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(message, false, "UTF-8");
-            helper.setFrom(senderAddress, "Hossana City Police Station");
-            helper.setTo(toEmail);
-            helper.setSubject("Verify your citizen account");
-            helper.setText("""
+            deliverEmail(
+                    toEmail,
+                    "Verify your citizen account",
+                    """
                 Hello %s,
 
                 Your Hossana City Police citizen-account verification code is:
@@ -77,8 +157,8 @@ public class EmailService {
 
                 This code expires in 60 seconds. You can request another code after it expires.
                 If you did not request this account, you can ignore this email.
-                """.formatted(fullName, otp));
-            mailSender.send(message);
+                """.formatted(fullName, otp),
+                    false);
         } catch (Exception e) {
             log.error("Failed to send citizen registration verification email", e);
             throw new RegistrationEmailException(e);
@@ -91,12 +171,10 @@ public class EmailService {
             return;
         }
         try {
-            var message = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(senderAddress, "Hossana City Police Station");
-            helper.setTo(toEmail);
-            helper.setSubject("Activate your Hossana Police officer account");
-            helper.setText("""
+            deliverEmail(
+                    toEmail,
+                    "Activate your Hossana Police officer account",
+                    """
                 <!DOCTYPE html>
                 <html>
                 <body style="margin:0;padding:24px;font-family:Arial,sans-serif;background:#F4F7FB;">
@@ -109,8 +187,8 @@ public class EmailService {
                   </div>
                 </body>
                 </html>
-                """.formatted(escapeHtml(fullName), escapeHtml(activationUrl)), true);
-            mailSender.send(message);
+                """.formatted(escapeHtml(fullName), escapeHtml(activationUrl)),
+                    true);
             log.info("Officer activation email sent to {}", toEmail);
         } catch (Exception e) {
             log.error("Failed to send officer activation email to {}", toEmail, e);
