@@ -20,6 +20,77 @@ function headers(extra?: Record<string, string>): Record<string, string> {
   return h;
 }
 
+const citizenSubmissionPaths = new Set([
+  "/api/crime-reports",
+  "/api/traffic-reports",
+  "/api/missing-persons",
+  "/api/nominations",
+]);
+
+function isCitizenSession(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+    return String(user.role ?? "").toUpperCase() === "CITIZEN";
+  } catch {
+    return false;
+  }
+}
+
+function readDevicePosition(): Promise<GeolocationPosition> {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    return Promise.reject(new Error(
+      "Location verification could not be completed because this device does not provide GPS. For emergency assistance, call 911; contact Hossana City Police through its official support channel for manual review.",
+    ));
+  }
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? "Location permission was denied. Allow location access and try again. For emergency assistance, call 911; contact Hossana City Police through its official support channel for manual review."
+          : error.code === error.POSITION_UNAVAILABLE
+            ? "Your device location is unavailable. Try again where GPS reception is clearer. For emergency assistance, call 911; contact Hossana City Police through its official support channel for manual review."
+            : "Location verification timed out. Try again where GPS reception is clearer. For emergency assistance, call 911; contact Hossana City Police through its official support channel for manual review.";
+        reject(new Error(message));
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
+    );
+  });
+}
+
+async function getLocationVerificationHeader(path: string, method: string): Promise<Record<string, string>> {
+  if (method !== "POST" || !citizenSubmissionPaths.has(path) || !isCitizenSession()) return {};
+
+  const statusResponse = await fetch(`${BASE}/api/crime-reports/location-boundary-status`, {
+    headers: headers(),
+    signal: AbortSignal.timeout(TIMEOUT),
+  });
+  const status = await statusResponse.json().catch(() => null);
+  if (!statusResponse.ok || typeof status?.data?.configured !== "boolean") {
+    throw new Error("Location verification could not be checked. Please try again later.");
+  }
+  if (!status.data.configured) return {};
+
+  const position = await readDevicePosition();
+  const verificationResponse = await fetch(`${BASE}/api/location-verification/verify`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy,
+      timestamp: position.timestamp,
+    }),
+    signal: AbortSignal.timeout(TIMEOUT),
+  });
+  const verification = await verificationResponse.json().catch(() => null);
+  if (!verificationResponse.ok || !verification?.success || !verification?.data?.token) {
+    throw new Error(verification?.message || "Location verification could not be completed.");
+  }
+  return { "X-Location-Verification": verification.data.token };
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -27,10 +98,11 @@ async function request<T>(
 ): Promise<T> {
   try {
     const url = `${BASE}${path}`;
+    const locationHeaders = await getLocationVerificationHeader(path, method);
     console.log(`[API] ${method} ${url}`);
     const res = await fetch(url, {
       method,
-      headers: headers(),
+      headers: headers(locationHeaders),
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(TIMEOUT),
     });

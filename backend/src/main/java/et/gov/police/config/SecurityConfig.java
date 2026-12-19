@@ -59,6 +59,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/location-verification/**").hasRole("CITIZEN")
+                .requestMatchers(HttpMethod.GET, "/api/crime-reports/location-boundary-status").permitAll()
                 .requestMatchers("/api/citizen/reports").hasRole("CITIZEN")
                 .requestMatchers("/api/profile/**", "/api/preferences/**").authenticated()
                 .requestMatchers("/api/criminal-records", "/api/criminal-records/**").hasAnyRole(

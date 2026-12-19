@@ -3,6 +3,7 @@ package et.gov.police.controller;
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.CrimeReportRequest;
 import et.gov.police.model.CrimeReport;
+import et.gov.police.exception.ValidationException;
 import et.gov.police.model.User;
 import et.gov.police.service.CrimeReportService;
 import et.gov.police.service.CitizenReportSubmitterResolver;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/crime-reports")
@@ -34,13 +36,22 @@ public class CrimeReportController {
             @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
             User submitter = submitterResolver.resolve(
-                    principal == null ? null : principal.getUser(), request.getCitizenNumber());
+                    principal == null ? null : principal.getUser(),
+                    request == null ? null : request.getCitizenNumber());
             CrimeReport report = crimeReportService.submitReport(
                     request, submitter);
             return ResponseEntity.ok(new ApiResponse<>(true, "Crime report submitted successfully", report));
-        } catch (Exception e) {
+        } catch (ValidationException e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
+    }
+
+    @GetMapping("/location-boundary-status")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getLocationBoundaryStatus() {
+        boolean configured = crimeReportService.isLocationBoundaryConfigured();
+        return ResponseEntity.ok(ApiResponse.success(
+                configured ? "Hossana boundary is configured." : "Hossana boundary data is not configured.",
+                Map.of("configured", configured)));
     }
     
     @GetMapping

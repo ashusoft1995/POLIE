@@ -17,6 +17,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { crimeReportApi } from "@/lib/api-client";
+import { normalizeCrimeDescription, validateCrimeDescription } from "@/lib/crime-report-validation";
 import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
@@ -34,7 +35,7 @@ const validationRules = {
   reporterEmail: (v: string) => !v ? null : validators.email(v),
   reporterAddress: (v: string) => !v || v.trim().length < 4 ? "Address is required" : null,
   crimeType: (v: string) => !v ? "Please select a crime type" : null,
-  description: (v: string) => v.length < 20 ? "Minimum 20 characters required" : null,
+  description: (v: string) => validateCrimeDescription(v).error,
   incidentLocation: (v: string) => !v ? "Location is required" : null,
   incidentDate: (v: string) => {
     if (!v) return "Date is required";
@@ -63,6 +64,7 @@ export default function CrimeReportPage() {
   const [showForm, setShowForm] = useState(false);
   const submissions = useCitizenSubmissions("crime");
   const statuses = toSubmissionStatuses(submissions);
+  const descriptionAssessment = validateCrimeDescription(values.description);
 
   const { toasts, success, error: showError } = useToast();
   const { drafts, saveDraft, resumeDraft, deleteDraft, clearDraft, startNew } =
@@ -70,7 +72,10 @@ export default function CrimeReportPage() {
 
   const handleSubmit = useCallback(
     async (formData: typeof initialValues) => {
-      const result = await crimeReportApi.submit(formData);
+      const result = await crimeReportApi.submit({
+        ...formData,
+        description: normalizeCrimeDescription(formData.description),
+      });
       if (!result?.caseNumber) throw new Error("The server did not return a reference number.");
       return result.caseNumber;
     },
@@ -254,6 +259,11 @@ export default function CrimeReportPage() {
                   error={touched.description ? errors.description : undefined}
                   className="col-span-2"
                 />
+                {descriptionAssessment.requiresReview && !errors.description && (
+                  <p className="col-span-2 -mt-2 text-xs text-amber-700" role="status">
+                    This description looks unusual. Please check it; if it is accurate, it can still be submitted for staff review.
+                  </p>
+                )}
                 <FormTextarea
                   label="Suspect Description (optional)"
                   placeholder="Physical description, clothing, vehicle…"

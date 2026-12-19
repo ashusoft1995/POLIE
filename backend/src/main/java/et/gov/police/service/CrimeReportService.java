@@ -26,19 +26,30 @@ public class CrimeReportService {
     private final CrimeReportRepository crimeReportRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final CrimeDescriptionValidator descriptionValidator;
+    private final HossanaBoundaryValidator boundaryValidator;
 
     public CrimeReportService(
             CrimeReportRepository crimeReportRepository,
             UserRepository userRepository,
-            EmailService emailService) {
+            EmailService emailService,
+            CrimeDescriptionValidator descriptionValidator,
+            HossanaBoundaryValidator boundaryValidator) {
         this.crimeReportRepository = crimeReportRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.descriptionValidator = descriptionValidator;
+        this.boundaryValidator = boundaryValidator;
     }
 
     @Transactional(readOnly = true)
     public List<CrimeReport> getAllReports() {
         return crimeReportRepository.findAllByOrderBySubmittedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isLocationBoundaryConfigured() {
+        return boundaryValidator.isConfigured();
     }
 
     @Transactional(readOnly = true)
@@ -217,8 +228,11 @@ public class CrimeReportService {
         report.setReporterEmail(submittedBy == null ? null : blankToNull(submittedBy.getEmail()));
         report.setReporterAddress("WITHHELD");
         report.setCrimeType(request.getCrimeType().trim());
-        report.setDescription(request.getDescription().trim());
         report.setIncidentLocation(request.getIncidentLocation().trim());
+        CrimeDescriptionValidator.Result description =
+                descriptionValidator.validate(request.getDescription());
+        report.setDescription(description.normalized());
+        report.setDescriptionNeedsReview(description.requiresReview());
         report.setIncidentDate(request.getIncidentDate());
         report.setSuspectDescription(blankToNull(request.getSuspectDescription()));
         report.setIsUrgent(Boolean.TRUE.equals(request.getIsUrgent()));
@@ -231,8 +245,9 @@ public class CrimeReportService {
         if (isBlank(request.getCrimeType())) {
             throw new ValidationException("Crime type is required.");
         }
-        if (isBlank(request.getDescription()) || request.getDescription().trim().length() < 20) {
-            throw new ValidationException("Description must be at least 20 characters.");
+        CrimeDescriptionValidator.Result description = descriptionValidator.validate(request.getDescription());
+        if (!description.valid()) {
+            throw new ValidationException(description.error());
         }
         if (isBlank(request.getIncidentLocation())) {
             throw new ValidationException("Incident location is required.");

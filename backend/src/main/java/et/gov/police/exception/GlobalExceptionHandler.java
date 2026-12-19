@@ -82,6 +82,34 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
+    @ExceptionHandler(BoundaryNotConfiguredException.class)
+    public ResponseEntity<ErrorResponse> handleBoundaryNotConfiguredException(
+            BoundaryNotConfiguredException ex,
+            WebRequest request) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+            .status("error")
+            .code("LOCATION_BOUNDARY_NOT_CONFIGURED")
+            .message(ex.getMessage())
+            .path(request.getDescription(false).replace("uri=", ""))
+            .timestamp(LocalDateTime.now())
+            .build();
+        return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @ExceptionHandler(LocationVerificationException.class)
+    public ResponseEntity<ErrorResponse> handleLocationVerificationException(
+            LocationVerificationException ex,
+            WebRequest request) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+            .status("error")
+            .code("LOCATION_VERIFICATION_FAILED")
+            .message(ex.getMessage())
+            .path(request.getDescription(false).replace("uri=", ""))
+            .timestamp(LocalDateTime.now())
+            .build();
+        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(
             AccessDeniedException ex,

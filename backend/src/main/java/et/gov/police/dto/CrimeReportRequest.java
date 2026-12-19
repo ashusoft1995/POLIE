@@ -38,6 +38,7 @@ public class CrimeReportRequest {
     
     public String getIncidentLocation() { return incidentLocation; }
     public void setIncidentLocation(String incidentLocation) { this.incidentLocation = incidentLocation; }
+
     
     public LocalDateTime getIncidentDate() { return incidentDate; }
     public void setIncidentDate(LocalDateTime incidentDate) { this.incidentDate = incidentDate; }

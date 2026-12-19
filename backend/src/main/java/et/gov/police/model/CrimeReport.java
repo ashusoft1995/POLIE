@@ -35,6 +35,9 @@ public class CrimeReport {
     
     @Column(nullable = false)
     private String incidentLocation;
+
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean descriptionNeedsReview = false;
     
     @Column(nullable = false)
     private LocalDateTime incidentDate;
@@ -94,6 +97,7 @@ public class CrimeReport {
     public String getCrimeType() { return crimeType; }
     public String getDescription() { return description; }
     public String getIncidentLocation() { return incidentLocation; }
+    public boolean isDescriptionNeedsReview() { return descriptionNeedsReview; }
     public LocalDateTime getIncidentDate() { return incidentDate; }
     public String getSuspectDescription() { return suspectDescription; }
     public ReportStatus getStatus() { return status; }
@@ -115,6 +119,7 @@ public class CrimeReport {
     public void setCrimeType(String crimeType) { this.crimeType = crimeType; }
     public void setDescription(String description) { this.description = description; }
     public void setIncidentLocation(String incidentLocation) { this.incidentLocation = incidentLocation; }
+    public void setDescriptionNeedsReview(boolean descriptionNeedsReview) { this.descriptionNeedsReview = descriptionNeedsReview; }
     public void setIncidentDate(LocalDateTime incidentDate) { this.incidentDate = incidentDate; }
     public void setSuspectDescription(String suspectDescription) { this.suspectDescription = suspectDescription; }
     public void setStatus(ReportStatus status) { this.status = status; }
