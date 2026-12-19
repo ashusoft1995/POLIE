@@ -7,8 +7,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { designSystem } from '@/lib/design-system';
+import { useTheme } from '@/lib/theme-context';
+import type { Lang } from '@/lib/i18n';
 
 interface LanguageSwitcherProps {
   position?: 'header' | 'footer' | 'sidebar';
@@ -21,17 +22,12 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   showLabel = true,
   compact = false,
 }) => {
-  const { i18n } = useTranslation();
+  const { lang: currentLang, setLang } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const handleLanguageChange = (lang: string) => {
-    i18n.changeLanguage(lang);
-    localStorage.setItem('preferredLanguage', lang);
-  };
 
   if (!mounted) {
     return null;
@@ -41,8 +37,6 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
     { code: 'en', name: 'English', flag: '🇬🇧' },
     { code: 'am', name: 'አማርኛ (Amharic)', flag: '🇪🇹' },
   ];
-
-  const currentLang = i18n.language;
 
   const baseStyles = {
     display: 'flex',
@@ -101,7 +95,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
       {languages.map((lang) => (
         <button
           key={lang.code}
-          onClick={() => handleLanguageChange(lang.code)}
+          onClick={() => setLang(lang.code as Lang)}
           style={buttonStyles(currentLang === lang.code) as React.CSSProperties}
           title={lang.name}
           aria-label={`Switch to ${lang.name}`}

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -566,6 +566,7 @@ function SignupOtpModal({
 export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const loginFormRef = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
@@ -586,6 +587,11 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const sessionExpired = searchParams.get("expired") === "1";
   const passwordReset = searchParams.get("passwordReset") === "1";
   const [showPasswordReset, setShowPasswordReset] = useState(passwordReset);
+  function clearLoginCredentials() {
+    setEmail("");
+    setPassword("");
+    loginFormRef.current?.reset();
+  }
   const signupFieldErrors = {
     fullName: !fullName.trim()
       ? "Full name is required."
@@ -719,8 +725,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         const { accessToken, refreshToken, user } = res.data;
         // saveSession writes both sessionStorage AND cookies (for middleware)
         saveSession(accessToken, refreshToken, user);
-        setEmail("");
-        setPassword("");
+        clearLoginCredentials();
         // replace = login page removed from history → back button can't return here
         router.replace(roleDashboardMap[user.role] ?? "/");
         return;
@@ -877,7 +882,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           )}
         </AnimatePresence>
 
-        <form onSubmit={handleSubmit} noValidate autoComplete="off" className={mode === "signup" ? "space-y-2.5" : "space-y-3 sm:space-y-4"}>
+        <form ref={loginFormRef} onSubmit={handleSubmit} noValidate autoComplete="off" className={mode === "signup" ? "space-y-2.5" : "space-y-3 sm:space-y-4"}>
           <div
             className={
               mode === "signup" && !otpSent
@@ -966,6 +971,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             </label>
             <input
               id="account-email"
+              name={mode === "login" ? "hcops-login-identifier" : "email"}
               type={mode === "login" ? "text" : "email"}
               autoComplete={mode === "login" ? "off" : "email"}
               maxLength={mode === "signup" ? 60 : undefined}
@@ -1102,8 +1108,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             </label>
             <div className="relative">
               <input
+                name={mode === "login" ? "hcops-login-password" : "new-password"}
                 type={showPw ? "text" : "password"}
-                autoComplete="off"
+                autoComplete="new-password"
                 minLength={mode === "signup" ? 8 : undefined}
                 required
                 value={password}

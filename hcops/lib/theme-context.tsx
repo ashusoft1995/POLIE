@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import type { Lang } from "./i18n";
+import i18n, { type Lang } from "./i18n";
 import { preferencesApi } from "@/lib/api-client";
 
 interface ThemeCtx {
@@ -17,26 +17,49 @@ const Ctx = createContext<ThemeCtx>({
   setLang: () => {},
 });
 
+function isLang(value: unknown): value is Lang {
+  return value === "en" || value === "am";
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(false);
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
     const saved = localStorage.getItem("hcops_dark");
-    const savedLang = localStorage.getItem("hcops_lang") as Lang | null;
+    const savedLang = localStorage.getItem("hcops_lang");
     if (saved === "1") setDark(true);
-    if (savedLang) setLangState(savedLang);
+    if (isLang(savedLang)) {
+      setLangState(savedLang);
+      void i18n.changeLanguage(savedLang);
+    } else {
+      void i18n.changeLanguage("en");
+    }
 
-    if (!sessionStorage.getItem("hcops_token")) return;
     let active = true;
-    preferencesApi.get().then(preferences => {
-      if (!active) return;
-      setDark(preferences.darkMode);
-      setLangState(preferences.language as Lang);
-    }).catch(error => {
-      console.error("Could not load saved appearance preferences.", error);
-    });
-    return () => { active = false; };
+    const loadPreferences = () => {
+      if (!sessionStorage.getItem("hcops_token")) return;
+      preferencesApi.get().then(preferences => {
+        if (!active) return;
+        if (typeof preferences.darkMode === "boolean") {
+          setDark(preferences.darkMode);
+        }
+        if (isLang(preferences.language)) {
+          setLangState(preferences.language);
+          localStorage.setItem("hcops_lang", preferences.language);
+          void i18n.changeLanguage(preferences.language);
+        }
+      }).catch(error => {
+        console.error("Could not load saved appearance preferences.", error);
+      });
+    };
+
+    loadPreferences();
+    window.addEventListener("hcops:session-updated", loadPreferences);
+    return () => {
+      active = false;
+      window.removeEventListener("hcops:session-updated", loadPreferences);
+    };
   }, []);
 
   useEffect(() => {
@@ -49,6 +72,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   function setLang(l: Lang) {
     setLangState(l);
     localStorage.setItem("hcops_lang", l);
+    void i18n.changeLanguage(l);
   }
 
   return (

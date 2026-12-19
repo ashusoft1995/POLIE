@@ -7,6 +7,8 @@ import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { logoutAndRedirect } from "@/lib/session";
 import { profileApi } from "@/lib/api-client";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 export interface NavItem {
   labelKey: string;
@@ -48,12 +50,14 @@ function NavLink({
       ? pathname === item.href
       : pathname === item.href || pathname.startsWith(item.href + "/");
   const Icon = item.icon;
+  const { lang } = useTheme();
+  const label = localizeUiLabel(item.label, lang);
 
   return (
     <Link
       href={item.href}
       onClick={onClick}
-      title={collapsed ? item.label : undefined}
+      title={collapsed ? label : undefined}
       className={`
         relative flex items-center gap-3 rounded-xl text-sm font-medium
         transition-all duration-200 group select-none overflow-hidden
@@ -91,14 +95,14 @@ function NavLink({
 
       {!collapsed && (
         <span className="truncate relative z-[2] text-xs md:text-sm">
-          {item.label}
+          {label}
         </span>
       )}
 
       {/* Tooltip on collapsed */}
       {collapsed && (
         <span className="pointer-events-none absolute left-full ml-2 px-2.5 py-1.5 rounded-lg bg-[var(--navy)] text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50 shadow-xl">
-          {item.label}
+          {label}
         </span>
       )}
     </Link>
@@ -125,6 +129,7 @@ function SidebarInner({
   onClose?: () => void;
 }) {
   const initials = userName.split(" ").map(n => n[0]).slice(0, 2).join("");
+  const { lang } = useTheme();
   const [sidebarAvatar, setSidebarAvatar] = useState<string | null>(null);
 
   useEffect(() => {
@@ -177,13 +182,13 @@ function SidebarInner({
               className="text-[13px] font-extrabold leading-tight tracking-tight truncate"
               style={{ color: "var(--navy)" }}
             >
-              Hossana City
+              {localizeUiLabel("Hossana City", lang)}
             </p>
             <p
               className="text-[10px] leading-tight font-medium uppercase tracking-widest"
               style={{ color: "var(--green)" }}
             >
-              Police Station
+              {localizeUiLabel("Police Station", lang)}
             </p>
           </div>
         )}
@@ -191,7 +196,7 @@ function SidebarInner({
         {onClose && (
           <button
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={localizeUiLabel("Close menu", lang)}
             className="lg:hidden p-1.5 rounded-lg transition-colors ml-auto"
             style={{ color: "var(--muted)" }}
           >
@@ -222,7 +227,7 @@ function SidebarInner({
 
       {/* ── Nav ─────────────────────────────────── */}
       <nav
-        aria-label="Sidebar navigation"
+        aria-label={localizeUiLabel("Sidebar navigation", lang)}
         className="flex-1 px-2 py-2 space-y-0.5 overflow-y-auto overscroll-contain"
         style={{ scrollbarWidth: "thin", scrollbarColor: "var(--border) transparent" }}
       >
@@ -241,7 +246,7 @@ function SidebarInner({
         <div className="px-2 pb-2">
           <button
             onClick={onToggleCollapse}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={localizeUiLabel(collapsed ? "Expand sidebar" : "Collapse sidebar", lang)}
             className={`flex items-center gap-2 w-full rounded-xl px-3 py-2 text-xs font-medium transition-colors
               ${collapsed ? "justify-center" : ""}`}
             style={{ color: "var(--muted)" }}
@@ -261,7 +266,7 @@ function SidebarInner({
             <Link
               href={profileHref}
               onClick={onClose}
-              title={`${userName} — My Profile`}
+              title={`${userName} — ${localizeUiLabel("My Profile", lang)}`}
               className="flex justify-center py-1"
             >
               <div
@@ -275,7 +280,7 @@ function SidebarInner({
             </Link>
             <button
               onClick={() => { onClose?.(); logoutAndRedirect(); }}
-              title="Sign Out"
+              title={localizeUiLabel("Sign Out", lang)}
               className="flex justify-center w-full py-2 rounded-xl transition-colors text-red-400 hover:bg-red-500/10"
             >
               <LogOut size={15} />
@@ -317,7 +322,7 @@ function SidebarInner({
               className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
             >
               <LogOut size={15} className="shrink-0" />
-              <span className="text-xs">Sign Out</span>
+              <span className="text-xs">{localizeUiLabel("Sign Out", lang)}</span>
             </button>
           </>
         )}

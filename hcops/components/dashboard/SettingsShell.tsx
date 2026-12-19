@@ -7,7 +7,7 @@ import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Bell, Shield, Globe, Moon, Sun, Save, KeyRound } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
-import { languages } from "@/lib/i18n";
+import { languages, localizeUiLabel } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
@@ -57,6 +57,7 @@ const DEFAULT_NOTIFS: NotifLabel[] = [
 
 export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
   const { dark, toggleDark, lang, setLang } = useTheme();
+  const label = (text: string) => localizeUiLabel(text, lang);
   const [notifs, setNotifs] = useState<Record<string, boolean>>(
     Object.fromEntries(notifLabels.map(n => [n.key, true]))
   );
@@ -99,31 +100,31 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
     <>
       <div className="space-y-5 pb-8 max-w-2xl">
         <div>
-          <h2 className="text-xl font-bold text-[var(--navy)]">Settings</h2>
-          <p className="text-sm text-[var(--slate)] mt-0.5">Manage your preferences and account security.</p>
+          <h2 className="text-xl font-bold text-[var(--navy)]">{label("Settings")}</h2>
+          <p className="text-sm text-[var(--slate)] mt-0.5">{label("Manage your preferences and account security.")}</p>
         </div>
 
         {/* Appearance */}
-        <SettingSection title="Appearance" icon={dark ? Moon : Sun}>
-          <Toggle label="Dark Mode" sub="Switch between light and dark interface" checked={dark} onChange={toggleDark} />
+        <SettingSection title={label("Appearance")} icon={dark ? Moon : Sun}>
+          <Toggle label={label("Dark Mode")} sub={label("Switch between light and dark interface")} checked={dark} onChange={toggleDark} />
         </SettingSection>
 
         {/* Language */}
-        <SettingSection title="Language" icon={Globe}>
+        <SettingSection title={label("Language")} icon={Globe}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {languages.map(l => (
               <button key={l.code} onClick={() => setLang(l.code as Lang)}
                 className={`flex flex-col items-center gap-1 p-3 rounded-2xl border-2 transition-all ${lang === l.code ? "border-[var(--green)] bg-[var(--green-light)]" : "border-[var(--border)] hover:border-[var(--green)]"}`}>
                 <span className="text-base font-bold text-[var(--navy)]">{l.native}</span>
                 <span className="text-xs text-[var(--slate)]">{l.label}</span>
-                {lang === l.code && <span className="badge badge-green text-[10px] mt-0.5">Active</span>}
+                {lang === l.code && <span className="badge badge-green text-[10px] mt-0.5">{label("Active")}</span>}
               </button>
             ))}
           </div>
         </SettingSection>
 
         {/* Notifications */}
-        <SettingSection title="Notifications" icon={Bell}>
+        <SettingSection title={label("Notifications")} icon={Bell}>
           {notifLabels.map(n => (
             <Toggle key={n.key} label={n.label} sub={n.sub}
               checked={notifs[n.key] ?? true}
@@ -132,22 +133,22 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
         </SettingSection>
 
         {/* Security */}
-        <SettingSection title="Security" icon={Shield}>
+        <SettingSection title={label("Security")} icon={Shield}>
           <div className="flex items-center justify-between gap-4 py-2">
             <div>
-              <p className="text-sm font-medium text-[var(--navy)]">Change Password</p>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Update your account password. Use a strong, unique password.</p>
+              <p className="text-sm font-medium text-[var(--navy)]">{label("Change Password")}</p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">{label("Update your account password. Use a strong, unique password.")}</p>
             </div>
             <button onClick={() => setPwOpen(true)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--charcoal)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors shrink-0">
-              <KeyRound size={14} /> Change
+              <KeyRound size={14} /> {label("Change")}
             </button>
           </div>
         </SettingSection>
 
         <div className="flex justify-end">
           <button onClick={saveSettings} disabled={saving} className="btn-primary">
-            <Save size={14} /> {saving ? "Saving…" : "Save Settings"}
+            <Save size={14} /> {label(saving ? "Saving…" : "Save Settings")}
           </button>
         </div>
       </div>

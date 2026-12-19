@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Menu, Bell, Search, LogOut, User, ChevronDown, Sun, Moon, Languages, UserCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
-import { languages, translations } from "@/lib/i18n";
+import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 
 interface Props {
@@ -66,7 +66,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
         {/* Dark mode toggle */}
         <button
           onClick={toggleDark}
-          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={localizeUiLabel(dark ? "Switch to light mode" : "Switch to dark mode", lang)}
           className="p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] hover:text-[var(--navy)] transition-colors"
         >
           {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -76,7 +76,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
         <div className="relative">
           <button
             onClick={() => { setLangOpen((o) => !o); setProfileOpen(false); }}
-            aria-label="Select language"
+            aria-label={localizeUiLabel("Select language", lang)}
             aria-expanded={langOpen}
             className="flex items-center gap-1.5 p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] hover:text-[var(--navy)] transition-colors"
           >
@@ -128,7 +128,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
         <div className="relative">
           <button
             onClick={() => { setProfileOpen((p) => !p); setLangOpen(false); }}
-            aria-label="Profile menu"
+            aria-label={localizeUiLabel("Profile menu", lang)}
             aria-expanded={profileOpen}
             className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-[var(--surface2)] transition-colors"
           >
@@ -165,7 +165,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
                     className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors"
                   >
                     <UserCircle size={14} />
-                    My Profile
+                    {localizeUiLabel("My Profile", lang)}
                   </button>
                   <button
                     onClick={() => router.push("/login")}

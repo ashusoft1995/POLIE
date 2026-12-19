@@ -28,6 +28,7 @@ export function saveSession(token: string, refreshToken: string, user: object) {
   const age = Math.floor(INACTIVITY_MS / 1000);
   document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=${age}; SameSite=Strict`;
   document.cookie = `${USER_KEY}=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${age}; SameSite=Strict`;
+  window.dispatchEvent(new Event("hcops:session-updated"));
 }
 
 export function saveCitizenSession() {

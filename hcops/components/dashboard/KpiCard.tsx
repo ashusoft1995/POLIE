@@ -2,6 +2,8 @@
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface Props {
   label: string;
@@ -30,6 +32,7 @@ export default function KpiCard({
   label, value, trend, trendValue,
   icon: Icon, color = "green", delay = 0,
 }: Props) {
+  const { lang } = useTheme();
   const c = colorMap[color];
   const tr = trendMap[trend];
   const TrendIcon = tr.icon;
@@ -45,7 +48,7 @@ export default function KpiCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[var(--slate)] leading-tight uppercase tracking-wide">{label}</p>
+          <p className="text-xs font-semibold text-[var(--slate)] leading-tight uppercase tracking-wide">{localizeUiLabel(label, lang)}</p>
           <p className="text-4xl font-extrabold text-[var(--navy)] mt-2 tabular-nums">{value}</p>
         </div>
         <div className={`p-3.5 rounded-2xl shrink-0 ring-1 ${c.bg} ${c.ring} group-hover:scale-110 transition-transform duration-200`}>
@@ -54,7 +57,7 @@ export default function KpiCard({
       </div>
       <div className={`flex items-center gap-1.5 mt-4 text-sm font-semibold ${tr.cls}`}>
         <TrendIcon size={15} />
-        <span>{trendValue}</span>
+        <span>{localizeUiLabel(trendValue, lang)}</span>
       </div>
     </motion.div>
   );

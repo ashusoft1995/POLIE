@@ -8,7 +8,7 @@ import {
   X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
-import { languages, translations } from "@/lib/i18n";
+import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi } from "@/lib/api-client";
 import { logoutAndRedirect } from "@/lib/session";
@@ -218,7 +218,7 @@ export default function DashboardHeader({
         <div className="flex items-center gap-1 px-3 h-14">
 
           {/* Hamburger */}
-          <button onClick={onMenuClick} aria-label="Open menu"
+          <button onClick={onMenuClick} aria-label={localizeUiLabel("Open menu", lang)}
             className="lg:hidden p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors shrink-0">
             <Menu size={19} />
           </button>
@@ -250,7 +250,7 @@ export default function DashboardHeader({
           </div>
 
           {/* Dark toggle */}
-          <button onClick={toggleDark} aria-label={dark ? "Light mode" : "Dark mode"}
+          <button onClick={toggleDark} aria-label={localizeUiLabel(dark ? "Light mode" : "Dark mode", lang)}
             className="p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors shrink-0">
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -289,7 +289,7 @@ export default function DashboardHeader({
               setNotifOpen(opening);
               if (opening) markAllRead();
             }}
-              aria-label="Notifications" aria-expanded={notifOpen}
+              aria-label={localizeUiLabel("Notifications", lang)} aria-expanded={notifOpen}
               className="relative p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <Bell size={17} />
               {unread > 0 && (
@@ -390,7 +390,7 @@ export default function DashboardHeader({
           {/* ── Profile Dropdown ─────────────────────────── */}
           <div className="relative shrink-0">
             <button onClick={() => { closeAll(); setProfileOpen(o => !o); }}
-              aria-label="Profile menu" aria-expanded={profileOpen}
+              aria-label={localizeUiLabel("Profile menu", lang)} aria-expanded={profileOpen}
               className="flex items-center gap-1.5 px-1.5 py-1 rounded-xl hover:bg-[var(--surface2)] transition-colors">
               <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[11px] font-bold shrink-0 ring-2 ring-[var(--green-light)]"
                 style={{ background: headerAvatar ? undefined : "linear-gradient(135deg,var(--green),var(--green-dark))" }}>
@@ -439,12 +439,14 @@ export default function DashboardHeader({
                     <div className="py-0.5">
                       <button onClick={() => { setProfileOpen(false); router.push(profileHref); }}
                         className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
-                        <UserCircle size={14} className="text-[var(--slate)] shrink-0" /> My Profile
+                        <UserCircle size={14} className="text-[var(--slate)] shrink-0" />
+                        {localizeUiLabel("My Profile", lang)}
                       </button>
                       {settingsHref && (
                         <button onClick={() => { setProfileOpen(false); router.push(settingsHref); }}
                           className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
-                          <Settings size={14} className="text-[var(--slate)] shrink-0" /> Settings
+                          <Settings size={14} className="text-[var(--slate)] shrink-0" />
+                          {localizeUiLabel("Settings", lang)}
                         </button>
                       )}
                     </div>

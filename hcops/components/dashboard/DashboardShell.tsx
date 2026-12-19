@@ -7,6 +7,8 @@ import ChatAssistant from "@/components/dashboard/ChatAssistant";
 import SessionTimeoutDialog from "@/components/ui/SessionTimeoutDialog";
 import { useSessionTimeout } from "@/lib/useSessionTimeout";
 import { isSessionAlive, logoutAndRedirect } from "@/lib/session";
+import { useTheme } from "@/lib/theme-context";
+import { localizeUiLabel } from "@/lib/i18n";
 
 interface Meta { title: string; breadcrumb: string[] }
 
@@ -33,6 +35,7 @@ export default function DashboardShell({
   const [displayName,      setDisplayName]      = useState(userName);
   const pathname = usePathname();
   const router   = useRouter();
+  const { lang } = useTheme();
   const meta     = metaMap[pathname] ?? fallbackMeta;
 
   useEffect(() => {
@@ -128,7 +131,7 @@ export default function DashboardShell({
         ${mounted && sidebarCollapsed ? "w-16" : "w-56"}`}>
         <Sidebar
           items={navItems}
-          roleLabel={roleLabel}
+          roleLabel={localizeUiLabel(roleLabel, lang)}
           userName={displayName}
           userRole={userRole}
           profileHref={profileHref}
@@ -157,8 +160,8 @@ export default function DashboardShell({
       <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         <div className="shrink-0 sticky top-0 z-40 bg-[var(--topbar-bg)]">
           <DashboardHeader
-            pageTitle={meta.title}
-            breadcrumb={roleLabel === "Citizen" ? undefined : meta.breadcrumb}
+            pageTitle={localizeUiLabel(meta.title, lang)}
+            breadcrumb={roleLabel === "Citizen" ? undefined : meta.breadcrumb.map(label => localizeUiLabel(label, lang))}
             userName={displayName}
             userRole={userRole}
             onMenuClick={() => setMobileOpen(true)}
