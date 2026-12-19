@@ -251,7 +251,7 @@ function SidebarInner({
               ${collapsed ? "justify-center" : ""}`}
             style={{ color: "var(--muted)" }}
           >
-            {collapsed ? <ChevronRight size={15} /> : <><ChevronLeft size={15} /><span>Collapse</span></>}
+            {collapsed ? <ChevronRight size={15} /> : <><ChevronLeft size={15} /><span>{localizeUiLabel("Collapse", lang)}</span></>}
           </button>
         </div>
       )}
@@ -313,7 +313,7 @@ function SidebarInner({
                   className="text-[10px] truncate leading-tight"
                   style={{ color: "var(--muted)" }}
                 >
-                  {userRole}
+                  {localizeUiLabel(userRole, lang)}
                 </p>
               </div>
             </Link>

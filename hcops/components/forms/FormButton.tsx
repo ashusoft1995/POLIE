@@ -1,6 +1,8 @@
 "use client";
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { Loader2, Check, AlertCircle } from "lucide-react";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 type Variant = "primary" | "secondary" | "danger" | "success";
 type Size = "sm" | "md" | "lg";
@@ -48,6 +50,7 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   children,
   ...props
 }, ref) => {
+  const { lang } = useTheme();
   // isLoading prop overrides state when true
   const resolvedState: State = isLoading ? "loading" : state;
   const loading = resolvedState === "loading";
@@ -74,7 +77,15 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
       {!loading && !isSuccess && !isError && icon}
 
       <span>
-        {loading ? loadingText : isSuccess ? "Success!" : isError ? "Error" : children}
+        {loading
+          ? localizeUiLabel(loadingText, lang)
+          : isSuccess
+            ? localizeUiLabel("Success!", lang)
+            : isError
+              ? localizeUiLabel("Error", lang)
+              : typeof children === "string"
+                ? localizeUiLabel(children, lang)
+                : children}
       </span>
     </button>
   );

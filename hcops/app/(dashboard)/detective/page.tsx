@@ -3,6 +3,7 @@ import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { FolderOpen, FileText, Users, CheckSquare, Clock, ArrowRight, Eye, AlertCircle } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
+import LocalizedText from "@/components/LocalizedText";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { useEffect, useState } from "react";
@@ -42,9 +43,9 @@ export default function DetectiveDashboard() {
           <div className="pointer-events-none absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-white/5" />
           <div className="relative">
             <p className="text-blue-200 text-sm font-medium">🔍 Criminal Investigation Department</p>
-            <h2 className="text-2xl font-extrabold mt-1">Investigation Cases</h2>
+            <h2 className="text-2xl font-extrabold mt-1"><LocalizedText text="Investigation Cases" /></h2>
             <p className="text-blue-100 text-sm mt-2">
-              {dateStr} · Track and manage active investigations
+              {dateStr} · <LocalizedText text="Track and manage active investigations" />
             </p>
           </div>
         </div>
@@ -52,7 +53,7 @@ export default function DetectiveDashboard() {
 
       {/* KPI Cards */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Pending Reports", value: crimeReports.length, trend: "neutral" as const, trendValue: "Need review", icon: AlertCircle, color: "pink" as const },
@@ -69,12 +70,12 @@ export default function DetectiveDashboard() {
         <ScrollReveal variant="slideLeft">
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
-              <div><h3 className="text-sm font-bold text-[var(--navy)]">📋 Pending Crime Reports</h3><p className="text-xs text-[var(--slate)] mt-0.5">New reports awaiting assignment</p></div>
-              <Link href="/detective/cases" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">View all <ArrowRight size={12} /></Link>
+              <div><h3 className="text-sm font-bold text-[var(--navy)]">📋 <LocalizedText text="Pending Crime Reports" /></h3><p className="text-xs text-[var(--slate)] mt-0.5"><LocalizedText text="New reports awaiting assignment" /></p></div>
+              <Link href="/detective/cases" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1"><LocalizedText text="View all" /> <ArrowRight size={12} /></Link>
             </div>
             {reportsError && <p role="alert" className="text-sm text-red-600">{reportsError}</p>}
             {loading ? (
-              <p className="text-sm text-[var(--muted)] text-center py-6">Loading reports...</p>
+              <p className="text-sm text-[var(--muted)] text-center py-6"><LocalizedText text="Loading reports..." /></p>
             ) : (
               <StaggerParent className="space-y-2">
                 {crimeReports.slice(0, 5).map(report => (
@@ -97,7 +98,7 @@ export default function DetectiveDashboard() {
                     </div>
                   </StaggerChild>
                 ))}
-                {!reportsError && crimeReports.length === 0 && <p className="text-sm text-[var(--muted)] text-center py-6">No pending reports.</p>}
+                {!reportsError && crimeReports.length === 0 && <p className="text-sm text-[var(--muted)] text-center py-6"><LocalizedText text="No pending reports." /></p>}
               </StaggerParent>
             )}
           </div>
@@ -106,8 +107,8 @@ export default function DetectiveDashboard() {
         {/* Quick Actions */}
         <ScrollReveal variant="slideRight">
           <div className="card p-5">
-            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ Quick Actions</h3>
-            <p className="text-xs text-[var(--slate)] mb-4">Common investigation tasks</p>
+            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ <LocalizedText text="Quick Actions" /></h3>
+            <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Common investigation tasks" /></p>
             <div className="grid grid-cols-2 gap-3">
               {[
                 { label: "Add Evidence", href: "/detective/evidence", color: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800", icon: FileText },
@@ -118,7 +119,7 @@ export default function DetectiveDashboard() {
                 <Link key={a.label} href={a.href}
                   className={`flex flex-col items-center gap-2 p-4 rounded-2xl border ${a.color} hover:shadow-md transition-all text-center hover-lift`}>
                   <a.icon size={20} />
-                  <span className="text-xs font-semibold">{a.label}</span>
+                  <span className="text-xs font-semibold"><LocalizedText text={a.label} /></span>
                 </Link>
               ))}
             </div>
@@ -129,7 +130,7 @@ export default function DetectiveDashboard() {
       {/* Timeline */}
       <ScrollReveal variant="fadeUp">
         <div className="card p-5">
-          <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 Recent Crime Reports Timeline</h3>
+          <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 <LocalizedText text="Recent Crime Reports Timeline" /></h3>
           <div className="relative pl-5">
             <div className="absolute left-1.5 top-0 bottom-0 w-px bg-[var(--border)]" />
             <StaggerParent className="space-y-4">

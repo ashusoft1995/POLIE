@@ -26,7 +26,7 @@ function SettingSection({ title, icon: Icon, children }: { title: string; icon: 
         <div className="p-2 rounded-xl bg-[var(--green-light)]">
           <Icon size={16} className="text-[var(--green)]" />
         </div>
-        <h3 className="text-sm font-bold text-[var(--navy)]">{title}</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)]">{localizeUiLabel(title, useTheme().lang)}</h3>
       </div>
       {children}
     </motion.div>
@@ -34,11 +34,12 @@ function SettingSection({ title, icon: Icon, children }: { title: string; icon: 
 }
 
 function Toggle({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: () => void }) {
+  const { lang } = useTheme();
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[var(--border)] last:border-0">
       <div>
-        <p className="text-sm font-medium text-[var(--navy)]">{label}</p>
-        {sub && <p className="text-xs text-[var(--muted)] mt-0.5">{sub}</p>}
+        <p className="text-sm font-medium text-[var(--navy)]">{localizeUiLabel(label, lang)}</p>
+        {sub && <p className="text-xs text-[var(--muted)] mt-0.5">{localizeUiLabel(sub, lang)}</p>}
       </div>
       <button role="switch" aria-checked={checked} onClick={onChange}
         className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${checked ? "bg-[var(--green)]" : "bg-[var(--border)]"}`}>

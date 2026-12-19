@@ -4,6 +4,7 @@ import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { Users, UserPlus, FileText, ArrowRight, Clock, AlertTriangle } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
+import LocalizedText from "@/components/LocalizedText";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { criminalRecordsApi } from "@/lib/api-client";
@@ -30,7 +31,7 @@ export default function PreventiveDashboard() {
     <div className="space-y-6">
       {stats.unavailableSources.length > 0 && (
         <p role="alert" className="card p-4 text-sm text-amber-700">
-          Some dashboard totals may be incomplete because these records could not be loaded: {stats.unavailableSources.join(", ")}.
+          <LocalizedText text="Some dashboard totals may be incomplete because these records could not be loaded:" /> {stats.unavailableSources.join(", ")}.
         </p>
       )}
       {/* Hero Section */}
@@ -44,7 +45,7 @@ export default function PreventiveDashboard() {
 
       {/* KPI Cards */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Criminal Records", value: records.length, trend: "neutral" as const, trendValue: "In database", icon: Users, color: "blue" as const },
@@ -62,11 +63,11 @@ export default function PreventiveDashboard() {
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-bold text-[var(--navy)]">📋 Recent Criminal Records</h3>
-                <p className="text-xs text-[var(--slate)] mt-0.5">Latest entries in the database</p>
+                <h3 className="text-sm font-bold text-[var(--navy)]">📋 <LocalizedText text="Recent Criminal Records" /></h3>
+                <p className="text-xs text-[var(--slate)] mt-0.5"><LocalizedText text="Latest entries in the database" /></p>
               </div>
               <Link href="/preventive/criminals" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">
-                View all <ArrowRight size={12} />
+                <LocalizedText text="View all" /> <ArrowRight size={12} />
               </Link>
             </div>
             {recordsError && <p role="alert" className="text-sm text-red-600">{recordsError}</p>}
@@ -85,7 +86,7 @@ export default function PreventiveDashboard() {
                   </div>
                 </StaggerChild>
               ))}
-              {!recordsError && records.length === 0 && <p className="py-6 text-center text-sm text-[var(--muted)]">No criminal records found.</p>}
+              {!recordsError && records.length === 0 && <p className="py-6 text-center text-sm text-[var(--muted)]"><LocalizedText text="No criminal records found." /></p>}
             </StaggerParent>
           </div>
         </ScrollReveal>
@@ -93,8 +94,8 @@ export default function PreventiveDashboard() {
         {/* Quick Actions */}
         <ScrollReveal variant="slideRight">
           <div className="card p-5">
-            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ Quick Actions</h3>
-            <p className="text-xs text-[var(--slate)] mb-4">Common preventive tasks</p>
+            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ <LocalizedText text="Quick Actions" /></h3>
+            <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Common preventive tasks" /></p>
             <div className="grid grid-cols-2 gap-3">
               {[
                 { label: "Register Criminal", href: "/preventive/register", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: UserPlus },
@@ -108,7 +109,7 @@ export default function PreventiveDashboard() {
                   className={`flex flex-col items-center gap-2 p-4 rounded-2xl border ${a.color} hover:shadow-md transition-all hover-lift`}
                 >
                   <a.icon size={20} />
-                  <span className="text-xs font-semibold">{a.label}</span>
+                  <span className="text-xs font-semibold"><LocalizedText text={a.label} /></span>
                 </Link>
               ))}
             </div>

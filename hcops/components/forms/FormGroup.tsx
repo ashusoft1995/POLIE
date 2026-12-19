@@ -1,6 +1,8 @@
 "use client";
 import { ReactNode } from "react";
 import { motion } from "framer-motion";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface FormGroupProps {
   title?: string;
@@ -17,6 +19,7 @@ export default function FormGroup({
   className = "",
   twoColumn = false,
 }: FormGroupProps) {
+  const { lang } = useTheme();
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
@@ -30,11 +33,11 @@ export default function FormGroup({
         <div className="pb-3 border-b border-[var(--border)]">
           {title && (
             <h3 className="text-sm font-bold text-[var(--navy)] uppercase tracking-wide">
-              {title}
+              {localizeUiLabel(title, lang)}
             </h3>
           )}
           {description && (
-            <p className="text-xs text-[var(--slate)] mt-1">{description}</p>
+            <p className="text-xs text-[var(--slate)] mt-1">{localizeUiLabel(description, lang)}</p>
           )}
         </div>
       )}

@@ -9,6 +9,8 @@ import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import DataTable from "@/components/ui/DataTable";
 import DashboardHero from "@/components/dashboard/DashboardHero";
 import { toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const services = [
   {
@@ -66,6 +68,7 @@ const steps = [
 ];
 
 export default function CitizenDashboard() {
+  const { lang } = useTheme();
   const {
     submissions: citizenSubmissions,
     loading: submissionsLoading,
@@ -99,13 +102,13 @@ export default function CitizenDashboard() {
         <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
           style={{ color: "var(--slate)" }}>
           <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
-          My Submissions
+          {localizeUiLabel("My Submissions", lang)}
         </h3>
         <div className="card overflow-hidden">
           {submissionsError && (
             <div role="alert" className="flex items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
               <span>{submissionsError}</span>
-              <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+              <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">{localizeUiLabel("Retry", lang)}</button>
             </div>
           )}
           <DataTable
@@ -121,17 +124,17 @@ export default function CitizenDashboard() {
                         ["pending", "under_review", "action_required"].includes(row.status) ? "badge-yellow" :
                           row.status === "closed" ? "badge-gray" : "badge-blue"
                     }`}>
-                    {String(row.status).replace(/_/g, " ")}
+                    {localizeUiLabel(String(row.status).replace(/_/g, " "), lang)}
                   </span>
                 ),
               },
               {
                 key: "submittedDate", header: "Submitted", sortable: true,
-                render: (row) => new Date(row.submittedDate).toLocaleDateString(),
+                render: (row) => new Date(row.submittedDate).toLocaleDateString(lang === "am" ? "am-ET" : "en-US"),
               },
               {
                 key: "lastUpdated", header: "Updated", sortable: true,
-                render: (row) => new Date(row.lastUpdated).toLocaleDateString(),
+                render: (row) => new Date(row.lastUpdated).toLocaleDateString(lang === "am" ? "am-ET" : "en-US"),
               },
             ]}
             pageSize={5}
@@ -146,7 +149,7 @@ export default function CitizenDashboard() {
         <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
           style={{ color: "var(--slate)" }}>
           <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
-          Available Services
+          {localizeUiLabel("Available Services", lang)}
         </h3>
         <StaggerParent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {services.map((s) => (
@@ -160,12 +163,12 @@ export default function CitizenDashboard() {
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${s.iconBg}`}>
                     <s.icon size={20} />
                   </div>
-                  <span className={`badge ${s.badge} text-[11px]`}>{s.badgeText}</span>
+                  <span className={`badge ${s.badge} text-[11px]`}>{localizeUiLabel(s.badgeText, lang)}</span>
                 </div>
 
                 {/* Text */}
-                <h4 className="text-sm font-bold mb-1.5" style={{ color: "var(--navy)" }}>{s.title}</h4>
-                <p className="text-xs leading-relaxed flex-1" style={{ color: "var(--slate)" }}>{s.description}</p>
+                <h4 className="text-sm font-bold mb-1.5" style={{ color: "var(--navy)" }}>{localizeUiLabel(s.title, lang)}</h4>
+                <p className="text-xs leading-relaxed flex-1" style={{ color: "var(--slate)" }}>{localizeUiLabel(s.description, lang)}</p>
 
                 {/* CTA */}
                 <Link
@@ -178,7 +181,7 @@ export default function CitizenDashboard() {
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = "var(--green)"; (e.currentTarget as HTMLElement).style.color = "white"; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = ""; (e.currentTarget as HTMLElement).style.color = "var(--green)"; }}
                 >
-                  Access Service <ArrowRight size={14} />
+                  {localizeUiLabel("Access Service", lang)} <ArrowRight size={14} />
                 </Link>
               </motion.div>
             </StaggerChild>
@@ -191,7 +194,7 @@ export default function CitizenDashboard() {
         <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
           style={{ color: "var(--slate)" }}>
           <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
-          How It Works
+          {localizeUiLabel("How It Works", lang)}
         </h3>
         <div className="card p-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -214,8 +217,8 @@ export default function CitizenDashboard() {
                     {i + 1}
                   </span>
                 </div>
-                <p className="text-xs font-bold mb-1" style={{ color: "var(--navy)" }}>{step.title}</p>
-                <p className="text-[11px] leading-relaxed" style={{ color: "var(--slate)" }}>{step.desc}</p>
+                <p className="text-xs font-bold mb-1" style={{ color: "var(--navy)" }}>{localizeUiLabel(step.title, lang)}</p>
+                <p className="text-[11px] leading-relaxed" style={{ color: "var(--slate)" }}>{localizeUiLabel(step.desc, lang)}</p>
               </motion.div>
             ))}
           </div>

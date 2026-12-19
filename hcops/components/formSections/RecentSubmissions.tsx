@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Eye, Trash2, Download, Search, ChevronUp, ChevronDown } from "lucide-react";
+import { localizeUiLabel, localizeUiMessage } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 export interface Submission {
   id: string;
@@ -67,6 +69,7 @@ export default function RecentSubmissions({
   submissions, onView, onDelete, onDownload,
   emptyMessage = "No submissions yet", maxItems,
 }: Props) {
+  const { lang } = useTheme();
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<"title" | "status" | "createdAt">("createdAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -95,7 +98,7 @@ export default function RecentSubmissions({
       : <span className="opacity-30"><ChevronUp size={12} /></span>;
 
   if (!submissions.length) return (
-    <div className="card p-8 text-center text-sm" style={{ color: "var(--muted)" }}>{emptyMessage}</div>
+    <div className="card p-8 text-center text-sm" style={{ color: "var(--muted)" }}>{localizeUiLabel(emptyMessage, lang)}</div>
   );
 
   return (
@@ -104,11 +107,13 @@ export default function RecentSubmissions({
       <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--border)" }}>
         <div className="relative flex-1 max-w-xs">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }} />
-          <input type="search" placeholder="Search…" value={search}
+          <input type="search" placeholder={localizeUiLabel("Search…", lang)} value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input text-xs pl-8 h-8" />
         </div>
-        <span className="text-xs" style={{ color: "var(--muted)" }}>{filtered.length} record{filtered.length !== 1 ? "s" : ""}</span>
+        <span className="text-xs" style={{ color: "var(--muted)" }}>
+          {localizeUiMessage(filtered.length === 1 ? "{{count}} record" : "{{count}} records", lang, { count: filtered.length })}
+        </span>
       </div>
 
       {/* Table */}
@@ -128,7 +133,7 @@ export default function RecentSubmissions({
                   className={`text-left px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap select-none ${key ? "cursor-pointer hover:opacity-80" : ""}`}
                   style={{ color: "var(--slate)" }}>
                   <span className="flex items-center gap-1">
-                    {label} {key && <SortIcon k={key} />}
+                    {localizeUiLabel(label, lang)} {key && <SortIcon k={key} />}
                   </span>
                 </th>
               ))}
@@ -136,7 +141,7 @@ export default function RecentSubmissions({
           </thead>
           <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
             {paged.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>No results found</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>{localizeUiLabel("No results found", lang)}</td></tr>
             ) : paged.map(s => (
               <tr key={s.id} className="transition-colors" style={{ backgroundColor: "var(--card-bg)" }}
                 onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--surface2)")}
@@ -145,17 +150,17 @@ export default function RecentSubmissions({
                 <td className="px-4 py-3 font-mono text-xs" style={{ color: "var(--green)" }}>{s.caseNumber ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span className={`badge ${STATUS_BADGE[s.status] ?? "badge-gray"} text-[11px]`}>
-                    {STATUS_LABEL[s.status] ?? s.status.replace(/_/g, " ")}
+                    {localizeUiLabel(STATUS_LABEL[s.status] ?? s.status.replace(/_/g, " "), lang)}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
-                  {new Date(s.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  {new Date(s.createdAt).toLocaleDateString(lang === "am" ? "am-ET" : "en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
-                    {onView && <button onClick={() => onView(s)} title="View" className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors"><Eye size={14} /></button>}
-                    {onDownload && s.status !== "draft" && <button onClick={() => onDownload(s)} title="Download" className="p-1.5 rounded-lg hover:bg-green-100 text-green-600 transition-colors"><Download size={14} /></button>}
-                    {onDelete && s.status === "draft" && <button onClick={() => onDelete(s.id)} title="Delete" className="p-1.5 rounded-lg hover:bg-red-100 text-red-600 transition-colors"><Trash2 size={14} /></button>}
+                    {onView && <button onClick={() => onView(s)} title={localizeUiLabel("View", lang)} aria-label={localizeUiLabel("View", lang)} className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors"><Eye size={14} /></button>}
+                    {onDownload && s.status !== "draft" && <button onClick={() => onDownload(s)} title={localizeUiLabel("Download", lang)} aria-label={localizeUiLabel("Download", lang)} className="p-1.5 rounded-lg hover:bg-green-100 text-green-600 transition-colors"><Download size={14} /></button>}
+                    {onDelete && s.status === "draft" && <button onClick={() => onDelete(s.id)} title={localizeUiLabel("Delete", lang)} aria-label={localizeUiLabel("Delete", lang)} className="p-1.5 rounded-lg hover:bg-red-100 text-red-600 transition-colors"><Trash2 size={14} /></button>}
                   </div>
                 </td>
               </tr>
@@ -166,7 +171,11 @@ export default function RecentSubmissions({
 
       {/* Pagination */}
       <div className="flex items-center justify-between px-4 py-2.5 border-t text-xs" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
-        <span>Showing {Math.min((page - 1) * pageSize + 1, filtered.length)}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
+        <span>{localizeUiMessage("Showing {{start}}–{{end}} of {{total}}", lang, {
+          start: Math.min((page - 1) * pageSize + 1, filtered.length),
+          end: Math.min(page * pageSize, filtered.length),
+          total: filtered.length,
+        })}</span>
         <div className="flex items-center gap-1">
           <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
             className="px-2 py-1 rounded border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>‹</button>

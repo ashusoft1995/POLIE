@@ -4,6 +4,7 @@ import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { AlertTriangle, FilePlus, BarChart2, ArrowRight, Clock, Car } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
+import LocalizedText from "@/components/LocalizedText";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -56,10 +57,10 @@ export default function TrafficDashboard() {
           <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/5" />
           <div className="pointer-events-none absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-white/5" />
           <div className="relative">
-            <p className="text-yellow-200 text-sm font-medium">🚨 Traffic Division</p>
-            <h2 className="text-2xl font-extrabold mt-1">Traffic Management</h2>
+            <p className="text-yellow-200 text-sm font-medium">🚨 <LocalizedText text="Traffic Division" /></p>
+            <h2 className="text-2xl font-extrabold mt-1"><LocalizedText text="Traffic Management" /></h2>
             <p className="text-yellow-100 text-sm mt-2">
-              {dateStr} · Monitor and manage traffic incidents
+              {dateStr} · <LocalizedText text="Monitor and manage traffic incidents" />
             </p>
           </div>
         </div>
@@ -67,7 +68,7 @@ export default function TrafficDashboard() {
 
       {/* KPI Cards */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Traffic Reports", value: reports.length, trend: "neutral" as const, trendValue: "All records", icon: Car, color: "blue" as const },
@@ -85,11 +86,11 @@ export default function TrafficDashboard() {
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-bold text-[var(--navy)]">📋 Recent Accidents</h3>
-                <p className="text-xs text-[var(--slate)] mt-0.5">Latest recorded incidents</p>
+                <h3 className="text-sm font-bold text-[var(--navy)]">📋 <LocalizedText text="Recent Accidents" /></h3>
+                <p className="text-xs text-[var(--slate)] mt-0.5"><LocalizedText text="Latest recorded incidents" /></p>
               </div>
               <Link href="/traffic/accidents" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">
-                View all <ArrowRight size={12} />
+                <LocalizedText text="View all" /> <ArrowRight size={12} />
               </Link>
             </div>
             <StaggerParent className="space-y-2">
@@ -107,7 +108,7 @@ export default function TrafficDashboard() {
                   </div>
                 </StaggerChild>
               ))}
-              {recentReports.length === 0 && !loadError && <p className="py-6 text-center text-sm text-[var(--muted)]">No traffic reports found.</p>}
+              {recentReports.length === 0 && !loadError && <p className="py-6 text-center text-sm text-[var(--muted)]"><LocalizedText text="No traffic reports found." /></p>}
             </StaggerParent>
           </div>
         </ScrollReveal>
@@ -115,8 +116,8 @@ export default function TrafficDashboard() {
         {/* Weekly Trend */}
         <ScrollReveal variant="slideRight">
           <div className="card p-5">
-            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">📈 Weekly Trend</h3>
-            <p className="text-xs text-[var(--slate)] mb-4">Accidents per day this week</p>
+            <h3 className="text-sm font-bold text-[var(--navy)] mb-1">📈 <LocalizedText text="Weekly Trend" /></h3>
+            <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Accidents per day this week" /></p>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={weeklyData} barSize={20}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -133,8 +134,8 @@ export default function TrafficDashboard() {
       {/* Quick Actions */}
       <ScrollReveal variant="fadeUp">
         <div className="card p-5">
-          <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ Quick Actions</h3>
-          <p className="text-xs text-[var(--slate)] mb-4">Common traffic management tasks</p>
+          <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ <LocalizedText text="Quick Actions" /></h3>
+          <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Common traffic management tasks" /></p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { label: "Report Accident", href: "/traffic/report", color: "bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800", icon: AlertTriangle },
@@ -148,7 +149,7 @@ export default function TrafficDashboard() {
                 className={`flex flex-col items-center gap-2 p-4 rounded-2xl border ${a.color} hover:shadow-md transition-all hover-lift`}
               >
                 <a.icon size={20} />
-                <span className="text-xs font-semibold">{a.label}</span>
+                <span className="text-xs font-semibold"><LocalizedText text={a.label} /></span>
               </Link>
             ))}
           </div>

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import KpiCard from "@/components/dashboard/KpiCard";
+import LocalizedText from "@/components/LocalizedText";
 import ScrollReveal, { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import {
   BarChart, Bar, PieChart, Pie, Cell,
@@ -142,7 +143,7 @@ export default function PoliceHeadDashboard() {
                 className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
               >
                 <FileSearch size={15} />
-                Crime Reports
+                <LocalizedText text="Crime Reports" />
               </Link>
             </div>
           </div>
@@ -152,7 +153,7 @@ export default function PoliceHeadDashboard() {
       {/* KPI Cards */}
       {dataError && <p role="alert" className="card p-4 text-sm text-red-600">{dataError}</p>}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {kpis.map((k, i) => (
             <StaggerChild key={k.label}>
@@ -164,7 +165,7 @@ export default function PoliceHeadDashboard() {
 
       {/* Quick Stats */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📈 This Month</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📈 <LocalizedText text="This Month" /></h3>
         <StaggerParent className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Reports This Month", value: reportsThisMonth, color: "text-blue-600 bg-blue-50 dark:bg-blue-900/20 border-blue-200" },
@@ -177,7 +178,7 @@ export default function PoliceHeadDashboard() {
                 <p className={`text-3xl font-extrabold tabular-nums ${s.color.split(" ")[0]}`}>
                   <CountUp to={s.value} />
                 </p>
-                <p className="text-xs font-semibold mt-1 text-[var(--charcoal)]">{s.label}</p>
+                <p className="text-xs font-semibold mt-1 text-[var(--charcoal)]"><LocalizedText text={s.label} /></p>
               </div>
             </StaggerChild>
           ))}
@@ -189,7 +190,7 @@ export default function PoliceHeadDashboard() {
         {/* Bar Chart */}
         <ScrollReveal variant="slideLeft">
           <div className="card p-5 h-full">
-            <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📊 Crime Trend by Month</h3>
+            <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📊 <LocalizedText text="Crime Trend by Month" /></h3>
             {chartsMounted ? (
               <ResponsiveContainer width="100%" height={230}>
                 <BarChart data={crimeChartData} barSize={8} barGap={2}>
@@ -213,7 +214,7 @@ export default function PoliceHeadDashboard() {
         {/* Pie Chart */}
         <ScrollReveal variant="slideRight">
           <div className="card p-5 h-full">
-            <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📋 Cases by Status</h3>
+            <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📋 <LocalizedText text="Cases by Status" /></h3>
             {chartsMounted ? (
               <ResponsiveContainer width="100%" height={170}>
                 <PieChart>
@@ -242,7 +243,7 @@ export default function PoliceHeadDashboard() {
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: entry.color }} />
-                      <span className="text-[var(--charcoal)]">{entry.name}</span>
+                      <span className="text-[var(--charcoal)]"><LocalizedText text={entry.name} /></span>
                     </div>
                     <span className="font-bold text-[var(--navy)]">{entry.value}</span>
                   </div>
@@ -256,7 +257,7 @@ export default function PoliceHeadDashboard() {
       {/* Recent Cases */}
       <ScrollReveal variant="fadeUp">
         <div className="card p-5">
-          <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 Recent Cases</h3>
+          <h3 className="text-sm font-bold text-[var(--navy)] mb-4">📍 <LocalizedText text="Recent Cases" /></h3>
           <div className="relative pl-5">
             <div className="absolute left-1.5 top-0 bottom-0 w-px bg-[var(--border)]" />
             <StaggerParent className="space-y-4">

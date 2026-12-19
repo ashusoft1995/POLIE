@@ -67,6 +67,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("hcops_dark", dark ? "1" : "0");
   }, [dark]);
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   function toggleDark() { setDark((d) => !d); }
 
   function setLang(l: Lang) {

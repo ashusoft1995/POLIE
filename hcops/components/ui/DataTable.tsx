@@ -1,6 +1,8 @@
 "use client";
 import { useState, useMemo, Fragment } from "react";
 import { Search, ChevronLeft, ChevronRight, ChevronsUpDown, Check } from "lucide-react";
+import { localizeUiLabel, localizeUiMessage } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 export interface Column<T> {
   key: keyof T | string;
@@ -36,6 +38,7 @@ export default function DataTable<T extends object>({
   expandable = false, renderExpanded, toolbar, emptyMessage = "No data", loading = false,
   error = null, pageSizeOptions = [5, 10, 25, 50], showPageSizeLabel = true,
 }: DataTableProps<T>) {
+  const { lang } = useTheme();
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -100,11 +103,11 @@ export default function DataTable<T extends object>({
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-[var(--muted)]">Loading…</div>;
+    return <div className="p-6 text-sm text-[var(--muted)]">{localizeUiLabel("Loading…", lang)}</div>;
   }
 
   if (error) {
-    return <div className="p-6 text-sm text-red-600">{error}</div>;
+    return <div className="p-6 text-sm text-red-600">{localizeUiLabel(error, lang)}</div>;
   }
 
   return (
@@ -116,7 +119,7 @@ export default function DataTable<T extends object>({
             <input
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-              placeholder="Search…"
+              placeholder={localizeUiLabel("Search…", lang)}
               className="input pl-9 text-sm w-full"
             />
           </div>
@@ -138,16 +141,16 @@ export default function DataTable<T extends object>({
                 >
                   {c.sortable ? (
                     <button className="inline-flex items-center gap-1" onClick={() => toggleSort(String(c.key))}>
-                      {c.header} <ChevronsUpDown size={12} />
+                      {localizeUiLabel(c.header, lang)} <ChevronsUpDown size={12} />
                     </button>
-                  ) : c.header}
+                  ) : localizeUiLabel(c.header, lang)}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {pageData.length === 0 ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0)} className="px-3 py-6 text-center text-[var(--muted)]">{emptyMessage}</td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0)} className="px-3 py-6 text-center text-[var(--muted)]">{localizeUiLabel(emptyMessage, lang)}</td></tr>
             ) : pageData.map((row, i) => {
               const id = (getCell(row, "id") ?? i) as string | number;
               return (
@@ -187,15 +190,14 @@ export default function DataTable<T extends object>({
 
       <div className="grid gap-3 border-t border-[var(--border)] pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
         <p className="text-xs text-[var(--slate)]" aria-live="polite">
-          Showing <span className="font-semibold text-[var(--navy)]">{firstRow}–{lastRow}</span> of{" "}
-          <span className="font-semibold text-[var(--navy)]">{sorted.length}</span> rows
+          {localizeUiMessage("Showing {{start}}–{{end}} of {{total}}", lang, { start: firstRow, end: lastRow, total: sorted.length })}
         </p>
         <label className="flex w-fit items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-xs font-medium text-[var(--slate)]">
-          {showPageSizeLabel && <span>Rows per page</span>}
+          {showPageSizeLabel && <span>{localizeUiLabel("Rows per page", lang)}</span>}
           <select
             value={pageSize}
             onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-            aria-label="Rows per page"
+            aria-label={localizeUiLabel("Rows per page", lang)}
             className="h-8 min-w-16 rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-2 text-sm font-semibold text-[var(--navy)] outline-none focus:border-[var(--green)] focus:ring-2 focus:ring-blue-500/20"
           >
             {pageSizeOptions.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -205,21 +207,21 @@ export default function DataTable<T extends object>({
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            aria-label="Previous page"
+            aria-label={localizeUiLabel("Previous page", lang)}
             className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ChevronLeft size={14} /> <span>Previous</span>
+            <ChevronLeft size={14} /> <span>{localizeUiLabel("Previous", lang)}</span>
           </button>
           <span className="min-w-20 text-center text-xs font-medium text-[var(--slate)]" aria-live="polite">
-            Page {page} of {totalPages}
+            {localizeUiMessage("Page {{page}} of {{total}}", lang, { page, total: totalPages })}
           </span>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
-            aria-label="Next page"
+            aria-label={localizeUiLabel("Next page", lang)}
             className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <span>Next</span> <ChevronRight size={14} />
+            <span>{localizeUiLabel("Next", lang)}</span> <ChevronRight size={14} />
           </button>
         </div>
       </div>

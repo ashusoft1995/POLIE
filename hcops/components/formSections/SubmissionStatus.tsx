@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Search, ChevronUp, ChevronDown, Info } from "lucide-react";
+import { localizeUiLabel, localizeUiMessage } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 export interface SubmissionStatusData {
   caseNumber: string;
@@ -67,6 +69,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function SubmissionStatus({ submissions, onViewDetails }: Props) {
+  const { lang } = useTheme();
   const [search, setSearch] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   if (!submissions.length) return (
-    <div className="card p-8 text-center text-sm" style={{ color: "var(--muted)" }}>No case status available</div>
+    <div className="card p-8 text-center text-sm" style={{ color: "var(--muted)" }}>{localizeUiLabel("No case status available", lang)}</div>
   );
 
   return (
@@ -92,14 +95,14 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
       <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--border)" }}>
         <div className="relative flex-1 max-w-xs">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }} />
-          <input type="search" placeholder="Search cases…" value={search}
+          <input type="search" placeholder={localizeUiLabel("Search cases…", lang)} value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input text-xs pl-8 h-8" />
         </div>
         <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
           className="flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors"
           style={{ borderColor: "var(--border)", color: "var(--slate)" }}>
-          Updated {sortDir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          {localizeUiLabel("Updated", lang)} {sortDir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
         </button>
       </div>
 
@@ -110,13 +113,13 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
             <tr style={{ backgroundColor: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
               {["Case #", "Title", "Status", "Submitted", "Last Updated", "Actions"].map(h => (
                 <th key={h} className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap"
-                  style={{ color: "var(--slate)" }}>{h}</th>
+                  style={{ color: "var(--slate)" }}>{localizeUiLabel(h, lang)}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
             {paged.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>No results</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>{localizeUiLabel("No results", lang)}</td></tr>
             ) : paged.map(s => (
               <>
                 <tr key={s.caseNumber} className="transition-colors cursor-pointer"
@@ -128,25 +131,25 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
                   <td className="px-4 py-3 font-medium max-w-[160px] truncate" style={{ color: "var(--navy)" }}>{s.title}</td>
                   <td className="px-4 py-3">
                     <span className={`badge ${STATUS_BADGE[s.status] ?? "badge-gray"} text-[11px]`}>
-                      {STATUS_LABEL[s.status] ?? s.status}
+                      {localizeUiLabel(STATUS_LABEL[s.status] ?? s.status, lang)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
-                    {new Date(s.submittedDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {new Date(s.submittedDate).toLocaleDateString(lang === "am" ? "am-ET" : "en-US", { month: "short", day: "numeric" })}
                   </td>
                   <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
-                    {new Date(s.lastUpdated).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {new Date(s.lastUpdated).toLocaleDateString(lang === "am" ? "am-ET" : "en-US", { month: "short", day: "numeric" })}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
                       <button onClick={e => { e.stopPropagation(); setExpanded(expanded === s.caseNumber ? null : s.caseNumber); }}
-                        title="Details" className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors">
+                        title={localizeUiLabel("Details", lang)} aria-label={localizeUiLabel("Details", lang)} className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors">
                         <Info size={14} />
                       </button>
                       {onViewDetails && (
                         <button onClick={e => { e.stopPropagation(); onViewDetails(s.caseNumber); }}
                           className="px-2 py-1 rounded-lg text-[11px] font-semibold text-white transition-colors"
-                          style={{ backgroundColor: "var(--green)" }}>View</button>
+                          style={{ backgroundColor: "var(--green)" }}>{localizeUiLabel("View", lang)}</button>
                       )}
                     </div>
                   </td>
@@ -157,12 +160,12 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
                     <td colSpan={6} className="px-4 py-3" style={{ backgroundColor: "var(--surface2)" }}>
                       {s.notes && (
                         <p className="text-xs mb-1" style={{ color: "var(--charcoal)" }}>
-                          <span className="font-semibold">Note: </span>{s.notes}
+                          <span className="font-semibold">{localizeUiLabel("Note:", lang)} </span>{s.notes}
                         </p>
                       )}
                       {s.nextSteps && (
                         <p className="text-xs" style={{ color: "var(--charcoal)" }}>
-                          <span className="font-semibold">Next Step: </span>{s.nextSteps}
+                          <span className="font-semibold">{localizeUiLabel("Next Step:", lang)} </span>{s.nextSteps}
                         </p>
                       )}
                     </td>
@@ -176,7 +179,11 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
 
       {/* Pagination */}
       <div className="flex items-center justify-between px-4 py-2.5 border-t text-xs" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
-        <span>Showing {Math.min((page - 1) * pageSize + 1, filtered.length)}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
+        <span>{localizeUiMessage("Showing {{start}}–{{end}} of {{total}}", lang, {
+          start: Math.min((page - 1) * pageSize + 1, filtered.length),
+          end: Math.min(page * pageSize, filtered.length),
+          total: filtered.length,
+        })}</span>
         <div className="flex items-center gap-1">
           <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
             className="px-2 py-1 rounded border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>‹</button>

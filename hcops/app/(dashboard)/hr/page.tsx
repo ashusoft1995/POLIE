@@ -4,6 +4,7 @@ import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
 import { Users, UserPlus, CalendarDays, DollarSign, ArrowRight, CheckCircle } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
+import LocalizedText from "@/components/LocalizedText";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { useDashboardStats } from "@/lib/useDashboardStats";
@@ -52,7 +53,7 @@ export default function HRDashboard() {
             <p className="text-blue-200 text-sm font-medium">👥 Human Resources Department</p>
             <h2 className="text-2xl font-extrabold mt-1">HR Management</h2>
             <p className="text-blue-100 text-sm mt-2">
-              {dateStr} · Manage staff and leave requests
+              {dateStr} · <LocalizedText text="Manage staff and leave requests" />
             </p>
           </div>
         </div>
@@ -60,7 +61,7 @@ export default function HRDashboard() {
 
       {/* KPI Cards */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 Key Metrics</h3>
+        <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Total Officers", value: stats.totalEmployees, trend: "up" as const, trendValue: "In system", icon: Users, color: "blue" as const },
@@ -77,12 +78,12 @@ export default function HRDashboard() {
         <ScrollReveal variant="slideLeft">
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
-              <div><h3 className="text-sm font-bold text-[var(--navy)]">📋 Leave Requests</h3><p className="text-xs text-[var(--slate)] mt-0.5">Pending approval</p></div>
-              <Link href="/hr/leave" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">View all <ArrowRight size={12} /></Link>
+              <div><h3 className="text-sm font-bold text-[var(--navy)]">📋 <LocalizedText text="Leave Requests" /></h3><p className="text-xs text-[var(--slate)] mt-0.5"><LocalizedText text="Pending approval" /></p></div>
+              <Link href="/hr/leave" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1"><LocalizedText text="View all" /> <ArrowRight size={12} /></Link>
             </div>
             <StaggerParent className="space-y-2">
               {pendingLeave.length === 0 && (
-                <p className="py-5 text-center text-sm text-[var(--muted)]">No pending leave requests.</p>
+                <p className="py-5 text-center text-sm text-[var(--muted)]"><LocalizedText text="No pending leave requests." /></p>
               )}
               {pendingLeave.slice(0, 4).map(l => (
                 <StaggerChild key={l.id}>
@@ -106,8 +107,8 @@ export default function HRDashboard() {
         <ScrollReveal variant="slideRight">
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
-              <div><h3 className="text-sm font-bold text-[var(--navy)]">👮 Officer Directory</h3><p className="text-xs text-[var(--slate)] mt-0.5">Recent additions</p></div>
-              <Link href="/hr/officers" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1">View all <ArrowRight size={12} /></Link>
+              <div><h3 className="text-sm font-bold text-[var(--navy)]">👮 <LocalizedText text="Officer Directory" /></h3><p className="text-xs text-[var(--slate)] mt-0.5"><LocalizedText text="Recent additions" /></p></div>
+              <Link href="/hr/officers" className="text-xs font-semibold text-[var(--green)] hover:underline flex items-center gap-1"><LocalizedText text="View all" /> <ArrowRight size={12} /></Link>
             </div>
             <StaggerParent className="space-y-2">
               {approvedOfficers.slice(0, 4).map(o => (
@@ -125,7 +126,7 @@ export default function HRDashboard() {
                 </StaggerChild>
               ))}
               {approvedOfficers.length === 0 && (
-                <p className="py-5 text-center text-sm text-[var(--muted)]">No staff records found.</p>
+                <p className="py-5 text-center text-sm text-[var(--muted)]"><LocalizedText text="No staff records found." /></p>
               )}
             </StaggerParent>
           </div>
@@ -135,8 +136,8 @@ export default function HRDashboard() {
       {/* Quick Actions */}
       <ScrollReveal variant="fadeUp">
         <div className="card p-5">
-          <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ Quick Actions</h3>
-          <p className="text-xs text-[var(--slate)] mb-4">HR management tasks</p>
+          <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ <LocalizedText text="Quick Actions" /></h3>
+          <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="HR management tasks" /></p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { label: "Register Officer", href: "/hr/register", color: "bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800", icon: UserPlus },
@@ -147,7 +148,7 @@ export default function HRDashboard() {
               <Link key={a.label} href={a.href}
                 className={`flex flex-col items-center gap-2 p-4 rounded-2xl border ${a.color} hover:shadow-md transition-all text-center hover-lift`}>
                 <a.icon size={20} />
-                <span className="text-xs font-semibold">{a.label}</span>
+                <span className="text-xs font-semibold"><LocalizedText text={a.label} /></span>
               </Link>
             ))}
           </div>

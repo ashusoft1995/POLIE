@@ -2,6 +2,8 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface ModalProps {
   isOpen: boolean;
@@ -33,6 +35,7 @@ export default function Modal({
   isOpen, onClose, title, children,
   size = "sm", accent = "blue", subtitle,
 }: ModalProps) {
+  const { lang } = useTheme();
   const panelRef = useRef<HTMLDivElement>(null);
 
   /* lock body scroll */
@@ -96,10 +99,10 @@ export default function Modal({
                 </div>
                 <div className="min-w-0">
                   <h2 id="modal-title" className="text-sm font-bold text-[var(--navy)] leading-tight truncate">
-                    {title}
+                    {localizeUiLabel(title, lang)}
                   </h2>
                   {subtitle && (
-                    <p className="text-[11px] text-[var(--muted)] mt-0.5 truncate">{subtitle}</p>
+                    <p className="text-[11px] text-[var(--muted)] mt-0.5 truncate">{localizeUiLabel(subtitle, lang)}</p>
                   )}
                 </div>
               </div>
@@ -108,7 +111,7 @@ export default function Modal({
                 whileTap={{ scale: 0.9 }}
                 transition={{ duration: 0.15 }}
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={localizeUiLabel("Close", lang)}
                 className="ml-3 w-7 h-7 rounded-lg text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--border)] flex items-center justify-center transition-colors shrink-0"
               >
                 <X size={15} />
