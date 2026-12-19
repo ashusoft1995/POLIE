@@ -40,6 +40,9 @@ public class TrafficReport {
     private String vehicleType;
     
     private String vehicleColor;
+
+    @Column(columnDefinition = "TEXT")
+    private String driverDescription;
     
     private Integer injuredCount = 0;
     
@@ -98,6 +101,7 @@ public class TrafficReport {
     public String getVehiclePlateNumber() { return vehiclePlateNumber; }
     public String getVehicleType() { return vehicleType; }
     public String getVehicleColor() { return vehicleColor; }
+    public String getDriverDescription() { return driverDescription; }
     public Integer getInjuredCount() { return injuredCount; }
     public Integer getFatalitiesCount() { return fatalitiesCount; }
     public Boolean getPoliceNotified() { return policeNotified; }
@@ -122,6 +126,7 @@ public class TrafficReport {
     public void setVehiclePlateNumber(String vehiclePlateNumber) { this.vehiclePlateNumber = vehiclePlateNumber; }
     public void setVehicleType(String vehicleType) { this.vehicleType = vehicleType; }
     public void setVehicleColor(String vehicleColor) { this.vehicleColor = vehicleColor; }
+    public void setDriverDescription(String driverDescription) { this.driverDescription = driverDescription; }
     public void setInjuredCount(Integer injuredCount) { this.injuredCount = injuredCount; }
     public void setFatalitiesCount(Integer fatalitiesCount) { this.fatalitiesCount = fatalitiesCount; }
     public void setPoliceNotified(Boolean policeNotified) { this.policeNotified = policeNotified; }

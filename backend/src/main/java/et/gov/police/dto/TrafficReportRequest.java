@@ -14,6 +14,7 @@ public class TrafficReportRequest {
     private String vehiclePlateNumber;
     private String vehicleType;
     private String vehicleColor;
+    private String driverDescription;
     private Integer injuredCount;
     private Integer fatalitiesCount;
     private Boolean policeNotified;
@@ -49,6 +50,9 @@ public class TrafficReportRequest {
     
     public String getVehicleColor() { return vehicleColor; }
     public void setVehicleColor(String vehicleColor) { this.vehicleColor = vehicleColor; }
+
+    public String getDriverDescription() { return driverDescription; }
+    public void setDriverDescription(String driverDescription) { this.driverDescription = driverDescription; }
     
     public Integer getInjuredCount() { return injuredCount; }
     public void setInjuredCount(Integer injuredCount) { this.injuredCount = injuredCount; }

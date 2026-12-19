@@ -9,7 +9,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { nominationApi } from "@/lib/api-client";
-import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const initialValues = {
@@ -33,7 +33,12 @@ const validationRules = {
   officerBadge: (v: string) => !v ? "Officer badge is required" : null,
   department: (v: string) => !v ? "Department is required" : null,
   category: (v: string) => !v ? "Category is required" : null,
-  incidentDate: (v: string) => !v ? "Date of service is required" : null,
+  incidentDate: (v: string) => {
+    if (!v) return "Date of service is required";
+    if (Number.isNaN(new Date(v).getTime())) return "Enter a valid date of service";
+    if (new Date(v).getTime() > Date.now()) return "Date of service cannot be in the future";
+    return null;
+  },
   reason: (v: string) => v.length < 30 ? "Reason must be at least 30 characters" : null,
   impact: (v: string) => v.length < 20 ? "Impact must be at least 20 characters" : null,
 };
@@ -45,7 +50,12 @@ export default function NominationPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const submissions = useCitizenSubmissions("nomination");
+  const {
+    submissions,
+    loading: submissionsLoading,
+    error: submissionsError,
+    retry: retrySubmissions,
+  } = useCitizenSubmissions("nomination");
   const statuses = toSubmissionStatuses(submissions);
 
   const { success, error: showError } = useToast();
@@ -62,7 +72,9 @@ export default function NominationPage() {
       department: data.department,
       category: data.category,
       reason: `${data.reason}\n\nImpact:\n${data.impact}`,
-      incidentDate: data.incidentDate,
+      incidentDate: data.incidentDate.length === 16
+        ? `${data.incidentDate}:00`
+        : data.incidentDate,
     });
     const caseNum = result?.nominationNumber;
     if (!caseNum) throw new Error("The server did not return a reference number.");
@@ -70,14 +82,7 @@ export default function NominationPage() {
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
-      saveCitizenSubmission("nomination", {
-        id: caseNum,
-        title: `Officer nomination: ${values.officerName}`,
-        caseNumber: caseNum,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-        description: values.category,
-      });
+      refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
       success("Nomination submitted successfully!");
@@ -111,13 +116,19 @@ export default function NominationPage() {
         )}
       </div>
 
+      {submissionsError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <span>{submissionsError}</span>
+          <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
           <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Nominations</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => s.status === "approved").length}</p>
+          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => ["approved", "awarded"].includes(s.status)).length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
@@ -133,7 +144,7 @@ export default function NominationPage() {
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Submissions</h2>
-        <RecentSubmissions submissions={submissions} maxItems={5} />
+        <RecentSubmissions submissions={submissions} maxItems={5} emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">

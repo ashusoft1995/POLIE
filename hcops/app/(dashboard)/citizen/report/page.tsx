@@ -18,7 +18,7 @@ import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/li
 import { validators } from "@/lib/validation";
 import { crimeReportApi } from "@/lib/api-client";
 import { normalizeCrimeDescription, validateCrimeDescription } from "@/lib/crime-report-validation";
-import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
@@ -62,7 +62,12 @@ export default function CrimeReportPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const submissions = useCitizenSubmissions("crime");
+  const {
+    submissions,
+    loading: submissionsLoading,
+    error: submissionsError,
+    retry: retrySubmissions,
+  } = useCitizenSubmissions("crime");
   const statuses = toSubmissionStatuses(submissions);
   const descriptionAssessment = validateCrimeDescription(values.description);
 
@@ -75,6 +80,9 @@ export default function CrimeReportPage() {
       const result = await crimeReportApi.submit({
         ...formData,
         description: normalizeCrimeDescription(formData.description),
+        incidentDate: formData.incidentDate.length === 16
+          ? `${formData.incidentDate}:00`
+          : formData.incidentDate,
       });
       if (!result?.caseNumber) throw new Error("The server did not return a reference number.");
       return result.caseNumber;
@@ -85,14 +93,7 @@ export default function CrimeReportPage() {
   const { state, submit } = useFormSubmit(handleSubmit, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
-      saveCitizenSubmission("crime", {
-        id: caseNum,
-        title: `Crime report: ${values.crimeType.replace(/_/g, " ")}`,
-        caseNumber: caseNum,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-        description: values.incidentLocation,
-      });
+      refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
       success("Crime report submitted successfully!");
@@ -127,6 +128,12 @@ export default function CrimeReportPage() {
       </div>
 
         {/* Stats */}
+        {submissionsError && (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+            <span>{submissionsError}</span>
+            <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
@@ -134,9 +141,9 @@ export default function CrimeReportPage() {
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-green-600">
-              {submissions.filter((s) => s.status === "approved").length}
+              {submissions.filter((s) => ["resolved", "closed"].includes(s.status)).length}
             </p>
-            <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
+            <p className="text-xs text-[var(--slate)] mt-1">Resolved</p>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
             <p className="text-2xl font-extrabold text-yellow-600">
@@ -160,6 +167,7 @@ export default function CrimeReportPage() {
           <RecentSubmissions
             submissions={submissions}
             maxItems={5}
+            emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"}
           />
         </motion.section>
 

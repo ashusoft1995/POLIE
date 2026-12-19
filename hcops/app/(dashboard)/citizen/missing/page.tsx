@@ -9,7 +9,7 @@ import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { missingPersonApi } from "@/lib/api-client";
-import { saveCitizenSubmission, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const initialValues = {
@@ -54,7 +54,12 @@ export default function MissingPersonPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const submissions = useCitizenSubmissions("missing");
+  const {
+    submissions,
+    loading: submissionsLoading,
+    error: submissionsError,
+    retry: retrySubmissions,
+  } = useCitizenSubmissions("missing");
   const statuses = toSubmissionStatuses(submissions);
 
   const { success, error: showError } = useToast();
@@ -80,14 +85,7 @@ export default function MissingPersonPage() {
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
-      saveCitizenSubmission("missing", {
-        id: caseNum,
-        title: `Missing person: ${values.missingName}`,
-        caseNumber: caseNum,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-        description: values.lastSeenLocation,
-      });
+      refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
       success("Missing person report submitted!");
@@ -121,17 +119,23 @@ export default function MissingPersonPage() {
         )}
       </div>
 
+      {submissionsError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <span>{submissionsError}</span>
+          <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
           <p className="text-2xl font-extrabold text-[var(--navy)]">{submissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => s.status === "approved").length}</p>
+          <p className="text-2xl font-extrabold text-green-600">{submissions.filter((s) => ["found_safe", "found_deceased"].includes(s.status)).length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Found</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-yellow-600">{submissions.filter((s) => s.status === "pending").length}</p>
+          <p className="text-2xl font-extrabold text-yellow-600">{submissions.filter((s) => ["pending", "under_review", "investigating"].includes(s.status)).length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Searching</p>
         </motion.div>
       </div>
@@ -143,7 +147,7 @@ export default function MissingPersonPage() {
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
-        <RecentSubmissions submissions={submissions} maxItems={5} />
+        <RecentSubmissions submissions={submissions} maxItems={5} emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">

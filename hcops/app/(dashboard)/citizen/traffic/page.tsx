@@ -1,16 +1,17 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import type { Submission, Draft, SubmissionStatusType } from "@/components/formSections";
+import type { Draft } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
 import { useDraft } from "@/lib/hooks/useDraft";
 import { validators } from "@/lib/validation";
 import { trafficApi } from "@/lib/api-client";
+import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 
 const initialValues = {
   reporterName: "",
@@ -20,7 +21,6 @@ const initialValues = {
   vehicleType: "",
   licensePlate: "",
   driverDescription: "",
-  witnessInfo: "",
   injuriesFlag: false,
   description: "",
   incidentLocation: "",
@@ -32,57 +32,36 @@ const validationRules = {
   reporterPhone: (v: string) => validators.phone(v),
   reporterEmail: (v: string) => !v ? null : validators.email(v),
   incidentType: (v: string) => !v ? "Incident type is required" : null,
-  vehicleType: () => null,
-  licensePlate: () => null,
-  driverDescription: () => null,
-  witnessInfo: () => null,
+  vehicleType: (v: string) => !v ? "Vehicle type is required" : null,
+  licensePlate: (v: string) => !v.trim() ? "License plate is required" : null,
+  driverDescription: (v: string) => !v.trim() ? "Driver description is required" : null,
   injuriesFlag: () => null,
-  description: (v: string) => !v || v.length < 10 ? "Please describe the incident (min 10 chars)" : null,
+  description: (v: string) => !v || v.trim().length < 30 ? "Please describe the incident (min 30 chars)" : null,
   incidentLocation: (v: string) => !v ? "Location is required" : null,
-  incidentDate: (v: string) => !v ? "Date is required" : null,
+  incidentDate: (v: string) => {
+    if (!v) return "Date is required";
+    if (Number.isNaN(new Date(v).getTime())) return "Enter a valid incident date";
+    if (new Date(v).getTime() > Date.now()) return "Incident date cannot be in the future";
+    return null;
+  },
 };
 
-const mockSubmissions: Submission[] = [
-  {
-    id: "1",
-    title: "Minor Collision",
-    caseNumber: "TRF-2024-001",
-    status: "approved",
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-    description: "Two-vehicle collision at market intersection",
-  },
-  {
-    id: "2",
-    title: "Hit and Run",
-    caseNumber: "TRF-2024-002",
-    status: "pending",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    description: "Vehicle hit parked car and fled scene",
-  },
-];
+function toTrafficDraft(draft: { values: Record<string, unknown>; savedAt: string }): Draft {
+  const fieldsFilled = Object.values(draft.values).filter(Boolean).length;
+  const incidentType = draft.values.incidentType;
 
-const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "Traffic Accident - In Progress",
+  return {
+    id: "draft-current",
+    title: typeof incidentType === "string" && incidentType
+      ? `Traffic: ${incidentType}`
+      : "Traffic Report - In Progress",
     formType: "traffic",
-    savedAt: new Date(Date.now() - 3600000).toISOString(),
-    progress: 60,
-    fieldsFilled: 6,
-    totalFields: 10,
-  },
-];
-
-const mockStatuses: SubmissionStatusType[] = [
-  {
-    caseNumber: "TRF-2024-001",
-    title: "Minor Collision",
-    status: "approved",
-    submittedDate: new Date(Date.now() - 86400000).toISOString(),
-    lastUpdated: new Date().toISOString(),
-    notes: "Report documented and filed",
-  },
-];
+    savedAt: draft.savedAt,
+    progress: Math.round((fieldsFilled / Object.keys(initialValues).length) * 100),
+    fieldsFilled,
+    totalFields: Object.keys(initialValues).length,
+  };
+}
 
 export default function TrafficPage() {
   const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -90,52 +69,48 @@ export default function TrafficPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
-  const [trackPin, setTrackPin] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [realDrafts, setRealDrafts] = useState<Draft[]>([]);
+  const {
+    submissions,
+    loading: submissionsLoading,
+    error: submissionsError,
+    retry: retrySubmissions,
+  } = useCitizenSubmissions("traffic");
+  const submissionStatuses = toSubmissionStatuses(submissions);
 
-  const { autoSave, restoreDraft, clearDraft, hasDraft } = useDraft("hcops_draft_traffic");
-  const { toasts, removeToast, success, error: showError } = useToast();
+  const { autoSave, restoreDraft, clearDraft } = useDraft("hcops_draft_traffic");
+  const { success, error: showError } = useToast();
 
-  // Load real draft into DraftManager on mount
+  // Read drafts after mount because localStorage is only available in the browser.
   useEffect(() => {
-    const d = restoreDraft();
-    if (d) {
-      setRealDrafts([{
-        id: "draft-current",
-        title: d.values.incidentType ? `Traffic: ${d.values.incidentType}` : "Traffic Report - In Progress",
-        formType: "traffic",
-        savedAt: d.savedAt,
-        progress: Math.round((Object.values(d.values).filter(Boolean).length / Object.keys(initialValues).length) * 100),
-        fieldsFilled: Object.values(d.values).filter(Boolean).length,
-        totalFields: Object.keys(initialValues).length,
-      }]);
-    }
+    const timer = window.setTimeout(() => {
+      const draft = restoreDraft();
+      if (draft) setRealDrafts([toTrafficDraft(draft)]);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [restoreDraft]);
 
-  // Auto-save on every field change
-  const setField = useCallback((field: keyof typeof initialValues, value: any) => {
-    setFieldValue(field, value);
-    autoSave({ ...values, [field]: value });
-    // Refresh draft list
-    setTimeout(() => {
-      const d = restoreDraft();
-      if (d) setRealDrafts([{
-        id: "draft-current",
-        title: d.values.incidentType ? `Traffic: ${d.values.incidentType}` : "Traffic Report - In Progress",
-        formType: "traffic",
-        savedAt: d.savedAt,
-        progress: Math.round((Object.values(d.values).filter(Boolean).length / Object.keys(initialValues).length) * 100),
-        fieldsFilled: Object.values(d.values).filter(Boolean).length,
-        totalFields: Object.keys(initialValues).length,
-      }]);
+  useEffect(() => {
+    if (!Object.values(values).some(Boolean)) return;
+
+    autoSave(values);
+    const timer = window.setTimeout(() => {
+      const draft = restoreDraft();
+      if (draft) setRealDrafts([toTrafficDraft(draft)]);
     }, 600);
-  }, [setFieldValue, autoSave, values, restoreDraft]);
+    return () => window.clearTimeout(timer);
+  }, [values, autoSave, restoreDraft]);
 
   function handleResumeDraft() {
     const d = restoreDraft();
     if (!d) return;
-    Object.entries(d.values).forEach(([k, v]) => setFieldValue(k as keyof typeof initialValues, v as any));
+    for (const field of Object.keys(initialValues) as (keyof typeof initialValues)[]) {
+      const value = d.values[field];
+      if (typeof value === "string" || typeof value === "boolean") {
+        setFieldValue(field, value);
+      }
+    }
     setShowForm(true);
   }
 
@@ -145,45 +120,32 @@ export default function TrafficPage() {
   }
 
   const { state, submit } = useFormSubmit(async (data) => {
-    try {
-      const result = await trafficApi.submit({
-        reporterName: data.reporterName,
-        reporterPhone: data.reporterPhone,
-        reporterEmail: data.reporterEmail,
-        incidentType: data.incidentType,
-        vehicleType: data.vehicleType,
-        vehiclePlateNumber: data.licensePlate,
-        description: data.description,
-        location: data.incidentLocation,
-        incidentDate: data.incidentDate ? `${data.incidentDate}T00:00:00` : null,
-        injuredCount: data.injuriesFlag ? 1 : 0,
-        policeNotified: true,
-      });
-      return (result as any)?.data?.reportNumber || (result as any)?.data?.caseNumber || (result as any)?.reportNumber || (result as any)?.caseNumber ||
-        `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-    } catch {
-      const caseNum = `TRF-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
-      try {
-        const saved = JSON.parse(localStorage.getItem("hcops_traffic") || "[]");
-        saved.push({ ...data, caseNumber: caseNum, status: "PENDING", submittedAt: new Date().toISOString() });
-        localStorage.setItem("hcops_traffic", JSON.stringify(saved));
-      } catch { }
-      return caseNum;
-    }
+    const result = await trafficApi.submit({
+      reporterName: data.reporterName,
+      reporterPhone: data.reporterPhone,
+      reporterEmail: data.reporterEmail,
+      incidentType: data.incidentType,
+      vehicleType: data.vehicleType,
+      vehiclePlateNumber: data.licensePlate,
+      driverDescription: data.driverDescription,
+      description: data.description,
+      location: data.incidentLocation,
+      incidentDate: data.incidentDate.length === 16 ? `${data.incidentDate}:00` : data.incidentDate,
+      injuredCount: data.injuriesFlag ? 1 : 0,
+    });
+    if (!result?.reportNumber) throw new Error("The server did not return a reference number.");
+    return result.reportNumber;
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
-      const phone = (values.reporterPhone || "").replace(/\D/g, "");
-      const pin = phone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
-      setTrackPin(pin);
+      clearDraft();
+      refreshCitizenSubmissions();
       setSubmitted(true);
       success("Traffic report submitted successfully!");
       setShowForm(false);
     },
     onError: (err) => {
       showError(err.message || "Failed to submit report.");
-      setSubmitted(true);
-      setShowForm(false);
     },
   });
 
@@ -211,13 +173,9 @@ export default function TrafficPage() {
             <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Reference Number</p>
             <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
           </div>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-4">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Track PIN</p>
-            <p className="text-2xl font-extrabold text-[var(--green)] font-mono tracking-[0.3em]">{trackPin}</p>
-            <p className="text-xs text-[var(--muted)] mt-1">Use this PIN with your reference to track your report</p>
-          </div>
+          <p className="mb-4 text-xs text-[var(--muted)]">Use this reference number on the Track Report page.</p>
           <div className="flex gap-2">
-            <Link href="/citizen" className="flex-1 btn-secondary text-sm text-center">Back</Link>
+            <Link href="/citizen/track" className="flex-1 btn-secondary text-sm text-center">Track Report</Link>
             <button onClick={() => { setSubmitted(false); resetForm(); setShowForm(true); }} className="flex-1 btn-primary text-sm">New Report</button>
           </div>
         </motion.div>
@@ -238,20 +196,26 @@ export default function TrafficPage() {
         )}
       </div>
 
+      {submissionsError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <span>{submissionsError}</span>
+          <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-4">
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
-          <p className="text-2xl font-extrabold text-[var(--slate)]">{mockSubmissions.length}</p>
+          <p className="text-2xl font-extrabold text-[var(--slate)]">{submissions.length}</p>
           <p className="text-xs text-[var(--slate)] mt-1">Total Reports</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
           <p className="text-2xl font-extrabold text-green-600">
-            {mockSubmissions.filter((s) => s.status === "approved").length}
+            {submissions.filter((s) => ["resolved", "closed"].includes(s.status)).length}
           </p>
-          <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
+          <p className="text-xs text-[var(--slate)] mt-1">Resolved</p>
         </motion.div>
         <motion.div whileHover={{ y: -2 }} className="card p-4 text-center">
           <p className="text-2xl font-extrabold text-yellow-600">
-            {mockSubmissions.filter((s) => s.status === "pending").length}
+            {submissions.filter((s) => ["pending", "under_review", "assigned", "investigating"].includes(s.status)).length}
           </p>
           <p className="text-xs text-[var(--slate)] mt-1">Pending</p>
         </motion.div>
@@ -259,17 +223,17 @@ export default function TrafficPage() {
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Case Status</h2>
-        <SubmissionStatus submissions={mockStatuses} />
+        <SubmissionStatus submissions={submissionStatuses} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Your Reports</h2>
-        <RecentSubmissions submissions={mockSubmissions} maxItems={5} />
+        <RecentSubmissions submissions={submissions} maxItems={5} emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"} />
       </motion.section>
 
       <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
-        <DraftManager drafts={mockDrafts} maxItems={3} />
+        <DraftManager drafts={realDrafts} onEdit={handleResumeDraft} onDelete={handleDeleteDraft} maxItems={3} />
       </motion.section>
 
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="lg" accent="blue">

@@ -6,11 +6,25 @@ export interface Submission {
   id: string;
   title: string;
   caseNumber?: string;
-  status: "draft" | "submitted" | "pending" | "approved" | "rejected";
+  status:
+    | "draft"
+    | "submitted"
+    | "pending"
+    | "under_review"
+    | "assigned"
+    | "investigating"
+    | "approved"
+    | "awarded"
+    | "resolved"
+    | "closed"
+    | "found_safe"
+    | "found_deceased"
+    | "rejected"
+    | "action_required";
   createdAt: string;
   updatedAt?: string;
   description?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
 }
 
 interface Props {
@@ -27,8 +41,26 @@ const STATUS_BADGE: Record<string, string> = {
   approved: "badge-green",
   submitted: "badge-blue",
   pending: "badge-yellow",
+  under_review: "badge-yellow",
+  assigned: "badge-blue",
+  investigating: "badge-blue",
   rejected: "badge-red",
+  found_deceased: "badge-red",
+  found_safe: "badge-green",
+  awarded: "badge-green",
+  resolved: "badge-green",
+  closed: "badge-gray",
+  action_required: "badge-yellow",
   draft: "badge-gray",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  under_review: "Under Review",
+  assigned: "Assigned",
+  investigating: "Investigating",
+  found_safe: "Found Safe",
+  found_deceased: "Found Deceased",
+  action_required: "Action Required",
 };
 
 export default function RecentSubmissions({
@@ -113,7 +145,7 @@ export default function RecentSubmissions({
                 <td className="px-4 py-3 font-mono text-xs" style={{ color: "var(--green)" }}>{s.caseNumber ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span className={`badge ${STATUS_BADGE[s.status] ?? "badge-gray"} text-[11px]`}>
-                    {s.status.replace(/_/g, " ")}
+                    {STATUS_LABEL[s.status] ?? s.status.replace(/_/g, " ")}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>

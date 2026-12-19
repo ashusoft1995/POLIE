@@ -3,77 +3,115 @@
 import { useEffect, useState } from "react";
 import type { Submission } from "@/components/formSections";
 import type { SubmissionStatusType } from "@/components/formSections";
+import { citizenReportsApi, type CitizenReportStatus } from "@/lib/api-client";
 
-export type CitizenService = "crime" | "traffic" | "missing" | "nomination";
+export type CitizenService = "crime" | "traffic" | "missing" | "nomination" | "other";
 
-type StoredSubmission = Submission & { service: CitizenService };
+type CitizenSubmission = Submission & { service: CitizenService };
 
-const BASE_STORAGE_KEY = "hcops_citizen_submissions";
 const CHANGE_EVENT = "hcops-citizen-submissions-change";
 
-function getCitizenStorageKey(): string {
-  try {
-    const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
-    const scope = encodeURIComponent(
-      user.id?.toString() || user.email?.trim().toLowerCase() || user.username?.trim() || "citizen"
-    );
-    return `${BASE_STORAGE_KEY}:${scope}`;
-  } catch {
-    return `${BASE_STORAGE_KEY}:citizen`;
-  }
+const REPORT_STATUS: Record<string, Submission["status"]> = {
+  PENDING: "pending",
+  UNDER_REVIEW: "under_review",
+  ASSIGNED: "assigned",
+  INVESTIGATING: "investigating",
+  UNDER_INVESTIGATION: "investigating",
+  ACTIVE: "under_review",
+  APPROVED: "approved",
+  AWARDED: "awarded",
+  RESOLVED: "resolved",
+  CLOSED: "closed",
+  FOUND_SAFE: "found_safe",
+  FOUND_DECEASED: "found_deceased",
+  REJECTED: "rejected",
+};
+
+function getService(type: string): CitizenService {
+  const normalized = type.toLowerCase();
+  if (normalized.includes("crime")) return "crime";
+  if (normalized.includes("traffic")) return "traffic";
+  if (normalized.includes("missing")) return "missing";
+  if (normalized.includes("nomination")) return "nomination";
+  return "other";
 }
 
-function readStoredSubmissions(): StoredSubmission[] {
-  try {
-    const key = getCitizenStorageKey();
-    const stored = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(stored)
-      ? stored.filter((entry): entry is StoredSubmission =>
-          entry &&
-          typeof entry.id === "string" &&
-          typeof entry.title === "string" &&
-          typeof entry.createdAt === "string" &&
-          ["crime", "traffic", "missing", "nomination"].includes(entry.service)
-        )
-      : [];
-  } catch (error) {
-    console.error("Unable to read citizen submission history.", error);
-    return [];
+function mapReport(report: CitizenReportStatus): CitizenSubmission {
+  if (!report.referenceNumber || !report.type || !report.status || !report.submittedAt) {
+    throw new Error("The server returned an invalid submission record.");
   }
+  const status = REPORT_STATUS[report.status.toUpperCase()];
+  if (!status) {
+    throw new Error(`The server returned an unsupported report status: ${report.status}.`);
+  }
+
+  return {
+    id: report.referenceNumber,
+    title: report.type,
+    caseNumber: report.referenceNumber,
+    status,
+    createdAt: report.submittedAt,
+    updatedAt: report.submittedAt,
+    service: getService(report.type),
+  };
 }
 
-export function saveCitizenSubmission(
-  service: CitizenService,
-  submission: Omit<StoredSubmission, "service">
-) {
-  try {
-    const submissions = readStoredSubmissions();
-    localStorage.setItem(
-      getCitizenStorageKey(),
-      JSON.stringify([{ ...submission, service }, ...submissions.filter((item) => item.id !== submission.id)])
-    );
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch (error) {
-    console.error("Unable to save citizen submission history.", error);
-  }
+export function refreshCitizenSubmissions() {
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 export function useCitizenSubmissions(service?: CitizenService) {
-  const [submissions, setSubmissions] = useState<StoredSubmission[]>([]);
+  const [submissions, setSubmissions] = useState<CitizenSubmission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryNumber, setRetryNumber] = useState(0);
 
   useEffect(() => {
-    const refresh = () => {
-      setSubmissions(
-        readStoredSubmissions().filter((submission) => !service || submission.service === service)
-      );
+    let active = true;
+    const refresh = async () => {
+      setLoading(true);
+      try {
+        const reports = await citizenReportsApi.getMine();
+        if (!Array.isArray(reports)) {
+          throw new Error("The server returned an invalid submission history.");
+        }
+        const mapped = reports.map(mapReport).filter((report) => !service || report.service === service);
+        if (active) {
+          setSubmissions(mapped);
+          setError(null);
+        }
+      } catch (cause) {
+        if (active) {
+          const status = typeof cause === "object" && cause !== null && "status" in cause
+            ? cause.status
+            : undefined;
+          setError(
+            status === 401 || status === 403
+              ? "Sign in with your citizen account to view your submissions."
+              : cause instanceof Error
+                ? cause.message
+                : "Unable to load your submissions. Please try again.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
     };
 
-    refresh();
+    void refresh();
     window.addEventListener(CHANGE_EVENT, refresh);
-    return () => window.removeEventListener(CHANGE_EVENT, refresh);
-  }, [service]);
+    return () => {
+      active = false;
+      window.removeEventListener(CHANGE_EVENT, refresh);
+    };
+  }, [retryNumber, service]);
 
-  return submissions;
+  return {
+    submissions,
+    loading,
+    error,
+    retry: () => setRetryNumber((count) => count + 1),
+  };
 }
 
 export function toSubmissionStatuses(submissions: Submission[]): SubmissionStatusType[] {
@@ -82,9 +120,7 @@ export function toSubmissionStatuses(submissions: Submission[]): SubmissionStatu
     .map((submission) => ({
       caseNumber: submission.caseNumber,
       title: submission.title,
-      status: submission.status === "approved" || submission.status === "rejected"
-        ? submission.status
-        : "submitted",
+      status: submission.status === "draft" ? "submitted" : submission.status,
       submittedDate: submission.createdAt,
       lastUpdated: submission.updatedAt || submission.createdAt,
     }));

@@ -66,7 +66,12 @@ const steps = [
 ];
 
 export default function CitizenDashboard() {
-  const citizenSubmissions = useCitizenSubmissions();
+  const {
+    submissions: citizenSubmissions,
+    loading: submissionsLoading,
+    error: submissionsError,
+    retry: retrySubmissions,
+  } = useCitizenSubmissions();
   const submissionStatuses = toSubmissionStatuses(citizenSubmissions);
   const dashboardContent = (
     <div className="space-y-6">
@@ -97,6 +102,12 @@ export default function CitizenDashboard() {
           My Submissions
         </h3>
         <div className="card overflow-hidden">
+          {submissionsError && (
+            <div role="alert" className="flex items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+              <span>{submissionsError}</span>
+              <button onClick={retrySubmissions} className="shrink-0 font-semibold underline">Retry</button>
+            </div>
+          )}
           <DataTable
             data={submissionStatuses}
             columns={[
@@ -105,10 +116,10 @@ export default function CitizenDashboard() {
               {
                 key: "status", header: "Status", sortable: true,
                 render: (row) => (
-                  <span className={`badge text-[11px] ${row.status === "approved" ? "badge-green" :
-                      row.status === "rejected" ? "badge-red" :
-                        row.status === "action_required" ? "badge-yellow" :
-                          "badge-blue"
+                  <span className={`badge text-[11px] ${["approved", "awarded", "resolved", "found_safe"].includes(row.status) ? "badge-green" :
+                      ["rejected", "found_deceased"].includes(row.status) ? "badge-red" :
+                        ["pending", "under_review", "action_required"].includes(row.status) ? "badge-yellow" :
+                          row.status === "closed" ? "badge-gray" : "badge-blue"
                     }`}>
                     {String(row.status).replace(/_/g, " ")}
                   </span>
@@ -125,7 +136,7 @@ export default function CitizenDashboard() {
             ]}
             pageSize={5}
             showPageSizeLabel={false}
-            emptyMessage="No submissions yet"
+            emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"}
           />
         </div>
       </div>

@@ -5,7 +5,20 @@ import { Search, ChevronUp, ChevronDown, Info } from "lucide-react";
 export interface SubmissionStatusData {
   caseNumber: string;
   title: string;
-  status: "submitted" | "under_review" | "approved" | "rejected" | "action_required";
+  status:
+    | "submitted"
+    | "pending"
+    | "under_review"
+    | "assigned"
+    | "investigating"
+    | "approved"
+    | "awarded"
+    | "resolved"
+    | "closed"
+    | "found_safe"
+    | "found_deceased"
+    | "rejected"
+    | "action_required";
   submittedDate: string;
   lastUpdated: string;
   notes?: string;
@@ -24,7 +37,15 @@ interface Props {
 const STATUS_BADGE: Record<string, string> = {
   approved: "badge-green",
   submitted: "badge-blue",
+  pending: "badge-yellow",
   under_review: "badge-blue",
+  assigned: "badge-blue",
+  investigating: "badge-blue",
+  awarded: "badge-green",
+  resolved: "badge-green",
+  closed: "badge-gray",
+  found_safe: "badge-green",
+  found_deceased: "badge-red",
   rejected: "badge-red",
   action_required: "badge-yellow",
 };
@@ -32,7 +53,15 @@ const STATUS_BADGE: Record<string, string> = {
 const STATUS_LABEL: Record<string, string> = {
   approved: "Approved",
   submitted: "Submitted",
+  pending: "Pending Review",
   under_review: "Under Review",
+  assigned: "Assigned",
+  investigating: "Investigating",
+  awarded: "Awarded",
+  resolved: "Resolved",
+  closed: "Closed",
+  found_safe: "Found Safe",
+  found_deceased: "Found Deceased",
   rejected: "Rejected",
   action_required: "Action Required",
 };

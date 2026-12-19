@@ -5,6 +5,7 @@ import et.gov.police.model.TrafficReport;
 import et.gov.police.model.User;
 import et.gov.police.repository.TrafficReportRepository;
 import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -48,19 +49,21 @@ public class TrafficReportService {
     }
 
     public TrafficReport createReport(TrafficReportRequest request, User submittedBy) {
+        validateCitizenSubmission(request);
         log.info("Saving traffic report");
 
         TrafficReport r = new TrafficReport();
         r.setReporterName(submittedBy == null ? "Unlinked Citizen" : nullSafe(submittedBy.getFullName(), "Citizen"));
         r.setReporterPhone(submittedBy == null ? "" : nullSafe(submittedBy.getPhone(), ""));
         r.setReporterEmail(submittedBy == null ? null : submittedBy.getEmail());
-        r.setIncidentType(nullSafe(request.getIncidentType(), "OTHER"));
-        r.setDescription(nullSafe(request.getDescription(), "-"));
-        r.setLocation(nullSafe(request.getLocation(), "Unknown"));
-        r.setIncidentDate(request.getIncidentDate() != null ? request.getIncidentDate() : LocalDateTime.now());
+        r.setIncidentType(request.getIncidentType().trim());
+        r.setDescription(request.getDescription().trim());
+        r.setLocation(request.getLocation().trim());
+        r.setIncidentDate(request.getIncidentDate());
         r.setVehiclePlateNumber(request.getVehiclePlateNumber());
         r.setVehicleType(request.getVehicleType());
         r.setVehicleColor(request.getVehicleColor());
+        r.setDriverDescription(request.getDriverDescription().trim());
         r.setInjuredCount(request.getInjuredCount() != null ? request.getInjuredCount() : 0);
         r.setFatalitiesCount(request.getFatalitiesCount() != null ? request.getFatalitiesCount() : 0);
         r.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
@@ -76,6 +79,19 @@ public class TrafficReportService {
         notifyReporter(saved, "Traffic report received",
                 "Your report " + saved.getReportNumber() + " was received and is pending review.");
         return saved;
+    }
+
+    private void validateCitizenSubmission(TrafficReportRequest request) {
+        if (request == null
+                || isBlank(request.getIncidentType())
+                || isBlank(request.getDescription())
+                || request.getDescription().trim().length() < 30
+                || isBlank(request.getLocation())
+                || request.getIncidentDate() == null
+                || isBlank(request.getDriverDescription())) {
+            throw new ValidationException(
+                    "Incident type, a 30-character description, location, incident date, and driver description are required.");
+        }
     }
 
     public List<TrafficReport> getReportsByStatus(TrafficReport.ReportStatus status) {
@@ -113,5 +129,9 @@ public class TrafficReportService {
 
     private String nullSafe(String value, String fallback) {
         return (value != null && !value.trim().isEmpty()) ? value.trim() : fallback;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }
