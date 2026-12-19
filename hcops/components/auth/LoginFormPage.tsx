@@ -428,7 +428,8 @@ function SignupOtpModal({
   otp,
   setOtp,
   resendCountdown,
-  loading,
+  verifying,
+  resending,
   error,
   success,
   onSubmit,
@@ -439,7 +440,8 @@ function SignupOtpModal({
   otp: string;
   setOtp: (val: string) => void;
   resendCountdown: number;
-  loading: boolean;
+  verifying: boolean;
+  resending: boolean;
   error: string;
   success: string;
   onSubmit: (e: React.FormEvent) => void;
@@ -532,17 +534,22 @@ function SignupOtpModal({
 
           <button
             type="submit"
-            disabled={loading || otp.length !== 6}
+            disabled={verifying || resending || otp.length !== 6}
             className="w-full h-9 rounded-lg text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"
             style={{ background: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)", border: "1px solid rgba(167,139,250,0.4)" }}
           >
-            {loading ? "Verifying code…" : "Verify and Create Account"}
+            {verifying ? (
+              <>
+                <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                Verifying code…
+              </>
+            ) : "Verify and Create Account"}
           </button>
 
           <div className="flex items-center justify-between text-[10px] pt-0.5">
             <button
               type="button"
-              disabled={loading}
+              disabled={verifying || resending}
               onClick={onEditDetails}
               className="text-purple-200/80 hover:text-white underline underline-offset-2"
             >
@@ -550,11 +557,16 @@ function SignupOtpModal({
             </button>
             <button
               type="button"
-              disabled={resendCountdown > 0 || loading}
+              disabled={resendCountdown > 0 || verifying || resending}
               onClick={onResend}
               className="font-semibold text-white underline underline-offset-2 disabled:cursor-not-allowed disabled:text-purple-300/50 disabled:no-underline"
             >
-              {resendCountdown > 0 ? `Resend in ${resendCountdown}s` : "Resend code"}
+              {resending ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  Sending…
+                </span>
+              ) : resendCountdown > 0 ? `Resend in ${resendCountdown}s` : "Resend code"}
             </button>
           </div>
         </form>
@@ -568,7 +580,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const searchParams = useSearchParams();
   const loginFormRef = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
@@ -578,18 +591,21 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [registrationEmail, setRegistrationEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [resendCountdown, setResendCountdown] = useState(0);
-  const [password, setPassword] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loadingAction, setLoadingAction] = useState<
+    "login" | "signup" | "verify-signup" | "resend-signup" | null
+  >(null);
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
   const passwordReset = searchParams.get("passwordReset") === "1";
   const [showPasswordReset, setShowPasswordReset] = useState(passwordReset);
   function clearLoginCredentials() {
-    setEmail("");
-    setPassword("");
+    setLoginIdentifier("");
+    setLoginPassword("");
     loginFormRef.current?.reset();
   }
   const signupFieldErrors = {
@@ -599,9 +615,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         ? "Use letters, spaces, apostrophes, or hyphens only."
         : "",
     username: username.trim().length < 4 ? "Username must be at least 4 characters." : "",
-    email: !emailPattern.test(email.trim()) ? "Enter a valid email address." : "",
+    email: !emailPattern.test(signupEmail.trim()) ? "Enter a valid email address." : "",
     phone: !phonePattern.test(phone) ? "Use a 10-digit number starting with 09 or 07." : "",
-    password: password.length < 8 ? "Password must be at least 8 characters." : "",
+    password: signupPassword.length < 8 ? "Password must be at least 8 characters." : "",
   };
   const formInputClass =
     mode === "signup"
@@ -670,7 +686,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         return;
       }
 
-      setLoading(true);
+      setLoadingAction(otpSent ? "verify-signup" : "signup");
       try {
         if (otpSent) {
           const result = await verifyCitizenRegistrationOtp({
@@ -679,9 +695,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           });
           setMode("login");
           setOtpSent(false);
-          setPassword("");
+          setSignupPassword("");
           setOtp("");
-          setEmail(registrationEmail);
+          setLoginIdentifier(registrationEmail);
           setSuccess(result.message || "Email verified. Your account is ready. Sign in to continue.");
           return;
         }
@@ -689,11 +705,11 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         const result = await registerCitizenApi({
           fullName: fullName.trim(),
           username: username.trim(),
-          email: email.trim(),
+          email: signupEmail.trim(),
           phone,
-          password,
+          password: signupPassword,
         });
-        setRegistrationEmail(email.trim().toLowerCase());
+        setRegistrationEmail(signupEmail.trim().toLowerCase());
         setOtpSent(true);
         setOtp("");
         setResendCountdown(result.data?.resendAfterSeconds ?? 60);
@@ -708,19 +724,19 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             : message,
         );
       } finally {
-        setLoading(false);
+        setLoadingAction(null);
       }
       return;
     }
 
-    if (!email.trim() || !password) {
+    if (!loginIdentifier.trim() || !loginPassword) {
       setError("Please enter your email and password.");
       return;
     }
     setError("");
-    setLoading(true);
+    setLoadingAction("login");
     try {
-      const res = await loginApi({ identifier: email.trim(), password });
+      const res = await loginApi({ identifier: loginIdentifier.trim(), password: loginPassword });
       if (res.success && res.data) {
         const { accessToken, refreshToken, user } = res.data;
         // saveSession writes both sessionStorage AND cookies (for middleware)
@@ -738,14 +754,14 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           : "Unable to connect to the sign-in service. Please try again later.",
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   }
 
   async function handleResendSignupOtp() {
     setError("");
     setSuccess("");
-    setLoading(true);
+    setLoadingAction("resend-signup");
     try {
       const result = await resendCitizenRegistrationOtp(registrationEmail);
       setOtp("");
@@ -758,7 +774,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           : "Unable to resend the verification code.",
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   }
 
@@ -837,10 +853,6 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setMode(tab);
                 setError("");
                 setSuccess("");
-                if (tab === "login") {
-                  setEmail("");
-                  setPassword("");
-                }
               }}
               className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${mode === tab
                 ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
@@ -976,11 +988,13 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               autoComplete={mode === "login" ? "off" : "email"}
               maxLength={mode === "signup" ? 60 : undefined}
               required
-              value={email}
+              value={mode === "login" ? loginIdentifier : signupEmail}
               onChange={(event) => {
-                setEmail(event.target.value);
                 if (mode === "signup") {
+                  setSignupEmail(event.target.value);
                   setTouchedFields((fields) => ({ ...fields, email: true }));
+                } else {
+                  setLoginIdentifier(event.target.value);
                 }
                 setError("");
               }}
@@ -1077,7 +1091,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               <div className="mt-2 flex items-center justify-center gap-3 text-xs">
                 <button
                   type="button"
-                  disabled={loading}
+                  disabled={loadingAction !== null}
                   onClick={() => {
                     setOtpSent(false);
                     setOtp("");
@@ -1091,7 +1105,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 <span className="text-purple-300/40">·</span>
                 <button
                   type="button"
-                  disabled={resendCountdown > 0 || loading}
+                  disabled={resendCountdown > 0 || loadingAction !== null}
                   onClick={handleResendSignupOtp}
                   className="font-semibold text-white underline underline-offset-2 disabled:cursor-not-allowed disabled:text-purple-300/50 disabled:no-underline"
                 >
@@ -1110,15 +1124,17 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               <input
                 name={mode === "login" ? "hcops-login-password" : "new-password"}
                 type={showPw ? "text" : "password"}
-                autoComplete="new-password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
                 minLength={mode === "signup" ? 8 : undefined}
                 required
-                value={password}
+                value={mode === "login" ? loginPassword : signupPassword}
                 aria-invalid={mode === "signup" ? Boolean(signupFieldMessage("password")) : undefined}
                 onChange={(event) => {
-                  setPassword(event.target.value);
                   if (mode === "signup") {
+                    setSignupPassword(event.target.value);
                     setTouchedFields((fields) => ({ ...fields, password: true }));
+                  } else {
+                    setLoginPassword(event.target.value);
                   }
                   setError("");
                 }}
@@ -1205,8 +1221,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             type="submit"
             whileTap={{ scale: 0.97 }}
             disabled={
-              loading ||
-              (mode === "login" && (!email || !password)) ||
+              loadingAction !== null ||
+              (mode === "login" && (!loginIdentifier || !loginPassword)) ||
               (mode === "signup" && otpSent && otp.length !== 6)
             }
             className="w-full h-10 sm:h-11 rounded-lg sm:rounded-xl text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1216,7 +1232,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               border: "1px solid rgba(167,139,250,0.4)",
             }}
           >
-            {loading ? (
+            {(mode === "login" && loadingAction === "login") ||
+            (mode === "signup" && otpSent && loadingAction === "verify-signup") ||
+            (mode === "signup" && !otpSent && loadingAction === "signup") ? (
               <>
                 <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />{" "}
                 {mode === "login"
@@ -1244,8 +1262,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             onResetComplete={() => {
               setShowForgot(false);
               setMode("login");
-              setEmail("");
-              setPassword("");
+              setLoginIdentifier("");
+              setLoginPassword("");
               setError("");
               setSuccess("Your password was changed. Sign in with your new password.");
             }}
@@ -1260,7 +1278,8 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               setError("");
             }}
             resendCountdown={resendCountdown}
-            loading={loading}
+            verifying={loadingAction === "verify-signup"}
+            resending={loadingAction === "resend-signup"}
             error={error}
             success={success}
             onSubmit={handleSubmit}

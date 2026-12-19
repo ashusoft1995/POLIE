@@ -12,6 +12,7 @@ import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi } from "@/lib/api-client";
 import { logoutAndRedirect } from "@/lib/session";
+import type { NavItem } from "@/components/dashboard/Sidebar";
 
 interface Notification {
   id: string;
@@ -69,11 +70,12 @@ interface Props {
   onMenuClick: () => void;
   profileHref?: string;
   settingsHref?: string;
+  navItems: NavItem[];
 }
 
 export default function DashboardHeader({
   pageTitle, breadcrumb, userName, userRole,
-  onMenuClick, profileHref = "#", settingsHref,
+  onMenuClick, profileHref = "#", settingsHref, navItems,
 }: Props) {
   const router = useRouter();
   const { dark, toggleDark, lang, setLang } = useTheme();
@@ -85,10 +87,36 @@ export default function DashboardHeader({
   const [activeNotification, setActiveNotification] = useState<Notification | null>(null);
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [searchVal, setSearchVal] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchWrapperRef = useRef<HTMLDivElement>(null);
   const isCitizen = profileHref === "/citizen/profile";
   const notifOpenRef = useRef(false);
 
   const unread = notifs.filter(n => !n.read).length;
+  const searchQuery = searchVal.trim().toLocaleLowerCase();
+  const searchResults = searchQuery
+    ? navItems.filter((item) =>
+        [item.label, item.labelKey, item.href]
+          .some((value) => localizeUiLabel(value, lang).toLocaleLowerCase().includes(searchQuery))
+      ).slice(0, 6)
+    : [];
+
+  function openSearchResult(href: string) {
+    router.push(href);
+    setSearchVal("");
+    setSearchOpen(false);
+  }
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    function closeSearchOnOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !searchWrapperRef.current?.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", closeSearchOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeSearchOnOutsideClick);
+  }, [searchOpen]);
 
   function closeAll() {
     setProfileOpen(false);
@@ -241,12 +269,55 @@ export default function DashboardHeader({
           </div>
 
           {/* Search — desktop only */}
-          <div className="hidden md:flex items-center gap-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl px-3 h-8 w-44 focus-within:border-[var(--green)] focus-within:ring-2 focus-within:ring-[var(--green)]/20 transition-all shrink-0">
-            <Search size={13} className="text-[var(--muted)] shrink-0" />
-            <input type="search" value={searchVal} onChange={e => setSearchVal(e.target.value)}
-              placeholder="Search…" suppressHydrationWarning
-              className="bg-transparent text-xs text-[var(--navy)] placeholder-[var(--muted)] outline-none w-full" />
-            {searchVal && <button onClick={() => setSearchVal("")} className="text-[var(--muted)]"><X size={12} /></button>}
+          <div className="relative hidden md:block w-44 shrink-0" ref={searchWrapperRef}>
+            <div className="flex items-center gap-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl px-3 h-8 focus-within:border-[var(--green)] focus-within:ring-2 focus-within:ring-[var(--green)]/20 transition-all">
+              <Search size={13} className="text-[var(--muted)] shrink-0" />
+              <input
+                type="search"
+                value={searchVal}
+                onChange={e => { setSearchVal(e.target.value); setSearchOpen(true); }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={event => {
+                  if (event.key === "Escape") setSearchOpen(false);
+                  if (event.key === "Enter" && searchResults[0]) openSearchResult(searchResults[0].href);
+                }}
+                placeholder="Search pages…"
+                aria-label="Search pages"
+                aria-autocomplete="list"
+                aria-expanded={searchOpen && Boolean(searchQuery)}
+                aria-controls="dashboard-search-results"
+                role="combobox"
+                suppressHydrationWarning
+                className="bg-transparent text-xs text-[var(--navy)] placeholder-[var(--muted)] outline-none w-full"
+              />
+              {searchVal && (
+                <button type="button" aria-label="Clear search" onClick={() => { setSearchVal(""); setSearchOpen(false); }} className="text-[var(--muted)]">
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+            {searchOpen && searchQuery && (
+              <div id="dashboard-search-results" role="listbox" className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card-bg)] py-1 shadow-xl">
+                {searchResults.length ? searchResults.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.href}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => openSearchResult(item.href)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--charcoal)] hover:bg-[var(--surface2)]"
+                    >
+                      <Icon size={14} className="shrink-0 text-[var(--muted)]" />
+                      <span>{localizeUiLabel(item.label, lang)}</span>
+                    </button>
+                  );
+                }) : (
+                  <p className="px-3 py-2 text-xs text-[var(--muted)]">{localizeUiLabel("No matching pages", lang)}</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Dark toggle */}

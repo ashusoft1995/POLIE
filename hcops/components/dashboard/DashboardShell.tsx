@@ -167,6 +167,7 @@ export default function DashboardShell({
             onMenuClick={() => setMobileOpen(true)}
             profileHref={profileHref}
             settingsHref={settingsHref}
+            navItems={navItems}
           />
         </div>
         <main className="dashboard-main flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6">
