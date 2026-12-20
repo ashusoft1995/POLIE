@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Car,
@@ -699,21 +699,6 @@ function TestimonialCard({
   ratingLabel: string;
   onClick: () => void;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ["start end", "end start"],
-  });
-  const horizontalDrift = useTransform(
-    scrollYProgress,
-    [0, 1],
-    index % 2 === 0 ? [-12, 12] : [12, -12],
-  );
-  const verticalDrift = useTransform(
-    scrollYProgress,
-    [0, 1],
-    index % 3 === 0 ? [10, -10] : [-6, 6],
-  );
   const cardVariants = {
     hidden: {
       opacity: 1,
@@ -735,23 +720,18 @@ function TestimonialCard({
   };
 
   return (
-    <motion.div
-      ref={cardRef}
-      style={prefersReducedMotion ? undefined : { x: horizontalDrift, y: verticalDrift }}
-      className="h-full"
+    <motion.button
+      type="button"
+      initial={prefersReducedMotion ? false : "hidden"}
+      whileInView={prefersReducedMotion ? undefined : "visible"}
+      whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.01 }}
+      variants={cardVariants}
+      viewport={{ once: true, amount: 0.25 }}
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-label={`${testimonial.title}. ${readLabel}`}
+      className="group flex h-full w-full flex-col rounded-2xl border border-white/60 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 p-6 text-left shadow-lg transition-colors duration-300 hover:border-amber-400 hover:border-t-amber-400 hover:from-amber-50 hover:via-orange-50 hover:to-emerald-50 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
     >
-      <motion.button
-        type="button"
-        initial={prefersReducedMotion ? false : "hidden"}
-        whileInView={prefersReducedMotion ? undefined : "visible"}
-        whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.01 }}
-        variants={cardVariants}
-        viewport={{ once: true, amount: 0.25 }}
-        onClick={onClick}
-        aria-haspopup="dialog"
-        aria-label={`${testimonial.title}. ${readLabel}`}
-        className="group flex h-full w-full flex-col rounded-2xl border border-white/60 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 p-6 text-left shadow-lg transition-colors duration-300 hover:border-amber-400 hover:border-t-amber-400 hover:from-amber-50 hover:via-orange-50 hover:to-emerald-50 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-      >
         <motion.span
           variants={textVariants}
           className="inline-flex w-fit rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors group-hover:bg-amber-50 group-hover:text-amber-800"
@@ -786,8 +766,7 @@ function TestimonialCard({
           {readLabel}
           <ArrowRight size={15} aria-hidden="true" />
         </motion.span>
-      </motion.button>
-    </motion.div>
+    </motion.button>
   );
 }
 
