@@ -39,16 +39,14 @@ type LandingTestimonial = {
 };
 
 const cardRevealVariants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 1 },
   visible: {
-    opacity: 1,
-    y: 0,
     transition: { duration: 0.45, ease: "easeOut", staggerChildren: 0.1 },
   },
 };
 
 const cardTextVariants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 1, y: 10 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
 };
 
@@ -718,16 +716,10 @@ function TestimonialCard({
   );
   const cardVariants = {
     hidden: {
-      opacity: 0,
-      x: index % 2 === 0 ? -72 : 72,
-      y: 24,
-      scale: 0.97,
+      opacity: 1,
     },
     visible: {
       opacity: 1,
-      x: 0,
-      y: 0,
-      scale: 1,
       transition: {
         duration: 0.65,
         delay: (index % 3) * 0.12,
@@ -738,7 +730,7 @@ function TestimonialCard({
     },
   };
   const textVariants = {
-    hidden: { opacity: 0, y: 8 },
+    hidden: { opacity: 1, y: 8 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
 
