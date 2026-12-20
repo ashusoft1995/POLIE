@@ -11,13 +11,16 @@ import {
   Info,
   MapPin,
   Menu,
+  Moon,
   Shield,
   ShieldAlert,
   Star,
+  Sun,
   X,
 } from "lucide-react";
 import { LogoIcon } from "@/components/ui/Logo";
 import i18n, { translations, type Lang } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const NAV = [
   { href: "#home", key: "landingNavHome" },
@@ -47,6 +50,7 @@ function getServerLanguageSnapshot(): Lang {
 }
 
 export default function PublicLanding() {
+  const { dark, toggleDark } = useTheme();
   const lang = useSyncExternalStore(
     subscribeToLanguageChange,
     getLanguageSnapshot,
@@ -150,23 +154,23 @@ export default function PublicLanding() {
     activeTestimonial === null ? null : testimonials[activeTestimonial];
 
   return (
-    <div className={`${fontClass} bg-[#F4F7FB] text-[#243B53]`}>
+    <div className={`${fontClass} min-h-screen bg-[#F4F7FB] text-[#243B53] dark:bg-[#0B1220] dark:text-slate-100`}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-[#102A43] focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-[#102A43] focus:shadow-lg dark:focus:bg-slate-800 dark:focus:text-white"
       >
         {text("landingSkip")}
       </a>
 
       <div className="h-1 bg-gradient-to-r from-[#078930] via-[#fcd116] to-[#da121a]" aria-hidden />
 
-      <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#home" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
             <LogoIcon size={44} />
             <span className="min-w-0">
-              <span className="block text-sm font-bold leading-tight tracking-wide text-[#102A43]">HCOPS</span>
-              <span className="block truncate text-xs text-[#627D98]">{text("landingBrand")}</span>
+              <span className="block text-sm font-bold leading-tight tracking-wide text-[#102A43] dark:text-slate-100">HCOPS</span>
+              <span className="block truncate text-xs text-[#627D98] dark:text-slate-400">{text("landingBrand")}</span>
             </span>
           </a>
 
@@ -175,7 +179,7 @@ export default function PublicLanding() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-[#334E68] transition-colors hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8]"
+                className="text-sm font-medium text-[#334E68] transition-colors hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8] dark:text-slate-300 dark:hover:text-white"
               >
                 {text(item.key)}
               </a>
@@ -183,10 +187,19 @@ export default function PublicLanding() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="hidden items-center rounded-md border border-[#d9e2ec] p-0.5 sm:flex" role="group" aria-label={text("landingLangLabel")}>
+            <div className="hidden items-center rounded-md border border-[#d9e2ec] p-0.5 sm:flex dark:border-slate-700" role="group" aria-label={text("landingLangLabel")}>
               <LangButton active={lang === "en"} onClick={() => setLanguage("en")}>English</LangButton>
               <LangButton active={lang === "am"} onClick={() => setLanguage("am")}>አማርኛ</LangButton>
             </div>
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label={text(dark ? "landingLightMode" : "landingDarkMode")}
+              title={text(dark ? "landingLightMode" : "landingDarkMode")}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#334E68] transition-colors hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+            </button>
             <Link
               href="/login"
               className="hidden rounded-md bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex"
@@ -195,13 +208,13 @@ export default function PublicLanding() {
             </Link>
             <Link
               href="/login?mode=signup"
-              className="hidden rounded-md border border-[#1D4ED8] px-4 py-2 text-sm font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex"
+              className="hidden rounded-md border border-[#1D4ED8] px-4 py-2 text-sm font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
             >
               {text("landingSignup")}
             </Link>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] lg:hidden dark:text-slate-100 dark:hover:bg-slate-800"
               aria-expanded={menuOpen}
               aria-controls="landing-menu"
               onClick={() => setMenuOpen((open) => !open)}
@@ -213,14 +226,14 @@ export default function PublicLanding() {
         </div>
 
         {menuOpen && (
-          <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 lg:hidden">
+          <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
             <nav className="flex flex-col gap-1" aria-label={text("landingNavHome")}>
               {NAV.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-md px-3 py-3 text-base font-medium text-[#102A43] hover:bg-[#F0F4F8]"
+                  className="rounded-md px-3 py-3 text-base font-medium text-[#102A43] hover:bg-[#F0F4F8] dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   {text(item.key)}
                 </a>
@@ -239,7 +252,7 @@ export default function PublicLanding() {
             <Link
               href="/login?mode=signup"
               onClick={() => setMenuOpen(false)}
-              className="mt-2 flex items-center justify-center rounded-md border border-[#1D4ED8] px-4 py-3 text-sm font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
+              className="mt-2 flex items-center justify-center rounded-md border border-[#1D4ED8] px-4 py-3 text-sm font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF] dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
             >
               {text("landingSignup")}
             </Link>
@@ -319,7 +332,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <div className="overflow-hidden border-b border-[#d9e2ec] bg-white py-3.5 text-[#102A43]">
+        <div className="overflow-hidden border-b border-[#d9e2ec] bg-white py-3.5 text-[#102A43] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
           <p className="sr-only">{text("landingTickerAccessible")}</p>
           <motion.div
             aria-hidden="true"
@@ -343,42 +356,42 @@ export default function PublicLanding() {
         <section id="about" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight text-[#102A43]">{text("landingAboutTitle")}</h2>
-              <p className="mt-4 text-base leading-7 text-[#486581]">{text("landingAboutLead")}</p>
+              <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingAboutTitle")}</h2>
+              <p className="mt-4 text-base leading-7 text-[#486581] dark:text-slate-300">{text("landingAboutLead")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
-                <h3 className="text-lg font-semibold text-[#102A43]">{text("landingMissionTitle")}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#486581]">{text("landingMission")}</p>
+              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <h3 className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingMissionTitle")}</h3>
+                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingMission")}</p>
               </article>
-              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
-                <h3 className="text-lg font-semibold text-[#102A43]">{text("landingPurposeTitle")}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#486581]">{text("landingPurpose")}</p>
+              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <h3 className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingPurposeTitle")}</h3>
+                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingPurpose")}</p>
               </article>
             </div>
           </div>
         </section>
 
-        <section id="services" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20">
+        <section id="services" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20 dark:bg-slate-950">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-3xl font-bold tracking-tight text-[#102A43]">{text("landingServicesTitle")}</h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-[#486581]">{text("landingServicesLead")}</p>
+            <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingServicesTitle")}</h2>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-[#486581] dark:text-slate-300">{text("landingServicesLead")}</p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {services.map((service) => {
                 const Icon = service.icon;
                 return (
                   <article
                     key={service.href + service.title}
-                    className="group flex flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 transition-all hover:-translate-y-1 hover:border-[#1D4ED8]/30 hover:bg-white hover:shadow-lg motion-reduce:transform-none"
+                    className="group flex flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 transition-all hover:-translate-y-1 hover:border-[#1D4ED8]/30 hover:bg-white hover:shadow-lg motion-reduce:transform-none dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
                   >
                     <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#102A43] text-white">
                       <Icon size={20} aria-hidden />
                     </span>
-                    <h3 className="mt-4 text-lg font-semibold text-[#102A43]">{service.title}</h3>
-                    <p className="mt-2 flex-1 text-sm leading-6 text-[#486581]">{service.body}</p>
+                    <h3 className="mt-4 text-lg font-semibold text-[#102A43] dark:text-slate-100">{service.title}</h3>
+                    <p className="mt-2 flex-1 text-sm leading-6 text-[#486581] dark:text-slate-300">{service.body}</p>
                     <Link
                       href={service.href}
-                      className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
+                      className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-blue-300 dark:hover:text-blue-200"
                     >
                       {service.action}
                       <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
@@ -392,13 +405,13 @@ export default function PublicLanding() {
 
         <section id="safety" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-3xl font-bold tracking-tight text-[#102A43]">{text("landingSafetyTitle")}</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingSafetyTitle")}</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-2">
               {safety.map((item, index) => (
-                <li key={item.title} className="rounded-2xl border border-[#d9e2ec] bg-white p-6">
+                <li key={item.title} className="rounded-2xl border border-[#d9e2ec] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                   <p className="text-xs font-bold tracking-[0.16em] text-[#B45309]">0{index + 1}</p>
-                  <h3 className="mt-2 text-lg font-semibold text-[#102A43]">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#486581]">{item.body}</p>
+                  <h3 className="mt-2 text-lg font-semibold text-[#102A43] dark:text-slate-100">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#486581] dark:text-slate-300">{item.body}</p>
                 </li>
               ))}
             </ol>
@@ -424,26 +437,26 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="testimonials" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20">
+        <section id="testimonials" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20 dark:bg-slate-950">
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] dark:text-blue-300">
                   {text("landingTestimonialEyebrow")}
                 </p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#102A43]">
+                <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">
                   {text("landingTestimonialTitle")}
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-[#486581]">
+                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">
                   {text("landingTestimonialIntro")}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] px-5 py-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#627D98]">
+              <div className="rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#627D98] dark:text-slate-400">
                   {text("landingSampleRating")}
                 </p>
                 <div className="mt-2 flex items-center gap-3">
-                  <span className="text-3xl font-bold text-[#102A43]">4.0</span>
+                  <span className="text-3xl font-bold text-[#102A43] dark:text-slate-100">4.0</span>
                   <div>
                     <div className="flex gap-0.5" aria-label={`4 ${text("landingOutOfFive")}`}>
                       {Array.from({ length: 5 }, (_, index) => (
@@ -455,10 +468,10 @@ export default function PublicLanding() {
                         />
                       ))}
                     </div>
-                    <p className="mt-1 text-xs text-[#627D98]">{text("landingOutOfFive")}</p>
+                    <p className="mt-1 text-xs text-[#627D98] dark:text-slate-400">{text("landingOutOfFive")}</p>
                   </div>
                 </div>
-                <p className="mt-3 max-w-xs text-xs leading-5 text-[#627D98]">
+                <p className="mt-3 max-w-xs text-xs leading-5 text-[#627D98] dark:text-slate-400">
                   {text("landingSampleRatingDisclaimer")}
                 </p>
               </div>
@@ -476,9 +489,9 @@ export default function PublicLanding() {
                   onClick={() => setActiveTestimonial(index)}
                   aria-haspopup="dialog"
                   aria-label={`${testimonial.title}. ${text("landingTestimonialOpen")}`}
-                  className="flex h-full flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 text-left transition hover:-translate-y-1 hover:border-[#1D4ED8]/40 hover:bg-white hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] motion-reduce:transform-none"
+                  className="flex h-full flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 text-left transition hover:-translate-y-1 hover:border-[#1D4ED8]/40 hover:bg-white hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] motion-reduce:transform-none dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
                 >
-                  <span className="inline-flex w-fit rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                  <span className="inline-flex w-fit rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                     {text("landingSampleStory")}
                   </span>
                   <span className="mt-4 flex gap-0.5" aria-hidden="true">
@@ -486,11 +499,11 @@ export default function PublicLanding() {
                       <Star key={starIndex} size={15} className="fill-amber-400 text-amber-500" />
                     ))}
                   </span>
-                  <span className="mt-3 text-base font-bold text-[#102A43]">{testimonial.title}</span>
-                  <span className="mt-2 flex-1 text-sm leading-6 text-[#486581]">
+                  <span className="mt-3 text-base font-bold text-[#102A43] dark:text-slate-100">{testimonial.title}</span>
+                  <span className="mt-2 flex-1 text-sm leading-6 text-[#486581] dark:text-slate-300">
                     “{testimonial.quote}”
                   </span>
-                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8]">
+                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] dark:text-blue-300">
                     {text("landingTestimonialOpen")}
                     <ArrowRight size={15} aria-hidden="true" />
                   </span>
@@ -503,8 +516,8 @@ export default function PublicLanding() {
         <section id="contact" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1fr]">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight text-[#102A43]">{text("landingContactTitle")}</h2>
-              <p className="mt-4 text-base leading-7 text-[#486581]">{text("landingContactLead")}</p>
+              <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingContactTitle")}</h2>
+              <p className="mt-4 text-base leading-7 text-[#486581] dark:text-slate-300">{text("landingContactLead")}</p>
               <Link
                 href="/login"
                 className="mt-6 inline-flex rounded-md bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
@@ -512,18 +525,18 @@ export default function PublicLanding() {
                 {text("landingGoLogin")}
               </Link>
             </div>
-            <dl className="divide-y divide-[#d9e2ec] rounded-2xl border border-[#d9e2ec] bg-white">
+            <dl className="divide-y divide-[#d9e2ec] rounded-2xl border border-[#d9e2ec] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
               <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98]">{text("landingAreaLabel")}</dt>
-                <dd className="mt-2 text-base font-semibold text-[#102A43]">{text("landingArea")}</dd>
+                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAreaLabel")}</dt>
+                <dd className="mt-2 text-base font-semibold text-[#102A43] dark:text-slate-100">{text("landingArea")}</dd>
               </div>
               <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98]">{text("landingChannelLabel")}</dt>
-                <dd className="mt-2 text-sm leading-6 text-[#334E68]">{text("landingChannel")}</dd>
+                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingChannelLabel")}</dt>
+                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">{text("landingChannel")}</dd>
               </div>
               <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98]">{text("landingAddressLabel")}</dt>
-                <dd className="mt-2 text-sm leading-6 text-[#334E68]">{text("landingAddress")}</dd>
+                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAddressLabel")}</dt>
+                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">{text("landingAddress")}</dd>
               </div>
             </dl>
           </div>
@@ -579,33 +592,33 @@ export default function PublicLanding() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="testimonial-dialog-title"
-            className="relative w-full max-w-xl rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-2xl sm:p-8"
+            className="relative w-full max-w-xl rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-2xl sm:p-8 dark:border-slate-700 dark:bg-slate-900"
           >
             <button
               type="button"
               autoFocus
               onClick={() => setActiveTestimonial(null)}
               aria-label={text("landingTestimonialClose")}
-              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#334E68] transition hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#334E68] transition hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8] dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <X size={18} aria-hidden="true" />
             </button>
-            <p className="pr-10 text-xs font-bold uppercase tracking-[0.16em] text-amber-800">
+            <p className="pr-10 text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
               {text("landingSampleStory")}
             </p>
-            <h2 id="testimonial-dialog-title" className="mt-3 pr-10 text-2xl font-bold text-[#102A43]">
+            <h2 id="testimonial-dialog-title" className="mt-3 pr-10 text-2xl font-bold text-[#102A43] dark:text-slate-100">
               {selectedTestimonial.title}
             </h2>
-            <p className="mt-4 rounded-xl bg-[#F4F7FB] p-4 text-sm leading-6 text-[#334E68]">
+            <p className="mt-4 rounded-xl bg-[#F4F7FB] p-4 text-sm leading-6 text-[#334E68] dark:bg-slate-800 dark:text-slate-200">
               “{selectedTestimonial.quote}”
             </p>
-            <h3 className="mt-6 text-sm font-bold uppercase tracking-wide text-[#627D98]">
+            <h3 className="mt-6 text-sm font-bold uppercase tracking-wide text-[#627D98] dark:text-slate-400">
               {selectedTestimonial.caseTitle}
             </h3>
-            <p className="mt-2 text-sm leading-7 text-[#334E68]">
+            <p className="mt-2 text-sm leading-7 text-[#334E68] dark:text-slate-300">
               {selectedTestimonial.caseDescription}
             </p>
-            <p className="mt-5 border-t border-[#d9e2ec] pt-4 text-xs leading-5 text-[#627D98]">
+            <p className="mt-5 border-t border-[#d9e2ec] pt-4 text-xs leading-5 text-[#627D98] dark:border-slate-700 dark:text-slate-400">
               {text("landingSampleRatingDisclaimer")}
             </p>
           </section>
@@ -630,7 +643,7 @@ function LangButton({
       onClick={onClick}
       aria-pressed={active}
       className={`rounded px-2.5 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] ${
-        active ? "bg-[#102A43] text-white" : "text-[#334E68] hover:bg-[#F0F4F8]"
+        active ? "bg-[#102A43] text-white dark:bg-slate-700" : "text-[#334E68] hover:bg-[#F0F4F8] dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >
       {children}

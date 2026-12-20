@@ -281,6 +281,8 @@ const amharicTranslations = {
   landingFooterContact: 'መገናኛ',
   landingRights: 'መብቱ በህግ የተጠበቀ ነው።',
   landingLangLabel: 'ቋንቋ',
+  landingDarkMode: 'ወደ ጨለማ ሁነታ ቀይር',
+  landingLightMode: 'ወደ ብርሃን ሁነታ ቀይር',
 };
 
 // ============================================================================
@@ -554,6 +556,8 @@ const englishTranslations = {
   landingFooterContact: 'Contact',
   landingRights: 'All rights reserved.',
   landingLangLabel: 'Language',
+  landingDarkMode: 'Switch to dark mode',
+  landingLightMode: 'Switch to light mode',
 };
 
 // ============================================================================
