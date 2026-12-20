@@ -38,6 +38,20 @@ type LandingTestimonial = {
   rating: number;
 };
 
+const cardRevealVariants = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: "easeOut", staggerChildren: 0.1 },
+  },
+};
+
+const cardTextVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
+};
+
 function resolveLang(value: string | undefined): Lang {
   return value?.toLowerCase().startsWith("en") ? "en" : "am";
 }
@@ -70,6 +84,12 @@ export default function PublicLanding() {
   const copy = translations[lang];
   const text = (key: CopyKey) => copy[key];
   const fontClass = lang === "am" ? "landing-am" : "landing-en";
+  const scrollRevealProps = {
+    initial: prefersReducedMotion ? false : "hidden",
+    whileInView: prefersReducedMotion ? undefined : "visible",
+    viewport: { once: true, amount: 0.2 },
+    variants: cardRevealVariants,
+  };
 
   useEffect(() => {
     document.body.style.overflow = menuOpen || activeJourney !== null ? "hidden" : "";
@@ -376,20 +396,23 @@ export default function PublicLanding() {
               </div>
             </div>
 
-            <aside className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-sm sm:p-7">
+            <motion.aside
+              {...scrollRevealProps}
+              className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-sm sm:p-7"
+            >
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#fcd116]">
                 <Shield size={22} aria-hidden />
               </span>
-              <h2 className="mt-4 text-xl font-bold">{text("landingQuickAccessTitle")}</h2>
-              <p className="mt-2 text-sm leading-6 text-[#D9E2EC]">{text("landingQuickAccessBody")}</p>
+              <motion.h2 variants={cardTextVariants} className="mt-4 text-xl font-bold">{text("landingQuickAccessTitle")}</motion.h2>
+              <motion.p variants={cardTextVariants} className="mt-2 text-sm leading-6 text-[#D9E2EC]">{text("landingQuickAccessBody")}</motion.p>
               <div className="mt-5 flex items-center gap-3 border-t border-white/15 pt-4 text-sm">
                 <MapPin className="shrink-0 text-[#fcd116]" size={17} aria-hidden />
                 <div>
-                  <p className="text-xs text-[#9FB3C8]">{text("landingAreaLabel")}</p>
-                  <p className="font-semibold">{text("landingArea")}</p>
+                  <motion.p variants={cardTextVariants} className="text-xs text-[#9FB3C8]">{text("landingAreaLabel")}</motion.p>
+                  <motion.p variants={cardTextVariants} className="font-semibold">{text("landingArea")}</motion.p>
                 </div>
               </div>
-            </aside>
+            </motion.aside>
           </div>
         </section>
 
@@ -400,14 +423,14 @@ export default function PublicLanding() {
               <p className="mt-4 text-base leading-7 text-[#486581] dark:text-slate-300">{text("landingAboutLead")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingMissionTitle")}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingMission")}</p>
-              </article>
-              <article className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingPurposeTitle")}</h3>
-                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingPurpose")}</p>
-              </article>
+              <motion.article {...scrollRevealProps} className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <motion.h3 variants={cardTextVariants} className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingMissionTitle")}</motion.h3>
+                <motion.p variants={cardTextVariants} className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingMission")}</motion.p>
+              </motion.article>
+              <motion.article {...scrollRevealProps} className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <motion.h3 variants={cardTextVariants} className="text-lg font-semibold text-[#102A43] dark:text-slate-100">{text("landingPurposeTitle")}</motion.h3>
+                <motion.p variants={cardTextVariants} className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">{text("landingPurpose")}</motion.p>
+              </motion.article>
             </div>
           </div>
         </section>
@@ -420,23 +443,24 @@ export default function PublicLanding() {
               {services.map((service) => {
                 const Icon = service.icon;
                 return (
-                  <article
+                  <motion.article
+                    {...scrollRevealProps}
                     key={service.href + service.title}
                     className="group flex flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 transition-all hover:-translate-y-1 hover:border-[#1D4ED8]/30 hover:bg-white hover:shadow-lg motion-reduce:transform-none dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
                   >
                     <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#102A43] text-white">
                       <Icon size={20} aria-hidden />
                     </span>
-                    <h3 className="mt-4 text-lg font-semibold text-[#102A43] dark:text-slate-100">{service.title}</h3>
-                    <p className="mt-2 flex-1 text-sm leading-6 text-[#486581] dark:text-slate-300">{service.body}</p>
+                    <motion.h3 variants={cardTextVariants} className="mt-4 text-lg font-semibold text-[#102A43] dark:text-slate-100">{service.title}</motion.h3>
+                    <motion.p variants={cardTextVariants} className="mt-2 flex-1 text-sm leading-6 text-[#486581] dark:text-slate-300">{service.body}</motion.p>
                     <Link
                       href={service.href}
                       className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-blue-300 dark:hover:text-blue-200"
                     >
-                      {service.action}
+                      <motion.span variants={cardTextVariants}>{service.action}</motion.span>
                       <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
                     </Link>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -448,11 +472,11 @@ export default function PublicLanding() {
             <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingSafetyTitle")}</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-2">
               {safety.map((item, index) => (
-                <li key={item.title} className="rounded-2xl border border-[#d9e2ec] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs font-bold tracking-[0.16em] text-[#B45309]">0{index + 1}</p>
-                  <h3 className="mt-2 text-lg font-semibold text-[#102A43] dark:text-slate-100">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#486581] dark:text-slate-300">{item.body}</p>
-                </li>
+                <motion.li {...scrollRevealProps} key={item.title} className="rounded-2xl border border-[#d9e2ec] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                  <motion.p variants={cardTextVariants} className="text-xs font-bold tracking-[0.16em] text-[#B45309]">0{index + 1}</motion.p>
+                  <motion.h3 variants={cardTextVariants} className="mt-2 text-lg font-semibold text-[#102A43] dark:text-slate-100">{item.title}</motion.h3>
+                  <motion.p variants={cardTextVariants} className="mt-2 text-sm leading-6 text-[#486581] dark:text-slate-300">{item.body}</motion.p>
+                </motion.li>
               ))}
             </ol>
           </div>
@@ -464,14 +488,14 @@ export default function PublicLanding() {
             <p className="mt-4 max-w-2xl text-base leading-7 text-[#D9E2EC]">{text("landingHowLead")}</p>
             <ol className="mt-8 grid gap-4 md:grid-cols-4">
               {steps.map((step, index) => (
-                <li key={step.title} className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                  <p className="text-sm font-bold text-[#fcd116]">{index + 1}</p>
-                  <h3 className="mt-3 text-base font-semibold">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#D9E2EC]">{step.body}</p>
+                <motion.li {...scrollRevealProps} key={step.title} className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                  <motion.p variants={cardTextVariants} className="text-sm font-bold text-[#fcd116]">{index + 1}</motion.p>
+                  <motion.h3 variants={cardTextVariants} className="mt-3 text-base font-semibold">{step.title}</motion.h3>
+                  <motion.p variants={cardTextVariants} className="mt-2 text-sm leading-6 text-[#D9E2EC]">{step.body}</motion.p>
                   <Link href={step.href} className="mt-4 inline-flex text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
-                    {step.href === "/citizen/track" ? text("landingTrackReport") : step.href === "/login" ? text("landingLogin") : text("landingReportCrime")}
+                    <motion.span variants={cardTextVariants}>{step.href === "/citizen/track" ? text("landingTrackReport") : step.href === "/login" ? text("landingLogin") : text("landingReportCrime")}</motion.span>
                   </Link>
-                </li>
+                </motion.li>
               ))}
             </ol>
           </div>
@@ -534,24 +558,24 @@ export default function PublicLanding() {
               </Link>
             </div>
             <dl className="divide-y divide-[#d9e2ec] rounded-2xl border border-[#d9e2ec] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-              <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAreaLabel")}</dt>
-                <dd className="mt-2 text-base font-semibold text-[#102A43] dark:text-slate-100">{text("landingArea")}</dd>
-              </div>
-              <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingChannelLabel")}</dt>
-                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">{text("landingChannel")}</dd>
-              </div>
-              <div className="p-5">
-                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAddressLabel")}</dt>
-                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">
+              <motion.div {...scrollRevealProps} className="p-5">
+                <motion.dt variants={cardTextVariants} className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAreaLabel")}</motion.dt>
+                <motion.dd variants={cardTextVariants} className="mt-2 text-base font-semibold text-[#102A43] dark:text-slate-100">{text("landingArea")}</motion.dd>
+              </motion.div>
+              <motion.div {...scrollRevealProps} className="p-5">
+                <motion.dt variants={cardTextVariants} className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingChannelLabel")}</motion.dt>
+                <motion.dd variants={cardTextVariants} className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">{text("landingChannel")}</motion.dd>
+              </motion.div>
+              <motion.div {...scrollRevealProps} className="p-5">
+                <motion.dt variants={cardTextVariants} className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAddressLabel")}</motion.dt>
+                <motion.dd variants={cardTextVariants} className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">
                   {text("landingEmergencyLead")}{" "}
                   <a href="tel:911" className="font-bold text-[#1D4ED8] underline underline-offset-2 hover:text-[#1E40AF] dark:text-blue-300">
                     911
                   </a>
                   {text("landingEmergencySuffix")}
-                </dd>
-              </div>
+                </motion.dd>
+              </motion.div>
             </dl>
           </div>
         </section>
