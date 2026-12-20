@@ -435,6 +435,7 @@ function SignupOtpModal({
   onSubmit,
   onResend,
   onEditDetails,
+  onClose,
 }: {
   email: string;
   otp: string;
@@ -447,6 +448,7 @@ function SignupOtpModal({
   onSubmit: (e: React.FormEvent) => void;
   onResend: () => void;
   onEditDetails: () => void;
+  onClose: () => void;
 }) {
   return (
     <motion.div
@@ -457,6 +459,9 @@ function SignupOtpModal({
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center px-3"
       style={{ background: "rgba(5,2,20,0.72)", backdropFilter: "blur(6px)" }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <motion.div
         key="signup-otp-card"
@@ -579,7 +584,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const loginFormRef = useRef<HTMLFormElement>(null);
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(() =>
+    searchParams.get("mode") === "signup" ? "signup" : "login",
+  );
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [fullName, setFullName] = useState("");
@@ -602,7 +609,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
   const passwordReset = searchParams.get("passwordReset") === "1";
-  const [showPasswordReset, setShowPasswordReset] = useState(passwordReset);
+  const showPasswordReset = passwordReset;
   function clearLoginCredentials() {
     setLoginIdentifier("");
     setLoginPassword("");
@@ -625,10 +632,6 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
       : glassInput;
 
   // Errors and success messages stay until user acts — no auto-clear timer
-
-  useEffect(() => {
-    setShowPasswordReset(passwordReset);
-  }, [passwordReset]);
 
   useEffect(() => {
     if (resendCountdown <= 0) return;
@@ -1284,6 +1287,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             success={success}
             onSubmit={handleSubmit}
             onResend={handleResendSignupOtp}
+            onClose={() => router.replace("/")}
             onEditDetails={() => {
               setOtpSent(false);
               setOtp("");

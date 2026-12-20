@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ArrowLeft, KeyRound, Eye, EyeOff, Lock, AlertCircle } from "lucide-react";
 import { forgotPasswordApi, verifyOtpApi, resetPasswordApi } from "@/lib/api";
@@ -13,6 +13,7 @@ const inputStyle = {
 };
 
 function ForgotPasswordContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialEmail = (searchParams.get("email") ?? "").trim();
   const [step, setStep] = useState<Step>(() => (initialEmail ? "otp" : "email"));
@@ -114,6 +115,9 @@ function ForgotPasswordContent() {
     <div
       className="fixed inset-0 flex items-center justify-center px-3"
       style={{ background: "radial-gradient(ellipse at 60% 40%, #3b1fa8 0%, #1a0a4a 45%, #0d0520 100%)" }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) router.replace("/login");
+      }}
     >
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.96 }}

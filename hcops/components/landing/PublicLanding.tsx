@@ -144,6 +144,12 @@ export default function PublicLanding() {
             >
               {text("landingLogin")}
             </Link>
+            <Link
+              href="/login?mode=signup"
+              className="hidden rounded-md border border-[#1D4ED8] px-4 py-2 text-sm font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex"
+            >
+              {text("landingSignup")}
+            </Link>
             <button
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] lg:hidden"
@@ -180,6 +186,13 @@ export default function PublicLanding() {
               className="mt-4 flex items-center justify-center rounded-md bg-[#1D4ED8] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1E40AF]"
             >
               {text("landingLogin")}
+            </Link>
+            <Link
+              href="/login?mode=signup"
+              onClick={() => setMenuOpen(false)}
+              className="mt-2 flex items-center justify-center rounded-md border border-[#1D4ED8] px-4 py-3 text-sm font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
+            >
+              {text("landingSignup")}
             </Link>
           </div>
         )}
@@ -224,6 +237,12 @@ export default function PublicLanding() {
                   className="inline-flex items-center justify-center rounded-md border border-white/70 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {text("landingTrackReport")}
+                </Link>
+                <Link
+                  href="/login?mode=signup"
+                  className="inline-flex items-center justify-center rounded-md border border-white/30 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  {text("landingSignup")}
                 </Link>
               </div>
             </div>
@@ -391,6 +410,7 @@ export default function PublicLanding() {
                 </li>
               ))}
               <li><Link href="/login" className="hover:text-white">{text("landingLogin")}</Link></li>
+              <li><Link href="/login?mode=signup" className="hover:text-white">{text("landingSignup")}</Link></li>
               <li><Link href="/citizen/report" className="hover:text-white">{text("landingReportCrime")}</Link></li>
               <li><Link href="/citizen/track" className="hover:text-white">{text("landingTrackReport")}</Link></li>
               <li><Link href="/citizen/traffic" className="hover:text-white">{text("landingSvcTrafficTitle")}</Link></li>
