@@ -509,9 +509,6 @@ export default function PublicLanding() {
                 <h2 className="mt-2 text-3xl font-bold tracking-tight text-white transition-colors hover:text-amber-200">
                   {text("landingTestimonialTitle")}
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-blue-100">
-                  {text("landingTestimonialIntro")}
-                </p>
               </div>
             </div>
 
