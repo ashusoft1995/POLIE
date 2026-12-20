@@ -14,6 +14,7 @@ import {
   Moon,
   Shield,
   ShieldAlert,
+  Star,
   Sun,
   X,
 } from "lucide-react";
@@ -131,54 +132,63 @@ export default function PublicLanding() {
     { title: text("landingSafety4Title"), body: text("landingSafety4") },
   ];
 
-  const journeys = [
+  const testimonials = [
     {
       title: text("landingTestimonialCrimeTitle"),
-      description: text("landingTestimonialCrimeCase"),
+      quote: text("landingTestimonialCrimeQuote"),
       href: "/citizen/report",
+      rating: 5,
     },
     {
       title: text("landingTestimonialTrafficTitle"),
-      description: text("landingTestimonialTrafficCase"),
+      quote: text("landingTestimonialTrafficQuote"),
       href: "/citizen/traffic",
+      rating: 4,
     },
     {
       title: text("landingTestimonialTrackTitle"),
-      description: text("landingTestimonialTrackCase"),
+      quote: text("landingTestimonialTrackQuote"),
       href: "/citizen/track",
+      rating: 5,
     },
     {
       title: text("landingTestimonialMissingTitle"),
-      description: text("landingTestimonialMissingBody"),
+      quote: text("landingTestimonialMissingQuote"),
       href: "/citizen/missing",
+      rating: 4,
     },
     {
       title: text("landingTestimonialAccountTitle"),
-      description: text("landingTestimonialAccountBody"),
+      quote: text("landingTestimonialAccountQuote"),
       href: "/login?mode=signup",
+      rating: 5,
     },
     {
       title: text("landingTestimonialSafetyTitle"),
-      description: text("landingTestimonialSafetyBody"),
+      quote: text("landingTestimonialSafetyQuote"),
       href: "#safety",
+      rating: 4,
     },
     {
       title: text("landingTestimonialNominationTitle"),
-      description: text("landingTestimonialNominationBody"),
+      quote: text("landingTestimonialNominationQuote"),
       href: "/citizen/nomination",
+      rating: 5,
     },
     {
       title: text("landingTestimonialProfileTitle"),
-      description: text("landingTestimonialProfileBody"),
+      quote: text("landingTestimonialProfileQuote"),
       href: "/citizen/profile",
+      rating: 4,
     },
     {
       title: text("landingTestimonialContactTitle"),
-      description: text("landingTestimonialContactBody"),
+      quote: text("landingTestimonialContactQuote"),
       href: "#contact",
+      rating: 5,
     },
   ];
-  const selectedJourney = activeJourney === null ? null : journeys[activeJourney];
+  const selectedTestimonial = activeJourney === null ? null : testimonials[activeJourney];
 
   return (
     <div className={`${fontClass} min-h-screen bg-[#F4F7FB] text-[#243B53] dark:bg-[#0B1220] dark:text-slate-100`}>
@@ -192,16 +202,13 @@ export default function PublicLanding() {
       <div className="h-1 bg-gradient-to-r from-[#078930] via-[#fcd116] to-[#da121a]" aria-hidden />
 
       <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="flex h-[4.5rem] w-full max-w-none items-center justify-between gap-4 px-4 sm:pl-6 sm:pr-0">
-          <a href="#home" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
+        <div className="grid h-[4.5rem] w-full max-w-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:pl-6 sm:pr-0">
+          <a href="#home" aria-label="HCOPS home" className="col-start-1 flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
             <LogoIcon size={44} />
-            <span className="min-w-0">
-              <span className="block text-sm font-bold leading-tight tracking-wide text-[#102A43] dark:text-slate-100">HCOPS</span>
-              <span className="block truncate text-xs text-[#627D98] dark:text-slate-400">{text("landingBrand")}</span>
-            </span>
+            <span className="text-sm font-bold leading-tight tracking-wide text-[#102A43] dark:text-slate-100">HCOPS</span>
           </a>
 
-          <nav className="hidden items-center gap-6 lg:flex" aria-label={text("landingNavHome")}>
+          <nav className="col-start-2 hidden items-center justify-self-center gap-6 lg:flex" aria-label={text("landingNavHome")}>
             {NAV.map((item) => (
               <a
                 key={item.href}
@@ -213,7 +220,7 @@ export default function PublicLanding() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="col-start-3 flex items-center justify-self-end gap-2">
             <div
               className="relative hidden sm:block"
               onMouseEnter={() => setLanguageMenuOpen(true)}
@@ -464,47 +471,92 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="testimonials" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20 dark:bg-slate-950">
+        <section id="testimonials" className="scroll-mt-24 bg-gradient-to-br from-[#102A43] via-[#172554] to-[#064E3B] px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] transition-colors hover:text-[#078930] dark:text-blue-300 dark:hover:text-emerald-300">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300 transition-colors hover:text-amber-300">
                   {text("landingTestimonialEyebrow")}
                 </p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#102A43] transition-colors hover:text-[#1D4ED8] dark:text-slate-100 dark:hover:text-blue-300">
+                <h2 className="mt-2 text-3xl font-bold tracking-tight text-white transition-colors hover:text-amber-200">
                   {text("landingTestimonialTitle")}
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-[#486581] dark:text-slate-300">
+                <p className="mt-3 text-sm leading-6 text-blue-100">
                   {text("landingTestimonialIntro")}
                 </p>
               </div>
             </div>
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {journeys.slice(0, showMoreJourneys ? journeys.length : 6).map((journey, index) => (
+              {testimonials.slice(0, showMoreJourneys ? testimonials.length : 6).map((testimonial, index) => (
                 <motion.button
-                  key={journey.title}
+                  key={testimonial.title}
                   type="button"
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-                  whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.35, delay: index * 0.08 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, x: index % 2 === 0 ? -72 : 72, y: 24, scale: 0.97 }}
+                  whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0, y: 0, scale: 1 }}
+                  whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.01 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.65, delay: (index % 3) * 0.12, ease: [0.22, 1, 0.36, 1] }}
                   onClick={() => setActiveJourney(index)}
                   aria-haspopup="dialog"
-                  aria-label={`${journey.title}. ${text("landingTestimonialOpen")}`}
-                  className="group flex h-full flex-col rounded-2xl border border-[#d9e2ec] border-t-4 border-t-[#1D4ED8] bg-[#F4F7FB] p-6 text-left transition duration-300 hover:-translate-y-1 hover:border-[#078930]/50 hover:border-t-[#078930] hover:bg-white hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] motion-reduce:transform-none dark:border-slate-800 dark:border-t-blue-400 dark:bg-slate-900 dark:hover:border-emerald-500 dark:hover:bg-slate-800"
+                  aria-label={`${testimonial.title}. ${text("landingTestimonialOpen")}`}
+                  className="group flex h-full flex-col rounded-2xl border border-white/60 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 p-6 text-left shadow-lg transition-colors duration-300 hover:border-amber-400 hover:border-t-amber-400 hover:from-amber-50 hover:via-orange-50 hover:to-emerald-50 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
-                  <span className="inline-flex w-fit rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 transition-colors group-hover:bg-emerald-50 group-hover:text-emerald-800 dark:bg-blue-950 dark:text-blue-300 dark:group-hover:bg-emerald-950 dark:group-hover:text-emerald-300">
-                    {text("landingServiceJourney")}
-                  </span>
-                  <span className="mt-4 text-base font-bold text-[#102A43] transition-all group-hover:translate-x-1 group-hover:tracking-wide group-hover:text-[#1D4ED8] dark:text-slate-100 dark:group-hover:text-blue-300">{journey.title}</span>
-                  <span className="mt-2 flex-1 text-sm leading-6 text-[#486581] dark:text-slate-300">
-                    {journey.description}
-                  </span>
-                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] dark:text-blue-300">
+                  <motion.span
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: -14 }}
+                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.12 }}
+                    className="inline-flex w-fit rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors group-hover:bg-amber-50 group-hover:text-amber-800"
+                  >
+                    {text("landingSampleTestimonial")}
+                  </motion.span>
+                  <motion.span
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
+                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.4, delay: (index % 3) * 0.12 + 0.2 }}
+                    className="mt-4 text-base font-bold text-[#102A43] transition-colors group-hover:tracking-wide group-hover:text-[#1D4ED8]"
+                  >
+                    {testimonial.title}
+                  </motion.span>
+                  <motion.span
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.28 }}
+                    className="mt-3 flex items-center gap-0.5"
+                    aria-label={`${testimonial.rating} ${text("landingOutOfFive")}`}
+                  >
+                    {Array.from({ length: 5 }, (_, starIndex) => (
+                      <Star
+                        key={starIndex}
+                        size={15}
+                        aria-hidden="true"
+                        className={starIndex < testimonial.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}
+                      />
+                    ))}
+                    <span className="ml-1 text-xs font-semibold text-slate-600">{testimonial.rating}/5</span>
+                  </motion.span>
+                  <motion.span
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.4, delay: (index % 3) * 0.12 + 0.34 }}
+                    className="mt-2 flex-1 text-sm leading-6 text-[#486581]"
+                  >
+                    “{testimonial.quote}”
+                  </motion.span>
+                  <motion.span
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: -12 }}
+                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.42 }}
+                    className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8]"
+                  >
                     {text("landingTestimonialOpen")}
                     <ArrowRight size={15} aria-hidden="true" />
-                  </span>
+                  </motion.span>
                 </motion.button>
               ))}
             </div>
@@ -545,7 +597,13 @@ export default function PublicLanding() {
               </div>
               <div className="p-5">
                 <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#627D98] dark:text-slate-400">{text("landingAddressLabel")}</dt>
-                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">{text("landingAddress")}</dd>
+                <dd className="mt-2 text-sm leading-6 text-[#334E68] dark:text-slate-300">
+                  {text("landingEmergencyLead")}{" "}
+                  <a href="tel:911" className="font-bold text-[#1D4ED8] underline underline-offset-2 hover:text-[#1E40AF] dark:text-blue-300">
+                    911
+                  </a>
+                  {text("landingEmergencySuffix")}
+                </dd>
               </div>
             </dl>
           </div>
@@ -559,7 +617,6 @@ export default function PublicLanding() {
               <LogoIcon size={40} />
               <p className="text-sm font-bold text-white">HCOPS</p>
             </div>
-            <p className="mt-3 text-sm leading-6">{text("landingBrand")}</p>
             <p className="mt-2 text-sm">{text("landingArea")}</p>
           </div>
           <div>
@@ -580,7 +637,13 @@ export default function PublicLanding() {
           <div>
             <h2 className="text-sm font-semibold text-white">{text("landingFooterContact")}</h2>
             <p className="mt-3 text-sm leading-6">{text("landingChannel")}</p>
-            <p className="mt-3 text-sm leading-6">{text("landingAddress")}</p>
+            <p className="mt-3 text-sm leading-6">
+              {text("landingEmergencyLead")}{" "}
+              <a href="tel:911" className="font-bold text-white underline underline-offset-2">
+                911
+              </a>
+              {text("landingEmergencySuffix")}
+            </p>
           </div>
         </div>
         <div className="border-t border-white/10">
@@ -590,7 +653,7 @@ export default function PublicLanding() {
         </div>
       </footer>
 
-      {selectedJourney && (
+      {selectedTestimonial && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#071525]/70 p-4 backdrop-blur-sm"
           onClick={(event) => {
@@ -613,19 +676,30 @@ export default function PublicLanding() {
               <X size={18} aria-hidden="true" />
             </button>
             <p className="pr-10 text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
-              {text("landingServiceJourney")}
+              {text("landingSampleTestimonial")}
             </p>
             <h2 id="testimonial-dialog-title" className="mt-3 pr-10 text-2xl font-bold text-[#102A43] dark:text-slate-100">
-              {selectedJourney.title}
+              {selectedTestimonial.title}
             </h2>
-            <p className="mt-4 text-sm font-semibold text-[#627D98] dark:text-slate-400">
-              {text("landingTestimonialCaseTitle")}
+            <div className="mt-4 flex items-center gap-0.5" aria-label={`${selectedTestimonial.rating} ${text("landingOutOfFive")}`}>
+              {Array.from({ length: 5 }, (_, starIndex) => (
+                <Star
+                  key={starIndex}
+                  size={17}
+                  aria-hidden="true"
+                  className={starIndex < selectedTestimonial.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}
+                />
+              ))}
+              <span className="ml-1 text-sm font-semibold text-slate-600">{selectedTestimonial.rating}/5</span>
+            </div>
+            <p className="mt-4 rounded-xl bg-[#F4F7FB] p-4 text-sm leading-7 text-[#334E68] dark:bg-slate-800 dark:text-slate-300">
+              “{selectedTestimonial.quote}”
             </p>
-            <p className="mt-2 text-sm leading-7 text-[#334E68] dark:text-slate-300">
-              {selectedJourney.description}
+            <p className="mt-4 text-xs leading-5 text-amber-800 dark:text-amber-300">
+              {text("landingSampleTestimonialDisclaimer")}
             </p>
             <Link
-              href={selectedJourney.href}
+              href={selectedTestimonial.href}
               onClick={() => setActiveJourney(null)}
               className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#078930] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
             >
