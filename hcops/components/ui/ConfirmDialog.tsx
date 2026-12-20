@@ -7,6 +7,8 @@ interface Props {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
+  confirmTone?: "danger" | "primary";
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -16,6 +18,8 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  confirmTone = "danger",
   onConfirm,
   onCancel,
 }: Props) {
@@ -42,14 +46,17 @@ export default function ConfirmDialog({
           >
             <button
               onClick={onCancel}
-              aria-label="Cancel"
+              aria-label={cancelLabel}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition-colors"
             >
               <X size={18} />
             </button>
             <div className="flex items-start gap-4">
-              <div className="p-2 rounded-xl bg-red-50">
-                <AlertTriangle size={22} className="text-red-500" />
+              <div className={`p-2 rounded-xl ${confirmTone === "primary" ? "bg-blue-50" : "bg-red-50"}`}>
+                <AlertTriangle
+                  size={22}
+                  className={confirmTone === "primary" ? "text-blue-600" : "text-red-500"}
+                />
               </div>
               <div>
                 <h2 id="confirm-title" className="font-semibold text-[#1E293B] text-base">
@@ -63,11 +70,15 @@ export default function ConfirmDialog({
                 onClick={onCancel}
                 className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
               >
-                Cancel
+                {cancelLabel}
               </button>
               <button
                 onClick={onConfirm}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors"
+                className={`px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors ${
+                  confirmTone === "primary"
+                    ? "bg-blue-600 hover:bg-blue-700"
+                    : "bg-red-500 hover:bg-red-600"
+                }`}
               >
                 {confirmLabel}
               </button>

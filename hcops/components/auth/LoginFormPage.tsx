@@ -745,6 +745,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         // saveSession writes both sessionStorage AND cookies (for middleware)
         saveSession(accessToken, refreshToken, user);
         clearLoginCredentials();
+        sessionStorage.setItem("hcops_welcome_back", "1");
         // replace = login page removed from history → back button can't return here
         router.replace(roleDashboardMap[user.role] ?? "/");
         return;

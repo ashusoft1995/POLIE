@@ -1,14 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
+import { CheckCircle2, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import Sidebar, { NavItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import ChatAssistant from "@/components/dashboard/ChatAssistant";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import SessionTimeoutDialog from "@/components/ui/SessionTimeoutDialog";
 import { useSessionTimeout } from "@/lib/useSessionTimeout";
 import { isSessionAlive, logoutAndRedirect } from "@/lib/session";
 import { useTheme } from "@/lib/theme-context";
-import { localizeUiLabel } from "@/lib/i18n";
+import { localizeUiLabel, translations } from "@/lib/i18n";
 
 interface Meta { title: string; breadcrumb: string[] }
 
@@ -33,10 +35,22 @@ export default function DashboardShell({
   const [mounted,          setMounted]          = useState(false);
   const [authorized,       setAuthorized]       = useState(true);
   const [displayName,      setDisplayName]      = useState(userName);
+  const [welcomeNotice,    setWelcomeNotice]    = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const pathname = usePathname();
   const router   = useRouter();
   const { lang } = useTheme();
+  const copy     = translations[lang];
   const meta     = metaMap[pathname] ?? fallbackMeta;
+
+  useEffect(() => {
+    if (sessionStorage.getItem("hcops_welcome_back") !== "1") return;
+    const timer = window.setTimeout(() => {
+      sessionStorage.removeItem("hcops_welcome_back");
+      setWelcomeNotice(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     function loadProfileName() {
@@ -100,6 +114,16 @@ export default function DashboardShell({
   // ── Hydration guard ────────────────────────────────────────────
   useEffect(() => { setMounted(true); }, []);
 
+  function requestLogout() {
+    setMobileOpen(false);
+    setLogoutConfirmOpen(true);
+  }
+
+  function confirmLogout() {
+    setLogoutConfirmOpen(false);
+    logoutAndRedirect();
+  }
+
   // ── Back-button prevention after logout ───────────────────────
   useEffect(() => {
     if (!mounted) return;
@@ -125,6 +149,24 @@ export default function DashboardShell({
 
   return (
     <div className="dashboard-shell flex bg-[var(--page-bg)] overflow-hidden">
+      {welcomeNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 top-4 z-[80] flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800 shadow-lg dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+        >
+          <CheckCircle2 size={19} className="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <span className="font-semibold">{copy.welcomeBack}, {displayName}</span>
+          <button
+            type="button"
+            onClick={() => setWelcomeNotice(false)}
+            aria-label={copy.close}
+            className="rounded-md p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* ── Sidebar ── */}
       <div className={`hidden lg:flex flex-col shrink-0 h-full overflow-y-auto sticky top-0 z-30 transition-all duration-300
@@ -139,6 +181,7 @@ export default function DashboardShell({
           onMobileClose={() => setMobileOpen(false)}
           collapsed={mounted ? sidebarCollapsed : false}
           onCollapse={setSidebarCollapsed}
+          onRequestLogout={requestLogout}
         />
       </div>
 
@@ -153,6 +196,7 @@ export default function DashboardShell({
           mobileOpen={mobileOpen}
           onMobileClose={() => setMobileOpen(false)}
           collapsed={false}
+          onRequestLogout={requestLogout}
         />
       </div>
 
@@ -165,6 +209,7 @@ export default function DashboardShell({
             userName={displayName}
             userRole={userRole}
             onMenuClick={() => setMobileOpen(true)}
+            onRequestLogout={requestLogout}
             profileHref={profileHref}
             settingsHref={settingsHref}
             navItems={navItems}
@@ -183,6 +228,16 @@ export default function DashboardShell({
         secondsLeft={secondsLeft}
         onExtend={extendSession}
         onLogout={logoutNow}
+      />
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title={copy.logoutConfirmTitle}
+        message={copy.logoutConfirmMessage}
+        confirmLabel={copy.logout}
+        cancelLabel={copy.cancel}
+        confirmTone="primary"
+        onConfirm={confirmLogout}
+        onCancel={() => setLogoutConfirmOpen(false)}
       />
     </div>
   );

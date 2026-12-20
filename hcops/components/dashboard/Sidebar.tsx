@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { logoutAndRedirect } from "@/lib/session";
 import { profileApi } from "@/lib/api-client";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
@@ -27,6 +26,7 @@ interface Props {
   onMobileClose: () => void;
   collapsed?: boolean;
   onCollapse?: (val: boolean) => void;
+  onRequestLogout: () => void;
 }
 
 function NavLink({
@@ -118,6 +118,7 @@ function SidebarInner({
   collapsed,
   onToggleCollapse,
   onClose,
+  onRequestLogout,
 }: {
   items: NavItem[];
   roleLabel: string;
@@ -127,6 +128,7 @@ function SidebarInner({
   collapsed: boolean;
   onToggleCollapse?: () => void;
   onClose?: () => void;
+  onRequestLogout: () => void;
 }) {
   const initials = userName.split(" ").map(n => n[0]).slice(0, 2).join("");
   const { lang } = useTheme();
@@ -279,9 +281,9 @@ function SidebarInner({
               </div>
             </Link>
             <button
-              onClick={() => { onClose?.(); logoutAndRedirect(); }}
+              onClick={() => { onClose?.(); onRequestLogout(); }}
               title={localizeUiLabel("Sign Out", lang)}
-              className="flex justify-center w-full py-2 rounded-xl transition-colors text-red-400 hover:bg-red-500/10"
+              className="flex justify-center w-full py-2 rounded-xl transition-colors text-blue-500 hover:bg-blue-500/10 dark:text-blue-400"
             >
               <LogOut size={15} />
             </button>
@@ -318,8 +320,8 @@ function SidebarInner({
               </div>
             </Link>
             <button
-              onClick={() => { onClose?.(); logoutAndRedirect(); }}
-              className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
+              onClick={() => { onClose?.(); onRequestLogout(); }}
+              className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-medium text-blue-500 hover:bg-blue-500/10 transition-colors dark:text-blue-400"
             >
               <LogOut size={15} className="shrink-0" />
               <span className="text-xs">{localizeUiLabel("Sign Out", lang)}</span>
@@ -341,6 +343,7 @@ export default function Sidebar({
   onMobileClose,
   collapsed = false,
   onCollapse,
+  onRequestLogout,
 }: Props) {
   return (
     <>
@@ -361,6 +364,7 @@ export default function Sidebar({
           profileHref={profileHref}
           collapsed={collapsed}
           onToggleCollapse={() => onCollapse?.(!collapsed)}
+          onRequestLogout={onRequestLogout}
         />
       </aside>
 
@@ -395,6 +399,7 @@ export default function Sidebar({
                 profileHref={profileHref}
                 collapsed={false}
                 onClose={onMobileClose}
+                onRequestLogout={onRequestLogout}
               />
             </motion.aside>
           </>

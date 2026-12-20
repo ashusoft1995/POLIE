@@ -11,7 +11,6 @@ import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { crimeReportApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi } from "@/lib/api-client";
-import { logoutAndRedirect } from "@/lib/session";
 import type { NavItem } from "@/components/dashboard/Sidebar";
 
 interface Notification {
@@ -68,6 +67,7 @@ interface Props {
   userName: string;
   userRole: string;
   onMenuClick: () => void;
+  onRequestLogout: () => void;
   profileHref?: string;
   settingsHref?: string;
   navItems: NavItem[];
@@ -75,7 +75,7 @@ interface Props {
 
 export default function DashboardHeader({
   pageTitle, breadcrumb, userName, userRole,
-  onMenuClick, profileHref = "#", settingsHref, navItems,
+  onMenuClick, onRequestLogout, profileHref = "#", settingsHref, navItems,
 }: Props) {
   const router = useRouter();
   const { dark, toggleDark, lang, setLang } = useTheme();
@@ -524,9 +524,9 @@ export default function DashboardHeader({
 
                     {/* Logout */}
                     <div className="border-t border-[var(--border)] py-0.5">
-                      <button onClick={() => { setProfileOpen(false); logoutAndRedirect(); }}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-500 hover:bg-red-50 transition-colors">
-                        <LogOut size={14} className="shrink-0" /> {tr.signOut}
+                      <button onClick={() => { setProfileOpen(false); onRequestLogout(); }}
+                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-blue-600 hover:bg-blue-50 transition-colors dark:text-blue-400 dark:hover:bg-blue-900/20">
+                        <LogOut size={14} className="shrink-0 text-blue-600 dark:text-blue-400" /> {tr.signOut}
                       </button>
                     </div>
                   </motion.div>

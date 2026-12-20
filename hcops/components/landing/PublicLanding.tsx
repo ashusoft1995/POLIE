@@ -192,7 +192,7 @@ export default function PublicLanding() {
       <div className="h-1 bg-gradient-to-r from-[#078930] via-[#fcd116] to-[#da121a]" aria-hidden />
 
       <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex h-[4.5rem] w-full max-w-none items-center justify-between gap-4 px-4 sm:pl-6 sm:pr-0">
           <a href="#home" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
             <LogoIcon size={44} />
             <span className="min-w-0">
@@ -213,7 +213,7 @@ export default function PublicLanding() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <div
               className="relative hidden sm:block"
               onMouseEnter={() => setLanguageMenuOpen(true)}
@@ -253,15 +253,6 @@ export default function PublicLanding() {
             </Link>
             <button
               type="button"
-              onClick={toggleDark}
-              aria-label={text(dark ? "landingLightMode" : "landingDarkMode")}
-              title={text(dark ? "landingLightMode" : "landingDarkMode")}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#334E68] transition-colors hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] lg:hidden dark:text-slate-100 dark:hover:bg-slate-800"
               aria-expanded={menuOpen}
               aria-controls="landing-menu"
@@ -269,6 +260,15 @@ export default function PublicLanding() {
             >
               {menuOpen ? <X aria-hidden size={20} /> : <Menu aria-hidden size={20} />}
               <span className="sr-only">{menuOpen ? text("landingCloseMenu") : text("landingOpenMenu")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label={text(dark ? "landingLightMode" : "landingDarkMode")}
+              title={text(dark ? "landingLightMode" : "landingDarkMode")}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#334E68] transition-colors hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
