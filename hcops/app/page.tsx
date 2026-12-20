@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
+import localFont from "next/font/local";
 import PublicLanding from "@/components/landing/PublicLanding";
 
-const notoSans = Noto_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const notoSans = localFont({
+  src: "./fonts/NotoSans-VF.ttf",
+  weight: "100 900",
   variable: "--font-landing",
   display: "swap",
 });
 
-const notoEthiopic = Noto_Sans_Ethiopic({
-  subsets: ["ethiopic"],
-  weight: ["400", "500", "600", "700"],
+const notoEthiopic = localFont({
+  src: "./fonts/NotoSansEthiopic-VF.ttf",
+  weight: "100 900",
   variable: "--font-ethiopic",
   display: "swap",
 });
