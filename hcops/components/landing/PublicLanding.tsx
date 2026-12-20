@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Car,
@@ -12,6 +13,7 @@ import {
   Menu,
   Shield,
   ShieldAlert,
+  Star,
   X,
 } from "lucide-react";
 import { LogoIcon } from "@/components/ui/Logo";
@@ -21,6 +23,7 @@ const NAV = [
   { href: "#home", key: "landingNavHome" },
   { href: "#about", key: "landingNavAbout" },
   { href: "#services", key: "landingNavServices" },
+  { href: "#testimonials", key: "landingNavFeedback" },
   { href: "#contact", key: "landingNavContact" },
 ] as const;
 
@@ -30,28 +33,51 @@ function resolveLang(value: string | undefined): Lang {
   return value?.toLowerCase().startsWith("en") ? "en" : "am";
 }
 
+function subscribeToLanguageChange(callback: () => void) {
+  i18n.on("languageChanged", callback);
+  return () => i18n.off("languageChanged", callback);
+}
+
+function getLanguageSnapshot(): Lang {
+  return resolveLang(i18n.resolvedLanguage || i18n.language);
+}
+
+function getServerLanguageSnapshot(): Lang {
+  return "am";
+}
+
 export default function PublicLanding() {
-  const [lang, setLang] = useState<Lang>("am");
+  const lang = useSyncExternalStore(
+    subscribeToLanguageChange,
+    getLanguageSnapshot,
+    getServerLanguageSnapshot,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTestimonial, setActiveTestimonial] = useState<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const copy = translations[lang];
   const text = (key: CopyKey) => copy[key];
   const fontClass = lang === "am" ? "landing-am" : "landing-en";
 
   useEffect(() => {
-    setLang(resolveLang(i18n.resolvedLanguage || i18n.language));
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
+    document.body.style.overflow = menuOpen || activeTestimonial !== null ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [menuOpen]);
+  }, [menuOpen, activeTestimonial]);
+
+  useEffect(() => {
+    if (activeTestimonial === null) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setActiveTestimonial(null);
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activeTestimonial]);
 
   function setLanguage(next: Lang) {
-    setLang(next);
     void i18n.changeLanguage(next);
-    localStorage.setItem("preferredLanguage", next);
+    localStorage.setItem("hcops_lang", next);
     setMenuOpen(false);
   }
 
@@ -99,6 +125,29 @@ export default function PublicLanding() {
     { title: text("landingSafety3Title"), body: text("landingSafety3") },
     { title: text("landingSafety4Title"), body: text("landingSafety4") },
   ];
+
+  const testimonials = [
+    {
+      title: text("landingTestimonialCrimeTitle"),
+      quote: text("landingTestimonialCrimeQuote"),
+      caseTitle: text("landingTestimonialCrimeCaseTitle"),
+      caseDescription: text("landingTestimonialCrimeCase"),
+    },
+    {
+      title: text("landingTestimonialTrafficTitle"),
+      quote: text("landingTestimonialTrafficQuote"),
+      caseTitle: text("landingTestimonialTrafficCaseTitle"),
+      caseDescription: text("landingTestimonialTrafficCase"),
+    },
+    {
+      title: text("landingTestimonialTrackTitle"),
+      quote: text("landingTestimonialTrackQuote"),
+      caseTitle: text("landingTestimonialTrackCaseTitle"),
+      caseDescription: text("landingTestimonialTrackCase"),
+    },
+  ];
+  const selectedTestimonial =
+    activeTestimonial === null ? null : testimonials[activeTestimonial];
 
   return (
     <div className={`${fontClass} bg-[#F4F7FB] text-[#243B53]`}>
@@ -199,20 +248,26 @@ export default function PublicLanding() {
       </header>
 
       <main id="main">
-        <section id="home" className="relative isolate overflow-hidden bg-[#102A43] text-white scroll-mt-24">
-          <div className="absolute inset-0" aria-hidden>
+        <section
+          aria-label={text("landingBannerCaption")}
+          className="relative h-[170px] w-full overflow-hidden bg-[#102A43] sm:h-[220px] lg:h-[260px]"
+        >
             <Image
-              src="/images/hossana-city.webp"
-              alt=""
+              src="/images/hossana-landing-banner.png"
+              alt={text("landingBannerAlt")}
               fill
               priority
               sizes="100vw"
-              className="object-cover object-center opacity-35"
+              className="object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#071525] via-[#102A43]/92 to-[#102A43]/45" />
-          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#071525]/70 via-transparent to-[#071525]/10" />
+          <p className="absolute bottom-4 left-4 rounded-md bg-[#071525]/60 px-3 py-1.5 text-xs font-semibold tracking-wide text-white backdrop-blur-sm sm:bottom-5 sm:left-8">
+            {text("landingBannerCaption")}
+          </p>
+        </section>
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:py-28">
+        <section id="home" className="scroll-mt-24 bg-[#102A43] text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
             <div>
               <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#fcd116]">
                 <Shield size={14} aria-hidden />
@@ -247,35 +302,43 @@ export default function PublicLanding() {
               </div>
             </div>
 
-            <aside className="rounded-2xl border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur-sm">
-              <div className="overflow-hidden rounded-xl">
-                <Image
-                  src="/images/hossana-city.webp"
-                  alt="Hossana city centre"
-                  width={960}
-                  height={640}
-                  className="h-52 w-full object-cover sm:h-64"
-                />
+            <aside className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-sm sm:p-7">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#fcd116]">
+                <Shield size={22} aria-hidden />
+              </span>
+              <h2 className="mt-4 text-xl font-bold">{text("landingQuickAccessTitle")}</h2>
+              <p className="mt-2 text-sm leading-6 text-[#D9E2EC]">{text("landingQuickAccessBody")}</p>
+              <div className="mt-5 flex items-center gap-3 border-t border-white/15 pt-4 text-sm">
+                <MapPin className="shrink-0 text-[#fcd116]" size={17} aria-hidden />
+                <div>
+                  <p className="text-xs text-[#9FB3C8]">{text("landingAreaLabel")}</p>
+                  <p className="font-semibold">{text("landingArea")}</p>
+                </div>
               </div>
-              <dl className="mt-4 space-y-3 text-sm">
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 shrink-0 text-[#fcd116]" size={16} aria-hidden />
-                  <div>
-                    <dt className="text-[#9FB3C8]">{text("landingAreaLabel")}</dt>
-                    <dd className="font-semibold">{text("landingArea")}</dd>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Shield className="mt-0.5 shrink-0 text-[#fcd116]" size={16} aria-hidden />
-                  <div>
-                    <dt className="text-[#9FB3C8]">HCOPS</dt>
-                    <dd className="font-semibold">{text("landingBrand")}</dd>
-                  </div>
-                </div>
-              </dl>
             </aside>
           </div>
         </section>
+
+        <div className="overflow-hidden border-b border-[#d9e2ec] bg-white py-3.5 text-[#102A43]">
+          <p className="sr-only">{text("landingTickerAccessible")}</p>
+          <motion.div
+            aria-hidden="true"
+            className="flex w-max items-center"
+            animate={prefersReducedMotion ? undefined : { x: ["0%", "-50%"] }}
+            transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
+          >
+            {[0, 1].map((copyIndex) => (
+              <div key={copyIndex} className="flex shrink-0 items-center gap-8 px-4">
+                {[text("landingReportCrime"), text("landingSvcTrafficTitle"), text("landingTrackReport"), text("landingSignup")].map((item, index) => (
+                  <span key={`${copyIndex}-${index}`} className="inline-flex items-center gap-8 text-sm font-semibold">
+                    {item}
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#078930]" />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </motion.div>
+        </div>
 
         <section id="about" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
@@ -361,6 +424,82 @@ export default function PublicLanding() {
           </div>
         </section>
 
+        <section id="testimonials" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
+                  {text("landingTestimonialEyebrow")}
+                </p>
+                <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#102A43]">
+                  {text("landingTestimonialTitle")}
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-[#486581]">
+                  {text("landingTestimonialIntro")}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] px-5 py-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#627D98]">
+                  {text("landingSampleRating")}
+                </p>
+                <div className="mt-2 flex items-center gap-3">
+                  <span className="text-3xl font-bold text-[#102A43]">4.0</span>
+                  <div>
+                    <div className="flex gap-0.5" aria-label={`4 ${text("landingOutOfFive")}`}>
+                      {Array.from({ length: 5 }, (_, index) => (
+                        <Star
+                          key={index}
+                          size={16}
+                          aria-hidden="true"
+                          className={index < 4 ? "fill-amber-400 text-amber-500" : "text-slate-300"}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-[#627D98]">{text("landingOutOfFive")}</p>
+                  </div>
+                </div>
+                <p className="mt-3 max-w-xs text-xs leading-5 text-[#627D98]">
+                  {text("landingSampleRatingDisclaimer")}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {testimonials.map((testimonial, index) => (
+                <motion.button
+                  key={testimonial.title}
+                  type="button"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+                  whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.35, delay: index * 0.08 }}
+                  onClick={() => setActiveTestimonial(index)}
+                  aria-haspopup="dialog"
+                  aria-label={`${testimonial.title}. ${text("landingTestimonialOpen")}`}
+                  className="flex h-full flex-col rounded-2xl border border-[#d9e2ec] bg-[#F4F7FB] p-6 text-left transition hover:-translate-y-1 hover:border-[#1D4ED8]/40 hover:bg-white hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] motion-reduce:transform-none"
+                >
+                  <span className="inline-flex w-fit rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                    {text("landingSampleStory")}
+                  </span>
+                  <span className="mt-4 flex gap-0.5" aria-hidden="true">
+                    {Array.from({ length: 4 }, (_, starIndex) => (
+                      <Star key={starIndex} size={15} className="fill-amber-400 text-amber-500" />
+                    ))}
+                  </span>
+                  <span className="mt-3 text-base font-bold text-[#102A43]">{testimonial.title}</span>
+                  <span className="mt-2 flex-1 text-sm leading-6 text-[#486581]">
+                    “{testimonial.quote}”
+                  </span>
+                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8]">
+                    {text("landingTestimonialOpen")}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section id="contact" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1fr]">
             <div>
@@ -428,6 +567,50 @@ export default function PublicLanding() {
           </p>
         </div>
       </footer>
+
+      {selectedTestimonial && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071525]/70 p-4 backdrop-blur-sm"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setActiveTestimonial(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="testimonial-dialog-title"
+            className="relative w-full max-w-xl rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-2xl sm:p-8"
+          >
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setActiveTestimonial(null)}
+              aria-label={text("landingTestimonialClose")}
+              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#334E68] transition hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <p className="pr-10 text-xs font-bold uppercase tracking-[0.16em] text-amber-800">
+              {text("landingSampleStory")}
+            </p>
+            <h2 id="testimonial-dialog-title" className="mt-3 pr-10 text-2xl font-bold text-[#102A43]">
+              {selectedTestimonial.title}
+            </h2>
+            <p className="mt-4 rounded-xl bg-[#F4F7FB] p-4 text-sm leading-6 text-[#334E68]">
+              “{selectedTestimonial.quote}”
+            </p>
+            <h3 className="mt-6 text-sm font-bold uppercase tracking-wide text-[#627D98]">
+              {selectedTestimonial.caseTitle}
+            </h3>
+            <p className="mt-2 text-sm leading-7 text-[#334E68]">
+              {selectedTestimonial.caseDescription}
+            </p>
+            <p className="mt-5 border-t border-[#d9e2ec] pt-4 text-xs leading-5 text-[#627D98]">
+              {text("landingSampleRatingDisclaimer")}
+            </p>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
