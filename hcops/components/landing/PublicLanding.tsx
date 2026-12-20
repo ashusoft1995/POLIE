@@ -576,44 +576,44 @@ export default function PublicLanding() {
         </section>
       </main>
 
-      <footer className="bg-[#071525] text-[#D9E2EC]">
+      <footer className="bg-[#071525] text-[#D9E2EC] dark:bg-white dark:text-[#334E68]">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
           <div>
             <div className="flex items-center gap-3">
               <LogoIcon size={40} />
-              <p className="text-sm font-bold text-white">HCOPS</p>
+              <p className="text-sm font-bold text-white dark:text-[#102A43]">HCOPS</p>
             </div>
             <p className="mt-2 text-sm">{text("landingArea")}</p>
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">{text("landingFooterLinks")}</h2>
+            <h2 className="text-sm font-semibold text-white dark:text-[#102A43]">{text("landingFooterLinks")}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {NAV.map((item) => (
                 <li key={item.href}>
-                  <a href={item.href} className="hover:text-white">{text(item.key)}</a>
+                  <a href={item.href} className="hover:text-white dark:hover:text-[#1D4ED8]">{text(item.key)}</a>
                 </li>
               ))}
-              <li><Link href="/login" className="hover:text-white">{text("landingLogin")}</Link></li>
-              <li><Link href="/login?mode=signup" className="hover:text-white">{text("landingSignup")}</Link></li>
-              <li><Link href="/citizen/report" className="hover:text-white">{text("landingReportCrime")}</Link></li>
-              <li><Link href="/citizen/track" className="hover:text-white">{text("landingTrackReport")}</Link></li>
-              <li><Link href="/citizen/traffic" className="hover:text-white">{text("landingSvcTrafficTitle")}</Link></li>
+              <li><Link href="/login" className="hover:text-white dark:hover:text-[#1D4ED8]">{text("landingLogin")}</Link></li>
+              <li><Link href="/login?mode=signup" className="hover:text-white dark:hover:text-[#1D4ED8]">{text("landingSignup")}</Link></li>
+              <li><Link href="/citizen/report" className="hover:text-white dark:hover:text-[#1D4ED8]">{text("landingReportCrime")}</Link></li>
+              <li><Link href="/citizen/track" className="hover:text-white dark:hover:text-[#1D4ED8]">{text("landingTrackReport")}</Link></li>
+              <li><Link href="/citizen/traffic" className="hover:text-white dark:hover:text-[#1D4ED8]">{text("landingSvcTrafficTitle")}</Link></li>
             </ul>
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">{text("landingFooterContact")}</h2>
+            <h2 className="text-sm font-semibold text-white dark:text-[#102A43]">{text("landingFooterContact")}</h2>
             <p className="mt-3 text-sm leading-6">{text("landingChannel")}</p>
             <p className="mt-3 text-sm leading-6">
               {text("landingEmergencyLead")}{" "}
-              <a href="tel:911" className="font-bold text-white underline underline-offset-2">
+              <a href="tel:911" className="font-bold text-white underline underline-offset-2 dark:text-[#1D4ED8]">
                 911
               </a>
               {text("landingEmergencySuffix")}
             </p>
           </div>
         </div>
-        <div className="border-t border-white/10">
-          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-[#9FB3C8] sm:px-6">
+        <div className="border-t border-white/10 dark:border-[#d9e2ec]">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-[#9FB3C8] dark:text-[#627D98] sm:px-6">
             © {new Date().getFullYear()} {text("landingBrand")}. {text("landingRights")}
           </p>
         </div>
