@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowRight,
   Car,
@@ -31,6 +31,12 @@ const NAV = [
 ] as const;
 
 type CopyKey = keyof typeof translations.en;
+type LandingTestimonial = {
+  title: string;
+  quote: string;
+  href: string;
+  rating: number;
+};
 
 function resolveLang(value: string | undefined): Lang {
   return value?.toLowerCase().startsWith("en") ? "en" : "am";
@@ -489,75 +495,16 @@ export default function PublicLanding() {
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {testimonials.slice(0, showMoreJourneys ? testimonials.length : 6).map((testimonial, index) => (
-                <motion.button
+                <TestimonialCard
                   key={testimonial.title}
-                  type="button"
-                  initial={prefersReducedMotion ? false : { opacity: 0, x: index % 2 === 0 ? -72 : 72, y: 24, scale: 0.97 }}
-                  whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0, y: 0, scale: 1 }}
-                  whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.01 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.65, delay: (index % 3) * 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  testimonial={testimonial}
+                  index={index}
+                  prefersReducedMotion={prefersReducedMotion}
+                  sampleLabel={text("landingSampleTestimonial")}
+                  readLabel={text("landingTestimonialOpen")}
+                  ratingLabel={text("landingOutOfFive")}
                   onClick={() => setActiveJourney(index)}
-                  aria-haspopup="dialog"
-                  aria-label={`${testimonial.title}. ${text("landingTestimonialOpen")}`}
-                  className="group flex h-full flex-col rounded-2xl border border-white/60 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 p-6 text-left shadow-lg transition-colors duration-300 hover:border-amber-400 hover:border-t-amber-400 hover:from-amber-50 hover:via-orange-50 hover:to-emerald-50 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-                >
-                  <motion.span
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: -14 }}
-                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.12 }}
-                    className="inline-flex w-fit rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors group-hover:bg-amber-50 group-hover:text-amber-800"
-                  >
-                    {text("landingSampleTestimonial")}
-                  </motion.span>
-                  <motion.span
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
-                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.4, delay: (index % 3) * 0.12 + 0.2 }}
-                    className="mt-4 text-base font-bold text-[#102A43] transition-colors group-hover:tracking-wide group-hover:text-[#1D4ED8]"
-                  >
-                    {testimonial.title}
-                  </motion.span>
-                  <motion.span
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.28 }}
-                    className="mt-3 flex items-center gap-0.5"
-                    aria-label={`${testimonial.rating} ${text("landingOutOfFive")}`}
-                  >
-                    {Array.from({ length: 5 }, (_, starIndex) => (
-                      <Star
-                        key={starIndex}
-                        size={15}
-                        aria-hidden="true"
-                        className={starIndex < testimonial.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}
-                      />
-                    ))}
-                    <span className="ml-1 text-xs font-semibold text-slate-600">{testimonial.rating}/5</span>
-                  </motion.span>
-                  <motion.span
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.4, delay: (index % 3) * 0.12 + 0.34 }}
-                    className="mt-2 flex-1 text-sm leading-6 text-[#486581]"
-                  >
-                    “{testimonial.quote}”
-                  </motion.span>
-                  <motion.span
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: -12 }}
-                    whileInView={prefersReducedMotion ? undefined : { opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.35, delay: (index % 3) * 0.12 + 0.42 }}
-                    className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8]"
-                  >
-                    {text("landingTestimonialOpen")}
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </motion.span>
-                </motion.button>
+                />
               ))}
             </div>
             <div className="mt-8 text-center">
@@ -710,6 +657,121 @@ export default function PublicLanding() {
         </div>
       )}
     </div>
+  );
+}
+
+function TestimonialCard({
+  testimonial,
+  index,
+  prefersReducedMotion,
+  sampleLabel,
+  readLabel,
+  ratingLabel,
+  onClick,
+}: {
+  testimonial: LandingTestimonial;
+  index: number;
+  prefersReducedMotion: boolean | null;
+  sampleLabel: string;
+  readLabel: string;
+  ratingLabel: string;
+  onClick: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
+  const horizontalDrift = useTransform(
+    scrollYProgress,
+    [0, 1],
+    index % 2 === 0 ? [-12, 12] : [12, -12],
+  );
+  const verticalDrift = useTransform(
+    scrollYProgress,
+    [0, 1],
+    index % 3 === 0 ? [10, -10] : [-6, 6],
+  );
+  const cardVariants = {
+    hidden: {
+      opacity: 0,
+      x: index % 2 === 0 ? -72 : 72,
+      y: 24,
+      scale: 0.97,
+    },
+    visible: {
+      opacity: 1,
+      x: 0,
+      y: 0,
+      scale: 1,
+      transition: {
+        duration: 0.65,
+        delay: (index % 3) * 0.12,
+        ease: [0.22, 1, 0.36, 1],
+        staggerChildren: 0.08,
+        delayChildren: 0.1,
+      },
+    },
+  };
+  const textVariants = {
+    hidden: { opacity: 0, y: 8 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
+  };
+
+  return (
+    <motion.div
+      ref={cardRef}
+      style={prefersReducedMotion ? undefined : { x: horizontalDrift, y: verticalDrift }}
+      className="h-full"
+    >
+      <motion.button
+        type="button"
+        initial={prefersReducedMotion ? false : "hidden"}
+        whileInView={prefersReducedMotion ? undefined : "visible"}
+        whileHover={prefersReducedMotion ? undefined : { y: -5, scale: 1.01 }}
+        variants={cardVariants}
+        viewport={{ once: true, amount: 0.25 }}
+        onClick={onClick}
+        aria-haspopup="dialog"
+        aria-label={`${testimonial.title}. ${readLabel}`}
+        className="group flex h-full w-full flex-col rounded-2xl border border-white/60 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 p-6 text-left shadow-lg transition-colors duration-300 hover:border-amber-400 hover:border-t-amber-400 hover:from-amber-50 hover:via-orange-50 hover:to-emerald-50 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+      >
+        <motion.span
+          variants={textVariants}
+          className="inline-flex w-fit rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors group-hover:bg-amber-50 group-hover:text-amber-800"
+        >
+          {sampleLabel}
+        </motion.span>
+        <motion.span
+          variants={textVariants}
+          className="mt-4 text-base font-bold text-[#102A43] transition-colors group-hover:tracking-wide group-hover:text-[#1D4ED8]"
+        >
+          {testimonial.title}
+        </motion.span>
+        <motion.span
+          variants={textVariants}
+          className="mt-3 flex items-center gap-0.5"
+          aria-label={`${testimonial.rating} ${ratingLabel}`}
+        >
+          {Array.from({ length: 5 }, (_, starIndex) => (
+            <Star
+              key={starIndex}
+              size={15}
+              aria-hidden="true"
+              className={starIndex < testimonial.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}
+            />
+          ))}
+          <span className="ml-1 text-xs font-semibold text-slate-600">{testimonial.rating}/5</span>
+        </motion.span>
+        <motion.span variants={textVariants} className="mt-2 flex-1 text-sm leading-6 text-[#486581]">
+          “{testimonial.quote}”
+        </motion.span>
+        <motion.span variants={textVariants} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8]">
+          {readLabel}
+          <ArrowRight size={15} aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+    </motion.div>
   );
 }
 
