@@ -380,27 +380,6 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <div className="overflow-hidden border-b border-[#d9e2ec] bg-white py-3.5 text-[#102A43] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-          <p className="sr-only">{text("landingTickerAccessible")}</p>
-          <motion.div
-            aria-hidden="true"
-            className="flex w-max items-center"
-            animate={prefersReducedMotion ? undefined : { x: ["0%", "-50%"] }}
-            transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
-          >
-            {[0, 1].map((copyIndex) => (
-              <div key={copyIndex} className="flex shrink-0 items-center gap-8 px-4">
-                {[text("landingReportCrime"), text("landingSvcTrafficTitle"), text("landingTrackReport"), text("landingSignup")].map((item, index) => (
-                  <span key={`${copyIndex}-${index}`} className="inline-flex items-center gap-8 text-sm font-semibold">
-                    {item}
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#078930]" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </motion.div>
-        </div>
-
         <section id="about" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
             <div>
