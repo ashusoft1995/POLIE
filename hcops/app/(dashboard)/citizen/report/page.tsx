@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
@@ -52,15 +52,6 @@ export default function CrimeReportPage() {
   const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
-
-  useEffect(() => {
-    try {
-      const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
-      if (user.email && !values.reporterEmail) {
-        setFieldValue("reporterEmail", user.email);
-      }
-    } catch { }
-  }, [setFieldValue, values.reporterEmail]);
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
