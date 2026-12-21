@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: polie-hcops-frontend
+    name: polie-frontend
     env: node
     plan: free
     rootDir: hcops

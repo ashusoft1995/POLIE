@@ -22,7 +22,7 @@ services:
       - key: MAIL_PASSWORD
         sync: false
       - key: FRONTEND_URL
-        value: https://hcops.vercel.app
+        value: https://polie-frontend.onrender.com
       - key: SPRING_PROFILES_ACTIVE
         value: production
       - key: SPRING_JPA_HIBERNATE_DDL_AUTO
