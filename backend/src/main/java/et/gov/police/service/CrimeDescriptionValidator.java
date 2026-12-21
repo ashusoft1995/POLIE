@@ -1,9 +1,12 @@
 package et.gov.police.service;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Locale;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
+@Component
 public final class CrimeDescriptionValidator {
     private static final Pattern WORDS = Pattern.compile("[\\p{L}\\p{N}]+");
     private static final Pattern REPEATED_CHARACTER = Pattern.compile("(.)\\1{5,}", Pattern.DOTALL);
