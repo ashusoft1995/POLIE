@@ -179,7 +179,7 @@ export default function TrackReportPage() {
       >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="relative max-h-[calc(100dvh-1rem)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[var(--page-bg)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-4"
+        className="relative max-h-[88dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto rounded-2xl bg-[var(--page-bg)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-4"
       >
       <div className="mx-auto max-w-3xl space-y-3">
         <div>

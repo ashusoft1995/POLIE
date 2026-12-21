@@ -90,7 +90,7 @@ export default function Modal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[9000] flex items-end sm:items-center justify-center sm:px-4 pb-0 sm:pb-4">
+        <div className="fixed inset-0 z-[9000] flex items-center justify-center px-3 py-4 sm:px-4">
           {/* Backdrop */}
           <motion.div
             key="backdrop"
@@ -102,7 +102,7 @@ export default function Modal({
             onClick={onClose}
           />
 
-          {/* Panel — slides up on mobile, scales in on desktop */}
+          {/* Panel stays inset on phones and scrolls independently when content is long. */}
           <motion.div
             ref={panelRef}
             key="panel"
@@ -111,15 +111,14 @@ export default function Modal({
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 440, damping: 34, mass: 0.8 }}
             className={`
-              relative w-full ${sizeMap[size]}
+              relative w-[calc(100%-1rem)] sm:w-full ${sizeMap[size]}
               bg-[var(--card-bg)] shadow-2xl overflow-hidden
-              border border-[var(--border)]
-              rounded-t-2xl sm:rounded-2xl
+              border border-[var(--border)] rounded-2xl
             `}
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
-            style={{ maxHeight: "92dvh" }}
+            style={{ maxHeight: "88dvh" }}
           >
             {/* Top accent gradient bar */}
             <div className={`h-[3px] w-full bg-gradient-to-r ${a.bar}`} />
@@ -155,7 +154,7 @@ export default function Modal({
             <div
               className="overflow-y-auto px-5 py-4"
               style={{
-                maxHeight: "calc(92dvh - 90px)",
+                maxHeight: "calc(88dvh - 90px)",
                 scrollbarWidth: "thin",
                 scrollbarColor: "var(--border) transparent",
               }}
