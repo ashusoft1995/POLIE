@@ -609,6 +609,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
   const [showForgot, setShowForgot] = useState(false);
   const sessionExpired = searchParams.get("expired") === "1";
   const passwordReset = searchParams.get("passwordReset") === "1";
+  const accountActivated = searchParams.get("accountActivated") === "1";
   const showPasswordReset = passwordReset;
   function clearLoginCredentials() {
     setLoginIdentifier("");
@@ -1185,7 +1186,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           </div>
 
           <AnimatePresence>
-            {(success || (mode === "login" && showPasswordReset)) && (
+            {(success || (mode === "login" && (showPasswordReset || accountActivated))) && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
@@ -1194,7 +1195,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 className="flex items-center gap-2 rounded-lg border border-green-300/30 bg-green-500/15 px-3 py-2 text-[10px] sm:text-[11px] text-green-200"
               >
                 <CheckCircle size={13} className="shrink-0" />
-                {success || "Your password was changed. Sign in with your new password."}
+                {success || (accountActivated
+                  ? "Your officer account is activated. Sign in with your badge number or email and new password."
+                  : "Your password was changed. Sign in with your new password.")}
               </motion.div>
             )}
           </AnimatePresence>
