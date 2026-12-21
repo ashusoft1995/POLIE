@@ -24,6 +24,9 @@ import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationM
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
+import FormStepIndicator from "@/components/forms/FormStepIndicator";
+import FormReviewSummary from "@/components/forms/FormReviewSummary";
+import { validateFields } from "@/lib/hooks/useFormValidation";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
 
@@ -50,6 +53,12 @@ const validationRules = {
   isUrgent: () => null,
 };
 
+const stepFields: Array<Array<keyof typeof initialValues>> = [
+  ["reporterName", "reporterPhone", "reporterEmail", "reporterAddress"],
+  ["crimeType", "description", "incidentLocation", "incidentDate"],
+  [],
+];
+
 export default function CrimeReportPage() {
   const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -58,6 +67,7 @@ export default function CrimeReportPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const {
     submissions,
@@ -109,11 +119,25 @@ export default function CrimeReportPage() {
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step < 2) {
+      continueForm();
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
+  }
+
+  function continueForm() {
+    const fields = stepFields[step];
+    fields.forEach(setFieldTouched);
+    if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    setStep(current => Math.min(current + 1, 2));
   }
 
   return (
@@ -124,7 +148,7 @@ export default function CrimeReportPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={16} /> New Crime Report
           </button>
         )}
@@ -186,8 +210,10 @@ export default function CrimeReportPage() {
         </motion.section>
 
         {/* Form Section */}
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="md" accent="green">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="sm" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
+              <FormStepIndicator currentStep={step} steps={["Your information", "Incident details", "Review & submit"]} />
+              {step === 0 && (
               <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
                 <FormInput
                   label="Full Name"
@@ -228,7 +254,10 @@ export default function CrimeReportPage() {
                   error={touched.reporterAddress ? errors.reporterAddress : undefined}
                 />
               </FormGroup>
+              )}
 
+              {step === 1 && (
+                <>
               <FormGroup title="Incident Details" twoColumn className="!space-y-3 !p-3">
                 <FormSelect
                   label="Crime Type"
@@ -289,8 +318,29 @@ export default function CrimeReportPage() {
               />
 
               <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+                </>
+              )}
 
-              <div className="flex gap-2 pt-4">
+              {step === 2 && (
+                <FormReviewSummary sections={[
+                  { title: "Your Information", fields: [
+                    { label: "Full Name", value: values.reporterName },
+                    { label: "Phone", value: values.reporterPhone },
+                    { label: "Email", value: values.reporterEmail },
+                    { label: "Address", value: values.reporterAddress },
+                  ] },
+                  { title: "Incident Details", fields: [
+                    { label: "Crime Type", value: values.crimeType.replace(/_/g, " ") },
+                    { label: "Date & Time", value: values.incidentDate },
+                    { label: "Location", value: values.incidentLocation },
+                    { label: "Description", value: values.description },
+                    { label: "Suspect Description", value: values.suspectDescription },
+                    { label: "Evidence Photos", value: evidenceImages.length ? `${evidenceImages.length} attached` : "None" },
+                  ] },
+                ]} />
+              )}
+
+              <div className="flex flex-wrap gap-2 pt-2">
                 <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">
                   {localizeUiLabel("Save Draft", lang)}
                 </button>
@@ -301,10 +351,13 @@ export default function CrimeReportPage() {
                 >
                   {localizeUiLabel("Cancel", lang)}
                 </button>
-                <FormButton fullWidth size="lg" state={state} loadingText="Submitting…">
-                  <FileText size={16} />
-                  Submit Report
-                </FormButton>
+                {step > 0 && <button type="button" onClick={() => setStep(current => current - 1)} className="btn-secondary text-sm">{localizeUiLabel("Back", lang)}</button>}
+                {step < 2
+                  ? <button type="button" onClick={continueForm} className="btn-primary bg-blue-600 px-4 py-2 text-sm hover:bg-blue-700">{localizeUiLabel("Continue", lang)}</button>
+                  : <FormButton fullWidth size="md" state={state} loadingText="Submitting…" className="!bg-[#2563EB] hover:!bg-[#1D4ED8]">
+                      <FileText size={16} />
+                      Submit Report
+                    </FormButton>}
               </div>
             </Form>
       </Modal>
@@ -317,7 +370,7 @@ export default function CrimeReportPage() {
         referenceLabel="Case Number"
         reference={caseNumber}
         onClose={() => setSubmitted(false)}
-        onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
+        onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }}
         newLabel="New Report"
       />
 

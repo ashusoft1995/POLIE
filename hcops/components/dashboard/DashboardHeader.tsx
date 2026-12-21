@@ -5,12 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu, Bell, Search, LogOut, ChevronDown,
   Sun, Moon, UserCircle,
-  X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck, RefreshCw,
+  X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck, RefreshCw, CheckCircle2,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, missingPersonApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi } from "@/lib/api-client";
+import { crimeReportApi, missingPersonApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
+import type { CitizenReportStatus } from "@/lib/api-client";
 import type { NavItem } from "@/components/dashboard/Sidebar";
 
 interface Notification {
@@ -144,7 +145,57 @@ export default function DashboardHeader({
   const fetchNotifications = useCallback(async () => {
     const items: Notification[] = [];
     const token = typeof window !== "undefined" ? sessionStorage.getItem("hcops_token") : null;
-    if (!token || isCitizen) { setNotifs(items); return; }
+    if (!token) { setNotifs(items); return; }
+
+    if (isCitizen) {
+      try {
+        const reports = await citizenReportsApi.getMine();
+        reports
+          .filter(report => !["PENDING", "ACTIVE"].includes(report.status.toUpperCase()))
+          .slice(0, 8)
+          .forEach((report: CitizenReportStatus) => {
+            const status = report.status.toUpperCase();
+            const statusLabel = status.replace(/_/g, " ").toLowerCase();
+            const isComplete = ["APPROVED", "AWARDED", "RESOLVED", "CLOSED", "FOUND_SAFE"].includes(status);
+            const isRejected = ["REJECTED", "FOUND_DECEASED"].includes(status);
+            const isForwarded = status === "ASSIGNED";
+            const title = isForwarded
+              ? "Case Forwarded"
+              : ["APPROVED", "AWARDED"].includes(status)
+                ? "Case Approved"
+                : ["RESOLVED", "CLOSED", "FOUND_SAFE"].includes(status)
+                  ? "Report Completed"
+                  : isRejected ? "Report Status Rejected" : "Report Status Updated";
+            items.push({
+              id: `citizen-report-${report.referenceNumber}-${status}`,
+              title,
+              body: isForwarded
+                ? `Your ${report.type.toLowerCase()} ${report.referenceNumber} has been forwarded to an officer.`
+                : `Your ${report.type.toLowerCase()} ${report.referenceNumber} status is now ${statusLabel}.`,
+              time: timeAgo(report.submittedAt),
+              read: false,
+              color: isRejected ? "pink" : isComplete ? "green" : isForwarded ? "blue" : "yellow",
+              icon: isRejected ? AlertTriangle : isComplete ? CheckCircle2 : FileText,
+            });
+          });
+
+        const seenIds = readSeenNotificationIds();
+        if (notifOpenRef.current) {
+          items.forEach(item => seenIds.add(item.id));
+          saveSeenNotificationIds(seenIds);
+        }
+        setNotifs(previous => {
+          const previousRead = new Map(previous.map(item => [item.id, item.read]));
+          return items.map(item => ({
+            ...item,
+            read: seenIds.has(item.id) || previousRead.get(item.id) || false,
+          }));
+        });
+      } catch (error) {
+        console.error("Could not load citizen report status notifications.", error);
+      }
+      return;
+    }
 
     let role = "";
     try {

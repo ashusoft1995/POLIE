@@ -10,6 +10,28 @@ export interface FormErrors {
   [field: string]: string;
 }
 
+export function validateFields<T extends Record<string, unknown>>(
+  values: T,
+  rules: ValidationRules,
+  fields: readonly (keyof T)[],
+): Partial<Record<keyof T, string>> {
+  const errors: Partial<Record<keyof T, string>> = {};
+  for (const field of fields) {
+    const rule = rules[String(field)];
+    if (!rule) continue;
+
+    const validators = Array.isArray(rule) ? rule : [rule];
+    for (const validator of validators) {
+      const error = validator(values[field], values);
+      if (error) {
+        errors[field] = error;
+        break;
+      }
+    }
+  }
+  return errors;
+}
+
 export function useFormValidation<T extends Record<string, any>>(
   initialValues: T,
   rules: ValidationRules

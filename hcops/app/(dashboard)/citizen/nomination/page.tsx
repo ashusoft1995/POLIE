@@ -13,6 +13,9 @@ import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions 
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
+import FormStepIndicator from "@/components/forms/FormStepIndicator";
+import FormReviewSummary from "@/components/forms/FormReviewSummary";
+import { validateFields } from "@/lib/hooks/useFormValidation";
 
 const initialValues = {
   nominatorName: "",
@@ -43,6 +46,12 @@ const validationRules = {
   impact: (v: string) => v.length < 20 ? "Impact must be at least 20 characters" : null,
 };
 
+const stepFields: Array<Array<keyof typeof initialValues>> = [
+  ["nominatorName", "nominatorPhone", "nominatorEmail"],
+  ["officerName", "department", "category", "incidentDate", "reason", "impact"],
+  [],
+];
+
 export default function NominationPage() {
   const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -51,6 +60,7 @@ export default function NominationPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [step, setStep] = useState(0);
   const {
     submissions,
     loading: submissionsLoading,
@@ -95,11 +105,25 @@ export default function NominationPage() {
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step < 2) {
+      continueForm();
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
+  }
+
+  function continueForm() {
+    const fields = stepFields[step];
+    fields.forEach(setFieldTouched);
+    if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    setStep(current => Math.min(current + 1, 2));
   }
 
   return (
@@ -110,7 +134,7 @@ export default function NominationPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> Nominate an Officer
           </button>
         )}
@@ -152,14 +176,18 @@ export default function NominationPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="md" accent="green">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="sm" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormStepIndicator currentStep={step} steps={["Your information", "Nomination details", "Review & submit"]} />
+          {step === 0 && (
           <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
             <FormInput label="Your Phone" required type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} />
             <FormInput label="Your Email" type="email" value={values.nominatorEmail} onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")} error={touched.nominatorEmail ? errors.nominatorEmail : undefined} hint="Optional" className="col-span-2" />
           </FormGroup>
+          )}
 
+          {step === 1 && (
           <FormGroup title="Officer Details" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Officer Name" required value={values.officerName} onChange={(e) => setFieldValue("officerName", e.target.value)} onBlur={() => setFieldTouched("officerName")} error={touched.officerName ? errors.officerName : undefined} />
             <FormSelect label="Department" required value={values.department} onChange={(e) => setFieldValue("department", e.target.value)} onBlur={() => setFieldTouched("department")} error={touched.department ? errors.department : undefined}>
@@ -183,11 +211,33 @@ export default function NominationPage() {
             <FormTextarea label="Reason (min 30 chars)" required rows={3} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
             <FormTextarea label="Impact (min 20 chars)" required rows={2} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
           </FormGroup>
+          )}
 
-          <div className="flex gap-2 pt-4">
+          {step === 2 && (
+            <FormReviewSummary sections={[
+              { title: "Your Information", fields: [
+                { label: "Your Name", value: values.nominatorName },
+                { label: "Your Phone", value: values.nominatorPhone },
+                { label: "Your Email", value: values.nominatorEmail },
+              ] },
+              { title: "Nomination Details", fields: [
+                { label: "Officer Name", value: values.officerName },
+                { label: "Department", value: values.department },
+                { label: "Category", value: values.category },
+                { label: "Date of Service", value: values.incidentDate },
+                { label: "Reason", value: values.reason },
+                { label: "Impact", value: values.impact },
+              ] },
+            ]} />
+          )}
+
+          <div className="flex flex-wrap gap-2 pt-2">
             <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">{localizeUiLabel("Save Draft", lang)}</button>
             <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
-            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Nomination</FormButton>
+            {step > 0 && <button type="button" onClick={() => setStep(current => current - 1)} className="btn-secondary text-sm">{localizeUiLabel("Back", lang)}</button>}
+            {step < 2
+              ? <button type="button" onClick={continueForm} className="btn-primary bg-blue-600 px-4 py-2 text-sm hover:bg-blue-700">{localizeUiLabel("Continue", lang)}</button>
+              : <FormButton fullWidth size="md" state={state} loadingText="Submitting…" className="!bg-[#2563EB] hover:!bg-[#1D4ED8]"><FileText size={16} />Submit Nomination</FormButton>}
           </div>
         </Form>
       </Modal>
@@ -202,7 +252,7 @@ export default function NominationPage() {
       message="Thank you for nominating an officer!"
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setStep(0); setShowForm(true); }}
       newLabel="New Nomination"
     />
     </>

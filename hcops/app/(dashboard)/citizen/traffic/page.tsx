@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
-import { Form, FormGroup, FormInput, LocationInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
+import { Form, FormGroup, FormInput, LocationInput, FormSelect, FormTextarea, FormCheckbox, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Draft } from "@/components/formSections";
@@ -16,6 +16,9 @@ import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
+import FormStepIndicator from "@/components/forms/FormStepIndicator";
+import FormReviewSummary from "@/components/forms/FormReviewSummary";
+import { validateFields } from "@/lib/hooks/useFormValidation";
 
 const initialValues = {
   reporterName: "",
@@ -50,6 +53,12 @@ const validationRules = {
   },
 };
 
+const stepFields: Array<Array<keyof typeof initialValues>> = [
+  ["reporterName", "reporterPhone", "reporterEmail"],
+  ["incidentType", "vehicleType", "licensePlate", "driverDescription", "injuriesFlag", "description", "incidentLocation", "incidentDate"],
+  [],
+];
+
 function toTrafficDraft(draft: { values: Record<string, unknown>; savedAt: string }): Draft {
   const fieldsFilled = Object.values(draft.values).filter(Boolean).length;
   const incidentType = draft.values.incidentType;
@@ -75,6 +84,7 @@ export default function TrafficPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const [realDrafts, setRealDrafts] = useState<Draft[]>([]);
   const {
@@ -163,11 +173,25 @@ export default function TrafficPage() {
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step < 2) {
+      continueForm();
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
+  }
+
+  function continueForm() {
+    const fields = stepFields[step];
+    fields.forEach(setFieldTouched);
+    if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    setStep(current => Math.min(current + 1, 2));
   }
 
   return (
@@ -178,7 +202,7 @@ export default function TrafficPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button onClick={() => { resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> New Traffic Report
           </button>
         )}
@@ -224,14 +248,19 @@ export default function TrafficPage() {
         <DraftManager drafts={realDrafts} onEdit={handleResumeDraft} onDelete={handleDeleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="md" accent="blue">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="sm" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormStepIndicator currentStep={step} steps={["Your information", "Incident details", "Review & submit"]} />
+          {step === 0 && (
           <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Full Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
             <FormInput label="Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
             <FormInput label="Email (optional)" type="email" value={values.reporterEmail} onChange={(e) => setFieldValue("reporterEmail", e.target.value)} onBlur={() => setFieldTouched("reporterEmail")} error={touched.reporterEmail ? errors.reporterEmail : undefined} />
           </FormGroup>
+          )}
 
+          {step === 1 && (
+            <>
           <FormGroup title="Incident Details" twoColumn className="!space-y-3 !p-3">
             <FormSelect label="Incident Type" required value={values.incidentType} onChange={(e) => setFieldValue("incidentType", e.target.value)} onBlur={() => setFieldTouched("incidentType")} error={touched.incidentType ? errors.incidentType : undefined}>
               <option value="">Select…</option>
@@ -252,13 +281,40 @@ export default function TrafficPage() {
             <LocationInput required value={values.incidentLocation} onChange={(value) => setFieldValue("incidentLocation", value)} onBlur={() => setFieldTouched("incidentLocation")} error={touched.incidentLocation ? errors.incidentLocation : undefined} />
             <FormTextarea label="Driver Description" required rows={2} value={values.driverDescription} onChange={(e) => setFieldValue("driverDescription", e.target.value)} onBlur={() => setFieldTouched("driverDescription")} error={touched.driverDescription ? errors.driverDescription : undefined} className="col-span-2" />
             <FormTextarea label="Description (min 30 chars)" required rows={3} value={values.description} onChange={(e) => setFieldValue("description", e.target.value)} onBlur={() => setFieldTouched("description")} error={touched.description ? errors.description : undefined} className="col-span-2" />
+            <FormCheckbox label="Were there any injuries?" checked={values.injuriesFlag} onChange={(e) => setFieldValue("injuriesFlag", e.target.checked)} className="col-span-2" />
           </FormGroup>
 
           <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+            </>
+          )}
 
-          <div className="flex gap-2 pt-4">
+          {step === 2 && (
+            <FormReviewSummary sections={[
+              { title: "Your Information", fields: [
+                { label: "Full Name", value: values.reporterName },
+                { label: "Phone", value: values.reporterPhone },
+                { label: "Email", value: values.reporterEmail },
+              ] },
+              { title: "Incident Details", fields: [
+                { label: "Incident Type", value: values.incidentType },
+                { label: "Incident Date", value: values.incidentDate },
+                { label: "Vehicle Type", value: values.vehicleType },
+                { label: "License Plate", value: values.licensePlate },
+                { label: "Location", value: values.incidentLocation },
+                { label: "Driver Description", value: values.driverDescription },
+                { label: "Description", value: values.description },
+                { label: "Injuries", value: values.injuriesFlag ? "Yes" : "No" },
+                { label: "Evidence Photos", value: evidenceImages.length ? `${evidenceImages.length} attached` : "None" },
+              ] },
+            ]} />
+          )}
+
+          <div className="flex flex-wrap gap-2 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
-            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
+            {step > 0 && <button type="button" onClick={() => setStep(current => current - 1)} className="btn-secondary text-sm">{localizeUiLabel("Back", lang)}</button>}
+            {step < 2
+              ? <button type="button" onClick={continueForm} className="btn-primary bg-blue-600 px-4 py-2 text-sm hover:bg-blue-700">{localizeUiLabel("Continue", lang)}</button>
+              : <FormButton fullWidth size="md" state={state} loadingText="Submitting…" className="!bg-[#2563EB] hover:!bg-[#1D4ED8]"><FileText size={16} />Submit Report</FormButton>}
           </div>
         </Form>
       </Modal>
@@ -273,7 +329,7 @@ export default function TrafficPage() {
       message="Your traffic report has been received."
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }}
       newLabel="New Report"
     />
     </>

@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Eye, Trash2, Download, Search, ChevronUp, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Eye, Trash2, Download, Search, ChevronUp, ChevronDown, Star } from "lucide-react";
 import { localizeUiLabel, localizeUiMessage } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 
@@ -67,6 +67,67 @@ const STATUS_LABEL: Record<string, string> = {
   found_deceased: "Found Deceased",
   action_required: "Action Required",
 };
+
+function CitizenRating({ caseNumber }: { caseNumber: string }) {
+  const [storageKey, setStorageKey] = useState<string | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+  const [storageError, setStorageError] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      let scope = "citizen";
+      try {
+        const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+        scope = String(user.id ?? user.email?.trim().toLowerCase() ?? user.username?.trim() ?? "citizen");
+      } catch (error) {
+        console.error("Could not read the citizen account for its local rating.", error);
+      }
+
+      const key = `hcops_citizen_rating:${encodeURIComponent(scope)}:${encodeURIComponent(caseNumber)}`;
+      setStorageKey(key);
+      try {
+        const saved = Number(localStorage.getItem(key));
+        setRating(Number.isInteger(saved) && saved >= 1 && saved <= 5 ? saved : null);
+      } catch (error) {
+        console.error("Could not load the saved local case rating.", error);
+        setStorageError(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [caseNumber]);
+
+  function saveRating(value: number) {
+    setRating(value);
+    if (!storageKey) return;
+    try {
+      localStorage.setItem(storageKey, String(value));
+      setStorageError(false);
+    } catch (error) {
+      console.error("Could not save the local case rating.", error);
+      setStorageError(true);
+    }
+  }
+
+  return (
+    <div className="min-w-[118px]">
+      <div className="flex items-center gap-0.5">
+        {Array.from({ length: 5 }, (_, index) => {
+          const value = index + 1;
+          return (
+            <button key={value} type="button" onClick={() => saveRating(value)}
+              aria-label={`Rate ${value} out of 5 stars`} aria-pressed={rating === value}
+              className="rounded p-0.5 text-amber-500 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-amber-500">
+              <Star size={14} fill={rating !== null && value <= rating ? "currentColor" : "none"} />
+            </button>
+          );
+        })}
+      </div>
+      <p role="status" className={`mt-0.5 text-[10px] ${storageError ? "text-red-600" : "text-[var(--muted)]"}`}>
+        {storageError ? "Could not save on this device." : rating ? `Your rating: ${rating}/5` : "Rate this completed report"}
+      </p>
+    </div>
+  );
+}
 
 export default function RecentSubmissions({
   submissions, onView, onDelete, onDownload,
@@ -164,6 +225,9 @@ export default function RecentSubmissions({
                     {onView && <button onClick={() => onView(s)} title={localizeUiLabel("View", lang)} aria-label={localizeUiLabel("View", lang)} className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors"><Eye size={14} /></button>}
                     {onDownload && s.status !== "draft" && <button onClick={() => onDownload(s)} title={localizeUiLabel("Download", lang)} aria-label={localizeUiLabel("Download", lang)} className="p-1.5 rounded-lg hover:bg-green-100 text-green-600 transition-colors"><Download size={14} /></button>}
                     {onDelete && s.status === "draft" && <button onClick={() => onDelete(s.id)} title={localizeUiLabel("Delete", lang)} aria-label={localizeUiLabel("Delete", lang)} className="p-1.5 rounded-lg hover:bg-red-100 text-red-600 transition-colors"><Trash2 size={14} /></button>}
+                    {s.caseNumber && ["approved", "awarded", "resolved", "closed", "found_safe"].includes(s.status) && (
+                      <CitizenRating caseNumber={s.caseNumber} />
+                    )}
                   </div>
                 </td>
               </tr>

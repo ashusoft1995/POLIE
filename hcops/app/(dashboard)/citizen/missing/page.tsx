@@ -14,6 +14,9 @@ import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationM
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
+import FormStepIndicator from "@/components/forms/FormStepIndicator";
+import FormReviewSummary from "@/components/forms/FormReviewSummary";
+import { validateFields } from "@/lib/hooks/useFormValidation";
 
 const initialValues = {
   reporterName: "",
@@ -63,6 +66,12 @@ const validationRules = {
   distinguishingFeatures: (v: string) => !v ? "Distinguishing features are required" : null,
 };
 
+const stepFields: Array<Array<keyof typeof initialValues>> = [
+  ["reporterName", "reporterPhone", "reporterRelation"],
+  ["missingName", "age", "gender", "lastSeenLocation", "lastSeenDate", "physicalDescription", "distinguishingFeatures"],
+  [],
+];
+
 export default function MissingPersonPage() {
   const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -71,6 +80,7 @@ export default function MissingPersonPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const {
     submissions,
@@ -122,11 +132,25 @@ export default function MissingPersonPage() {
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step < 2) {
+      continueForm();
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
+  }
+
+  function continueForm() {
+    const fields = stepFields[step];
+    fields.forEach(setFieldTouched);
+    if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    setStep(current => Math.min(current + 1, 2));
   }
 
   return (
@@ -137,7 +161,7 @@ export default function MissingPersonPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> Report Missing Person
           </button>
         )}
@@ -179,8 +203,10 @@ export default function MissingPersonPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="md" accent="green">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="sm" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormStepIndicator currentStep={step} steps={["Your information", "Missing person details", "Review & submit"]} />
+          {step === 0 && (
           <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
             <FormInput label="Your Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
@@ -192,7 +218,10 @@ export default function MissingPersonPage() {
               <option>Concerned Citizen</option>
             </FormSelect>
           </FormGroup>
+          )}
 
+          {step === 1 && (
+            <>
           <FormGroup title="Missing Person Details" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Missing Person Name" required value={values.missingName} onChange={(e) => setFieldValue("missingName", e.target.value)} onBlur={() => setFieldTouched("missingName")} error={touched.missingName ? errors.missingName : undefined} />
             <FormInput label="Age" required type="number" min={1} max={99} step={1} value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
@@ -209,11 +238,36 @@ export default function MissingPersonPage() {
           </FormGroup>
 
           <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+            </>
+          )}
 
-          <div className="flex gap-2 pt-4">
+          {step === 2 && (
+            <FormReviewSummary sections={[
+              { title: "Your Information", fields: [
+                { label: "Your Name", value: values.reporterName },
+                { label: "Your Phone", value: values.reporterPhone },
+                { label: "Your Relation", value: values.reporterRelation },
+              ] },
+              { title: "Missing Person Details", fields: [
+                { label: "Name", value: values.missingName },
+                { label: "Age", value: values.age },
+                { label: "Gender", value: values.gender },
+                { label: "Last Seen Location", value: values.lastSeenLocation },
+                { label: "Last Seen Date", value: values.lastSeenDate },
+                { label: "Physical Description", value: values.physicalDescription },
+                { label: "Distinguishing Features", value: values.distinguishingFeatures },
+                { label: "Evidence Photos", value: evidenceImages.length ? `${evidenceImages.length} attached` : "None" },
+              ] },
+            ]} />
+          )}
+
+          <div className="flex flex-wrap gap-2 pt-2">
             <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">{localizeUiLabel("Save Draft", lang)}</button>
             <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
-            <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
+            {step > 0 && <button type="button" onClick={() => setStep(current => current - 1)} className="btn-secondary text-sm">{localizeUiLabel("Back", lang)}</button>}
+            {step < 2
+              ? <button type="button" onClick={continueForm} className="btn-primary bg-blue-600 px-4 py-2 text-sm hover:bg-blue-700">{localizeUiLabel("Continue", lang)}</button>
+              : <FormButton fullWidth size="md" state={state} loadingText="Submitting…" className="!bg-[#2563EB] hover:!bg-[#1D4ED8]"><FileText size={16} />Submit Report</FormButton>}
           </div>
         </Form>
       </Modal>
@@ -228,7 +282,7 @@ export default function MissingPersonPage() {
       message="Your missing person report has been received."
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }}
       newLabel="New Report"
     />
     </>
