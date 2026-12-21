@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Car, TrendingUp, Download, FileText, RefreshCw, AlertTriangle } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { trafficApi } from "@/lib/api-client";
+import { employeeApi, trafficApi } from "@/lib/api-client";
 
 type TrafficReport = {
   id: number;
@@ -17,11 +17,27 @@ type TrafficReport = {
   fatalitiesCount: number;
   status: string;
   citizenNumber?: string | null;
+  description?: string;
+  officerNotes?: string;
+  assignedOfficer?: { id: number; fullName?: string; username?: string } | null;
+};
+
+type TrafficOfficer = {
+  id: number;
+  fullName?: string;
+  username?: string;
+  enabled?: boolean;
 };
 
 export default function TrafficReportsPage() {
   const [reports, setReports]   = useState<TrafficReport[]>([]);
+  const [officers, setOfficers] = useState<TrafficOfficer[]>([]);
+  const [officerId, setOfficerId] = useState<number | null>(null);
   const [loading, setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [assignedOnly, setAssignedOnly] = useState(false);
+  const [statusDrafts, setStatusDrafts] = useState<Record<number, string>>({});
+  const [notes, setNotes] = useState<Record<number, string>>({});
   const [toasts, setToasts]     = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -31,17 +47,76 @@ export default function TrafficReportsPage() {
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
-      const data = await trafficApi.getAll();
-      setReports(data as TrafficReport[]);
-    } catch {
-      addToast("error", "Failed to load traffic reports.");
+      const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      const id = sessionUser.id ? Number(sessionUser.id) : null;
+      setOfficerId(id);
+      const reportsRequest = assignedOnly
+        ? id
+          ? trafficApi.getByOfficer(id)
+          : Promise.reject(new Error("Your traffic officer account could not be identified."))
+        : trafficApi.getAll();
+      const [reportsResult, officersResult] = await Promise.allSettled([
+        reportsRequest,
+        employeeApi.getByRole("TRAFFIC"),
+      ]);
+      if (reportsResult.status === "fulfilled") {
+        const data = reportsResult.value as TrafficReport[];
+        setReports(data);
+        setStatusDrafts(Object.fromEntries(data.map((report) => [report.id, report.status])));
+      } else {
+        setReports([]);
+        setLoadError(reportsResult.reason instanceof Error
+          ? reportsResult.reason.message
+          : "Failed to load traffic reports.");
+      }
+      if (officersResult.status === "fulfilled") {
+        setOfficers((officersResult.value as TrafficOfficer[]).filter((officer) => officer.enabled !== false));
+      } else {
+        setOfficers([]);
+        addToast("error", "Could not load active traffic officers for assignment.");
+      }
+    } catch (error) {
+      setReports([]);
+      setLoadError(error instanceof Error ? error.message : "Failed to load traffic reports.");
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, assignedOnly]);
 
-  useEffect(() => { fetchReports(); }, [fetchReports]);
+  useEffect(() => { void Promise.resolve().then(fetchReports); }, [fetchReports]);
+
+  async function assignOfficer(report: TrafficReport, assignedOfficerId: string) {
+    if (!assignedOfficerId) return;
+    try {
+      const updated = await trafficApi.assign(report.id, Number(assignedOfficerId)) as TrafficReport;
+      setReports((items) => items.flatMap((item) => {
+        if (item.id !== updated.id) return [item];
+        if (assignedOnly && updated.assignedOfficer?.id !== officerId) return [];
+        return [updated];
+      }));
+      setStatusDrafts((items) => ({ ...items, [updated.id]: updated.status }));
+      addToast("success", `${updated.reportNumber} assigned to the traffic officer.`);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not assign the traffic report.");
+    }
+  }
+
+  async function updateReportStatus(report: TrafficReport) {
+    try {
+      const updated = await trafficApi.updateStatus(
+        report.id,
+        statusDrafts[report.id] ?? report.status,
+        notes[report.id],
+      ) as TrafficReport;
+      setReports((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setNotes((items) => ({ ...items, [report.id]: "" }));
+      addToast("success", `${updated.reportNumber} status updated.`);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not update the traffic report.");
+    }
+  }
 
   function handleDownload(rep: TrafficReport) {
     const csv = [
@@ -72,11 +147,21 @@ export default function TrafficReportsPage() {
             <h2 className="text-xl font-bold text-[var(--navy)]">Traffic Reports</h2>
             <p className="text-sm text-[var(--slate)]">Real traffic incident reports from the database.</p>
           </div>
-          <button onClick={fetchReports}
-            className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAssignedOnly((value) => !value)}
+              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--slate)] hover:bg-[var(--surface2)]"
+            >
+              {assignedOnly ? "Show all reports" : "My assignments"}
+            </button>
+            <button onClick={fetchReports}
+              aria-label="Refresh traffic reports"
+              className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+            </button>
+          </div>
         </div>
+        {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
 
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           {[
@@ -126,9 +211,11 @@ export default function TrafficReportsPage() {
                           {rep.location} · {rep.incidentDate?.split("T")[0] ?? "—"}
                         </p>
                         <p className="text-xs text-[var(--muted)] mt-0.5 font-mono">{rep.reportNumber}</p>
+                        <p className="mt-1 text-xs text-[var(--slate)]">{rep.description}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                      <span className="badge badge-blue">{rep.status.replace(/_/g, " ")}</span>
                       {rep.fatalitiesCount > 0 && (
                         <span className="badge badge-red">{rep.fatalitiesCount} fatal</span>
                       )}
@@ -142,6 +229,64 @@ export default function TrafficReportsPage() {
                         <Download size={13} /> Download
                       </motion.button>
                     </div>
+                  </div>
+                  <div className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 md:grid-cols-2">
+                    <label className="text-xs font-semibold text-[var(--slate)]">
+                      Assigned Traffic Officer
+                      <select
+                        value={rep.assignedOfficer?.id ?? ""}
+                        onChange={(event) => void assignOfficer(rep, event.target.value)}
+                        className="input mt-1 w-full"
+                      >
+                        <option value="">Select an officer…</option>
+                        {officers.map((officer) => (
+                          <option key={officer.id} value={officer.id}>
+                            {officer.fullName ?? officer.username ?? `Officer ${officer.id}`}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {rep.assignedOfficer?.id === officerId ? (
+                      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                        <label className="text-xs font-semibold text-[var(--slate)]">
+                          Update status
+                          <select
+                            value={statusDrafts[rep.id] ?? rep.status}
+                            onChange={(event) => setStatusDrafts((items) => ({
+                              ...items,
+                              [rep.id]: event.target.value,
+                            }))}
+                            className="input mt-1 w-full"
+                          >
+                            {["PENDING", "UNDER_REVIEW", "ASSIGNED", "INVESTIGATING", "RESOLVED", "CLOSED"].map((status) => (
+                              <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="text-xs font-semibold text-[var(--slate)]">
+                          Investigation note
+                          <input
+                            value={notes[rep.id] ?? ""}
+                            onChange={(event) => setNotes((items) => ({ ...items, [rep.id]: event.target.value }))}
+                            className="input mt-1 w-full"
+                            maxLength={1000}
+                          />
+                        </label>
+                        <button
+                          onClick={() => void updateReportStatus(rep)}
+                          disabled={(statusDrafts[rep.id] ?? rep.status) === rep.status && !notes[rep.id]}
+                          className="btn-primary disabled:opacity-50"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="self-center text-xs text-[var(--muted)]">
+                        {rep.assignedOfficer
+                          ? `Assigned to ${rep.assignedOfficer.fullName ?? rep.assignedOfficer.username ?? "another officer"}.`
+                          : "Assign an officer before updating this report."}
+                      </p>
+                    )}
                   </div>
                 </motion.div>
               </StaggerChild>

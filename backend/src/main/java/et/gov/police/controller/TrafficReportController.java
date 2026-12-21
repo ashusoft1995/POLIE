@@ -8,6 +8,8 @@ import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 import et.gov.police.service.CitizenReportSubmitterResolver;
 import et.gov.police.service.TrafficReportService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -69,22 +71,31 @@ public class TrafficReportController {
     }
 
     @PostMapping("/{id}/assign/{officerId}")
-    public ResponseEntity<ApiResponse<TrafficReport>> assign(@PathVariable Long id, @PathVariable Long officerId) {
+    @PreAuthorize("hasAnyRole('TRAFFIC', 'POLICE_HEAD', 'SYSTEM_ADMIN')")
+    public ResponseEntity<ApiResponse<TrafficReport>> assign(
+            @PathVariable Long id,
+            @PathVariable Long officerId,
+            Authentication authentication) {
         try {
-            return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.assignOfficer(id, officerId)));
+            User assignedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
+            return ResponseEntity.ok(new ApiResponse<>(
+                    true, "OK", trafficReportService.assignOfficer(id, officerId, assignedBy)));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('TRAFFIC', 'POLICE_HEAD', 'SYSTEM_ADMIN')")
     public ResponseEntity<ApiResponse<TrafficReport>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,
-            @RequestParam(required = false) String notes) {
+            @RequestParam(required = false) String notes,
+            Authentication authentication) {
         try {
+            User updatedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
             TrafficReport report = trafficReportService.updateStatus(
-                id, TrafficReport.ReportStatus.valueOf(status.toUpperCase()), notes);
+                id, TrafficReport.ReportStatus.valueOf(status.toUpperCase()), notes, updatedBy);
             return ResponseEntity.ok(new ApiResponse<>(true, "OK", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
@@ -92,7 +103,16 @@ public class TrafficReportController {
     }
 
     @GetMapping("/officer/{officerId}")
-    public ResponseEntity<ApiResponse<List<TrafficReport>>> getOfficerReports(@PathVariable Long officerId) {
-        return ResponseEntity.ok(new ApiResponse<>(true, "OK", trafficReportService.getOfficerReports(officerId)));
+    @PreAuthorize("hasAnyRole('TRAFFIC', 'POLICE_HEAD', 'SYSTEM_ADMIN')")
+    public ResponseEntity<ApiResponse<List<TrafficReport>>> getOfficerReports(
+            @PathVariable Long officerId,
+            Authentication authentication) {
+        try {
+            User requestedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
+            return ResponseEntity.ok(new ApiResponse<>(
+                    true, "OK", trafficReportService.getOfficerReports(officerId, requestedBy)));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
+        }
     }
 }

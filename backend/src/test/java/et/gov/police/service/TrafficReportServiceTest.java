@@ -2,9 +2,11 @@ package et.gov.police.service;
 
 import et.gov.police.dto.TrafficReportRequest;
 import et.gov.police.exception.ValidationException;
+import et.gov.police.model.Role;
 import et.gov.police.model.TrafficReport;
 import et.gov.police.model.User;
 import et.gov.police.repository.TrafficReportRepository;
+import et.gov.police.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,12 +14,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +32,8 @@ class TrafficReportServiceTest {
     private TrafficReportRepository trafficReportRepository;
     @Mock
     private EmailService emailService;
+    @Mock
+    private UserRepository userRepository;
     @InjectMocks
     private TrafficReportService trafficReportService;
 
@@ -65,5 +73,61 @@ class TrafficReportServiceTest {
 
         assertThrows(ValidationException.class, () -> trafficReportService.submitReport(request, new User()));
         verify(trafficReportRepository, never()).save(any(TrafficReport.class));
+    }
+
+    @Test
+    void assignsTrafficReportToActiveTrafficOfficer() {
+        User assigningOfficer = user(2L, Role.TRAFFIC);
+        User assignedOfficer = user(3L, Role.TRAFFIC);
+        assignedOfficer.setFullName("Traffic Officer");
+        TrafficReport report = report();
+        when(trafficReportRepository.findById(7L)).thenReturn(Optional.of(report));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(assignedOfficer));
+        when(trafficReportRepository.save(report)).thenReturn(report);
+
+        TrafficReport assigned = trafficReportService.assignOfficer(7L, 3L, assigningOfficer);
+
+        assertSame(assignedOfficer, assigned.getAssignedOfficer());
+        assertEquals(TrafficReport.ReportStatus.ASSIGNED, assigned.getStatus());
+        verify(trafficReportRepository).save(report);
+    }
+
+    @Test
+    void returnsOnlyReportsAssignedToRequestedTrafficOfficer() {
+        User officer = user(3L, Role.TRAFFIC);
+        User requestingOfficer = user(3L, Role.TRAFFIC);
+        List<TrafficReport> assignedReports = List.of(report());
+        when(userRepository.findById(3L)).thenReturn(Optional.of(officer));
+        when(trafficReportRepository.findByAssignedOfficerOrderBySubmittedAtDesc(officer))
+                .thenReturn(assignedReports);
+
+        assertSame(assignedReports, trafficReportService.getOfficerReports(3L, requestingOfficer));
+        verify(trafficReportRepository).findByAssignedOfficerOrderBySubmittedAtDesc(officer);
+    }
+
+    @Test
+    void trafficOfficerCannotReadAnotherOfficersReports() {
+        User requestingOfficer = user(2L, Role.TRAFFIC);
+
+        assertThrows(ValidationException.class,
+                () -> trafficReportService.getOfficerReports(3L, requestingOfficer));
+        verifyNoInteractions(userRepository, trafficReportRepository);
+    }
+
+    private TrafficReport report() {
+        TrafficReport report = new TrafficReport();
+        report.setReportNumber("TRF-7");
+        report.setReporterName("Citizen");
+        report.setReporterEmail("citizen@example.com");
+        report.setStatus(TrafficReport.ReportStatus.PENDING);
+        return report;
+    }
+
+    private User user(Long id, Role role) {
+        User user = new User();
+        user.setId(id);
+        user.setRole(role);
+        user.setEnabled(true);
+        return user;
     }
 }

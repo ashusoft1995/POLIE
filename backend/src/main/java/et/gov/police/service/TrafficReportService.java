@@ -2,8 +2,10 @@ package et.gov.police.service;
 
 import et.gov.police.dto.TrafficReportRequest;
 import et.gov.police.model.TrafficReport;
+import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.TrafficReportRepository;
+import et.gov.police.repository.UserRepository;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -22,6 +25,8 @@ public class TrafficReportService {
 
     @Autowired
     private TrafficReportRepository trafficReportRepository;
+    @Autowired
+    private UserRepository userRepository;
     @Autowired
     private EmailService emailService;
 
@@ -99,24 +104,74 @@ public class TrafficReportService {
         return trafficReportRepository.findByStatusOrderBySubmittedAtDesc(status);
     }
 
-    public TrafficReport assignOfficer(Long id, Long officerId) {
+    public TrafficReport assignOfficer(Long id, Long officerId, User assignedBy) {
+        if (assignedBy == null || !assignedBy.isEnabled()
+                || !canManageReports(assignedBy.getRole())) {
+            throw new ValidationException(
+                    "An active Traffic Officer, Police Head, or System Admin is required to assign reports.");
+        }
         TrafficReport r = getReportById(id);
+        User officer = userRepository.findById(officerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Traffic officer not found."));
+        if (officer.getRole() != Role.TRAFFIC || !officer.isEnabled()) {
+            throw new ValidationException("The selected user is not an active Traffic Officer.");
+        }
+        r.setAssignedOfficer(officer);
         r.setAssignedAt(LocalDateTime.now());
-        return trafficReportRepository.save(r);
-    }
-
-    public TrafficReport updateStatus(Long id, TrafficReport.ReportStatus status, String notes) {
-        TrafficReport r = getReportById(id);
-        r.setStatus(status);
-        if (notes != null) r.setOfficerNotes(notes);
+        r.setStatus(TrafficReport.ReportStatus.ASSIGNED);
         TrafficReport saved = trafficReportRepository.save(r);
         notifyReporter(saved, "Traffic report update",
-                "Your report " + saved.getReportNumber() + " status is " + status.name().replace("_", " ") + ".");
+                "Your report " + saved.getReportNumber() + " was assigned to Traffic Officer "
+                        + officer.getFullName() + ".");
         return saved;
     }
 
-    public List<TrafficReport> getOfficerReports(Long officerId) {
-        return trafficReportRepository.findAll(Sort.by("submittedAt").descending());
+    public TrafficReport updateStatus(
+            Long id, TrafficReport.ReportStatus status, String notes, User updatedBy) {
+        if (status == null) {
+            throw new ValidationException("A valid traffic report status is required.");
+        }
+        if (updatedBy == null || !updatedBy.isEnabled()
+                || !canManageReports(updatedBy.getRole())) {
+            throw new ValidationException("An active Traffic Officer, Police Head, or System Admin is required.");
+        }
+        TrafficReport r = getReportById(id);
+        if (updatedBy.getRole() == Role.TRAFFIC
+                && (r.getAssignedOfficer() == null
+                || !Objects.equals(r.getAssignedOfficer().getId(), updatedBy.getId()))) {
+            throw new ValidationException("Only the assigned Traffic Officer can update this report.");
+        }
+        boolean statusChanged = r.getStatus() != status;
+        r.setStatus(status);
+        if (notes != null) r.setOfficerNotes(notes.trim());
+        TrafficReport saved = trafficReportRepository.save(r);
+        if (statusChanged) {
+            notifyReporter(saved, "Traffic report update",
+                    "Your report " + saved.getReportNumber() + " status is "
+                            + status.name().replace("_", " ") + ".");
+        }
+        return saved;
+    }
+
+    public List<TrafficReport> getOfficerReports(Long officerId, User requestedBy) {
+        if (requestedBy == null || !requestedBy.isEnabled()
+                || !canManageReports(requestedBy.getRole())) {
+            throw new ValidationException("An active Traffic Officer, Police Head, or System Admin is required.");
+        }
+        if (requestedBy.getRole() == Role.TRAFFIC
+                && !Objects.equals(requestedBy.getId(), officerId)) {
+            throw new ValidationException("Traffic Officers can only view reports assigned to themselves.");
+        }
+        User officer = userRepository.findById(officerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Traffic officer not found."));
+        if (officer.getRole() != Role.TRAFFIC || !officer.isEnabled()) {
+            throw new ValidationException("The selected user is not an active Traffic Officer.");
+        }
+        return trafficReportRepository.findByAssignedOfficerOrderBySubmittedAtDesc(officer);
+    }
+
+    private boolean canManageReports(Role role) {
+        return role == Role.TRAFFIC || role == Role.POLICE_HEAD || role == Role.SYSTEM_ADMIN;
     }
 
     private void notifyReporter(TrafficReport report, String title, String details) {

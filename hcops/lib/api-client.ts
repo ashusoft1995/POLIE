@@ -297,7 +297,11 @@ export const nominationApi = {
 export const trafficApi = {
   getAll:      ()           => api.get<any[]>("/api/traffic-reports"),
   getByStatus: (s: string)  => api.get<any[]>(`/api/traffic-reports/status/${s}`),
+  getByOfficer:(id: number) => api.get<any[]>(`/api/traffic-reports/officer/${id}`),
   submit:      (body: Record<string, unknown>) => api.post<{ reportNumber: string }>("/api/traffic-reports", body),
+  assign:      (id: number, officerId: number) => api.post<any>(`/api/traffic-reports/${id}/assign/${officerId}`),
+  updateStatus:(id: number, status: string, notes?: string) =>
+    api.put<any>(`/api/traffic-reports/${id}/status?status=${status}${notes ? `&notes=${encodeURIComponent(notes)}` : ""}`),
 };
 
 // Court referrals
