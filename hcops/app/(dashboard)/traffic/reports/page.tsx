@@ -134,7 +134,7 @@ export default function TrafficReportsPage() {
 
   const stats = {
     total:      reports.length,
-    accidents:  reports.length,
+    open:       reports.filter((report) => !["RESOLVED", "CLOSED"].includes(report.status)).length,
     injuries:   reports.reduce((s, r) => s + (r.injuredCount ?? 0), 0),
     fatalities: reports.reduce((s, r) => s + (r.fatalitiesCount ?? 0), 0),
   };
@@ -147,35 +147,36 @@ export default function TrafficReportsPage() {
             <h2 className="text-xl font-bold text-[var(--navy)]">Traffic Reports</h2>
             <p className="text-sm text-[var(--slate)]">Real traffic incident reports from the database.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full sm:w-auto items-center gap-2">
             <button
               onClick={() => setAssignedOnly((value) => !value)}
-              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--slate)] hover:bg-[var(--surface2)]"
+              aria-pressed={assignedOnly}
+              className="min-h-11 flex-1 sm:flex-none rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--slate)] hover:bg-[var(--surface2)]"
             >
               {assignedOnly ? "Show all reports" : "My assignments"}
             </button>
             <button onClick={fetchReports}
               aria-label="Refresh traffic reports"
-              className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
+              className="min-h-11 min-w-11 flex items-center justify-center rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
         </div>
         {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
 
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <StaggerParent className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: "Total Reports", value: stats.total,      icon: FileText,       color: "text-blue-600"    },
-            { label: "Incidents",     value: stats.accidents,  icon: Car,            color: "text-[var(--green)]" },
+            { label: "Open Incidents",value: stats.open,       icon: Car,            color: "text-[var(--green)]" },
             { label: "Total Injuries",value: stats.injuries,   icon: TrendingUp,     color: "text-amber-600"   },
             { label: "Fatalities",    value: stats.fatalities, icon: AlertTriangle,  color: "text-red-600"     },
           ].map(s => (
             <StaggerChild key={s.label}>
-              <motion.div whileHover={{ y: -3 }} className="card p-5">
+              <motion.div whileHover={{ y: -3 }} className="card p-4 sm:p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-[var(--slate)] uppercase tracking-wide mb-1">{s.label}</p>
-                    <p className={`text-3xl font-extrabold ${s.color}`}>{s.value}</p>
+                    <p className={`text-2xl sm:text-3xl font-extrabold ${s.color}`}>{s.value}</p>
                   </div>
                   <s.icon size={22} className={s.color} />
                 </div>
@@ -189,14 +190,14 @@ export default function TrafficReportsPage() {
         ) : reports.length === 0 ? (
           <div className="card p-12 text-center">
             <Car size={32} className="mx-auto mb-2 text-[var(--muted)]" />
-            <p className="text-sm text-[var(--slate)]">No traffic reports yet.</p>
+            <p className="text-sm text-[var(--slate)]">{assignedOnly ? "No reports are assigned to you yet." : "No traffic reports yet."}</p>
           </div>
         ) : (
           <StaggerParent className="space-y-3">
             {reports.map(rep => (
               <StaggerChild key={rep.id}>
-                <motion.div whileHover={{ x: 3 }} className="card p-5">
-                  <div className="flex items-start justify-between gap-4">
+                <motion.div whileHover={{ x: 3 }} className="card p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                         rep.fatalitiesCount > 0 ? "bg-red-50 text-red-600" :
@@ -207,15 +208,15 @@ export default function TrafficReportsPage() {
                       </div>
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-[var(--navy)] truncate">{rep.incidentType}</h4>
-                        <p className="text-xs text-[var(--slate)]">
+                        <p className="text-xs text-[var(--slate)] break-words">
                           {rep.location} · {rep.incidentDate?.split("T")[0] ?? "—"}
                         </p>
-                        <p className="text-xs text-[var(--muted)] mt-0.5 font-mono">{rep.reportNumber}</p>
-                        <p className="mt-1 text-xs text-[var(--slate)]">{rep.description}</p>
+                        <p className="text-xs text-[var(--muted)] mt-0.5 font-mono break-all">{rep.reportNumber}</p>
+                        {rep.description && <p className="mt-1 text-xs text-[var(--slate)] line-clamp-3">{rep.description}</p>}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                      <span className="badge badge-blue">{rep.status.replace(/_/g, " ")}</span>
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-start sm:justify-end">
+                      <span className="badge badge-blue">{rep.status?.replace(/_/g, " ") ?? "Unknown"}</span>
                       {rep.fatalitiesCount > 0 && (
                         <span className="badge badge-red">{rep.fatalitiesCount} fatal</span>
                       )}
@@ -225,7 +226,8 @@ export default function TrafficReportsPage() {
                       <motion.button
                         whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                         onClick={() => handleDownload(rep)}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
+                        aria-label={`Download ${rep.reportNumber}`}
+                        className="min-h-10 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
                         <Download size={13} /> Download
                       </motion.button>
                     </div>
@@ -275,7 +277,7 @@ export default function TrafficReportsPage() {
                         <button
                           onClick={() => void updateReportStatus(rep)}
                           disabled={(statusDrafts[rep.id] ?? rep.status) === rep.status && !notes[rep.id]}
-                          className="btn-primary disabled:opacity-50"
+                          className="btn-primary min-h-11 disabled:opacity-50"
                         >
                           Save
                         </button>

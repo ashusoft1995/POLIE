@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDateString } from "@/lib/useDateString";
 import Link from "next/link";
-import { AlertTriangle, FilePlus, BarChart2, ArrowRight, Clock, Car } from "lucide-react";
+import { AlertTriangle, BarChart2, ArrowRight, Car } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import LocalizedText from "@/components/LocalizedText";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -83,7 +83,7 @@ export default function TrafficDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent Accidents */}
         <ScrollReveal variant="slideLeft">
-          <div className="card p-5">
+          <div className="card p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold text-[var(--navy)]">📋 <LocalizedText text="Recent Accidents" /></h3>
@@ -101,10 +101,12 @@ export default function TrafficDashboard() {
                       <Car size={16} className="text-yellow-600" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[var(--navy)] truncate">{a.incidentType} · {a.location}</p>
+                      <p className="text-sm font-semibold text-[var(--navy)] break-words">{a.incidentType} · {a.location}</p>
                       <p className="text-xs text-[var(--slate)]">{a.incidentDate ? new Date(a.incidentDate).toLocaleDateString() : "Date unavailable"} · {a.injuredCount ?? 0} injuries · {a.fatalitiesCount ?? 0} fatalities</p>
                     </div>
-                    <StatusBadge label={a.status?.replaceAll("_", " ") ?? "Unknown"} />
+                    <div className="shrink-0">
+                      <StatusBadge label={a.status?.replaceAll("_", " ") ?? "Unknown"} />
+                    </div>
                   </div>
                 </StaggerChild>
               ))}
@@ -115,7 +117,7 @@ export default function TrafficDashboard() {
 
         {/* Weekly Trend */}
         <ScrollReveal variant="slideRight">
-          <div className="card p-5">
+          <div className="card p-4 sm:p-5">
             <h3 className="text-sm font-bold text-[var(--navy)] mb-1">📈 <LocalizedText text="Weekly Trend" /></h3>
             <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Accidents per day this week" /></p>
             <ResponsiveContainer width="100%" height={180}>
@@ -133,15 +135,14 @@ export default function TrafficDashboard() {
 
       {/* Quick Actions */}
       <ScrollReveal variant="fadeUp">
-        <div className="card p-5">
+        <div className="card p-4 sm:p-5">
           <h3 className="text-sm font-bold text-[var(--navy)] mb-1">⚡ <LocalizedText text="Quick Actions" /></h3>
           <p className="text-xs text-[var(--slate)] mb-4"><LocalizedText text="Common traffic management tasks" /></p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: "Report Accident", href: "/traffic/report", color: "bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800", icon: AlertTriangle },
-              { label: "View Incidents", href: "/traffic/incidents", color: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800", icon: Car },
-              { label: "Generate Report", href: "/traffic/reports", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: BarChart2 },
-              { label: "Manage Violations", href: "/traffic/violations", color: "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800", icon: FilePlus },
+              { label: "Register Incident", href: "/traffic/register", color: "bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800", icon: AlertTriangle },
+              { label: "Accident Records", href: "/traffic/accidents", color: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800", icon: Car },
+              { label: "Traffic Reports", href: "/traffic/reports", color: "bg-green-50 dark:bg-green-900/20 text-[var(--green)] border-green-200 dark:border-green-800", icon: BarChart2 },
             ].map(a => (
               <Link
                 key={a.label}

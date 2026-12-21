@@ -15,6 +15,7 @@ export default function TrafficProfilePage() {
         bio:        "Traffic Officer responsible for accident reporting, vehicle registration, and road safety enforcement across Hossana City.",
       }}
       storageKey="hcops_profile_traffic"
+      adminControls
     />
   );
 }

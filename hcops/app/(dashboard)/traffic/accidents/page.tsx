@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import ScrollReveal, { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
-import FormField from "@/components/ui/FormField";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { trafficApi } from "@/lib/api-client";
 
@@ -163,7 +162,7 @@ export default function TrafficAccidentsPage() {
               <p className="text-sm text-[var(--slate)]">Real-time traffic incidents stored in the database.</p>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={fetchReports}
+              <button onClick={fetchReports} aria-label="Refresh accident reports"
                 className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
                 <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               </button>
@@ -177,7 +176,7 @@ export default function TrafficAccidentsPage() {
         </ScrollReveal>
 
         {/* KPI strip */}
-        <StaggerParent className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerParent className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: "Total Reports", value: reports.length,     icon: AlertCircle },
             { label: "Vehicles",      value: reports.length,     icon: Car         },
@@ -185,11 +184,11 @@ export default function TrafficAccidentsPage() {
             { label: "Fatalities",    value: totals.fatalities,  icon: Users       },
           ].map(s => (
             <StaggerChild key={s.label}>
-              <motion.div whileHover={{ y: -3 }} className="card p-5">
+              <motion.div whileHover={{ y: -3 }} className="card p-4 sm:p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-[var(--slate)] uppercase tracking-wide mb-1">{s.label}</p>
-                    <p className="text-3xl font-extrabold text-[var(--navy)]"><CountUp to={s.value} /></p>
+                    <p className="text-2xl sm:text-3xl font-extrabold text-[var(--navy)]"><CountUp to={s.value} /></p>
                   </div>
                   <s.icon size={22} className="text-[var(--green)]" />
                 </div>
@@ -199,24 +198,40 @@ export default function TrafficAccidentsPage() {
         </StaggerParent>
 
         {/* Filters */}
-        <div className="card p-4 flex flex-wrap gap-3">
+        <div className="card p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1 min-w-[180px]">
             <AlertCircle size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
             <input type="search" placeholder="Search by ref, location, type…"
+              aria-label="Search accident reports"
               value={search} onChange={e => setSearch(e.target.value)}
               className="input pl-9 w-full text-sm" />
           </div>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input text-sm w-auto">
+          <label className="sm:w-52">
+            <span className="sr-only">Filter by status</span>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input text-sm w-full">
             <option value="All">All Statuses</option>
             <option value="PENDING">Pending</option>
+            <option value="UNDER_REVIEW">Under review</option>
             <option value="ASSIGNED">Assigned</option>
             <option value="INVESTIGATING">Investigating</option>
             <option value="RESOLVED">Resolved</option>
             <option value="CLOSED">Closed</option>
-          </select>
+            </select>
+          </label>
         </div>
 
         {/* List */}
+        {!loading && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--slate)]" aria-live="polite">
+            <p>Showing <span className="font-semibold text-[var(--navy)]">{filtered.length}</span> of {reports.length} reports</p>
+            {(search || statusFilter !== "All") && (
+              <button type="button" onClick={() => { setSearch(""); setStatusFilter("All"); }}
+                className="font-semibold text-[var(--green)] hover:underline">
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <div className="card p-12 text-center text-[var(--muted)] text-sm">Loading reports…</div>
         ) : filtered.length === 0 ? (
@@ -230,25 +245,25 @@ export default function TrafficAccidentsPage() {
           <StaggerParent className="space-y-3">
             {filtered.map(r => (
               <StaggerChild key={r.id}>
-                <motion.div whileHover={{ x: 3, boxShadow: "0 8px 24px -6px rgba(0,0,0,0.1)" }} className="card p-5">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
+                <motion.div whileHover={{ x: 3, boxShadow: "0 8px 24px -6px rgba(0,0,0,0.1)" }} className="card p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                         r.fatalitiesCount > 0 ? "bg-red-50 text-red-600" :
                         r.injuredCount > 0    ? "bg-amber-50 text-amber-600" :
                                                "bg-green-50 text-green-600"}`}>
                         <AlertCircle size={20} />
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-[var(--navy)]">{r.incidentType}</h4>
-                        <p className="text-xs text-[var(--slate)] font-mono">{r.reportNumber}</p>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-[var(--navy)] break-words">{r.incidentType}</h4>
+                        <p className="text-xs text-[var(--slate)] font-mono break-all">{r.reportNumber}</p>
                       </div>
                     </div>
                     <span className={`badge ${SEV_COLOR[r.status] ?? "badge-gray"}`}>
                       {r.status?.replace(/_/g, " ")}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-4 text-sm mb-3">
                     {[
                       ["Location",    r.location],
                       ["Date",        r.incidentDate?.split("T")[0] ?? "—"],
@@ -264,12 +279,12 @@ export default function TrafficAccidentsPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
-                    <p className="text-xs text-[var(--slate)]">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-[var(--border)]">
+                    <p className="text-xs text-[var(--slate)] break-words">
                       Citizen ID: <span className="font-semibold text-[var(--charcoal)]">{r.citizenNumber ?? "Unlinked"}</span>
                     </p>
-                    <button onClick={() => setViewItem(r)}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-[var(--green)] hover:underline">
+                    <button onClick={() => setViewItem(r)} aria-label={`View details for ${r.reportNumber}`}
+                      className="min-h-10 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--green)] hover:underline">
                       <Eye size={13} /> View Details
                     </button>
                   </div>
@@ -332,22 +347,22 @@ export default function TrafficAccidentsPage() {
 
           <p className="form-section-label">Reporter Information</p>
           <div>
-            <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+            <label htmlFor="traffic-citizen-number" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
               Citizen account ID (optional)
             </label>
-            <input type="text" value={form.citizenNumber}
+            <input id="traffic-citizen-number" type="text" value={form.citizenNumber}
               onChange={e => setField("citizenNumber", e.target.value)}
               className="input text-sm" placeholder="Example: 0001" maxLength={20} />
           </div>
 
           <p className="form-section-label">Incident Details</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+              <label htmlFor="traffic-incident-type" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
                 Incident Type <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <select value={form.incidentType}
+                <select id="traffic-incident-type" aria-invalid={Boolean(errors.incidentType)} aria-describedby={errors.incidentType ? "traffic-incident-type-error" : undefined} value={form.incidentType}
                   onChange={e => setField("incidentType", e.target.value)}
                   className={`input text-sm appearance-none pr-8 ${errors.incidentType ? "border-red-400" : ""}`}>
                   <option value="">Select…</option>
@@ -358,74 +373,74 @@ export default function TrafficAccidentsPage() {
                 </select>
                 <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               </div>
-              {errors.incidentType && <p className="text-[11px] text-red-500 mt-0.5">{errors.incidentType}</p>}
+              {errors.incidentType && <p id="traffic-incident-type-error" className="text-[11px] text-red-500 mt-0.5">{errors.incidentType}</p>}
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+              <label htmlFor="traffic-location" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
                 Location <span className="text-red-500">*</span>
               </label>
-              <input type="text" value={form.location}
+              <input id="traffic-location" type="text" aria-invalid={Boolean(errors.location)} aria-describedby={errors.location ? "traffic-location-error" : undefined} value={form.location}
                 onChange={e => setField("location", e.target.value)}
                 className={`input text-sm ${errors.location ? "border-red-400" : ""}`}
                 placeholder="Street / area" />
-              {errors.location && <p className="text-[11px] text-red-500 mt-0.5">{errors.location}</p>}
+              {errors.location && <p id="traffic-location-error" className="text-[11px] text-red-500 mt-0.5">{errors.location}</p>}
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+              <label htmlFor="traffic-incident-date" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
                 Date <span className="text-red-500">*</span>
               </label>
-              <input type="date" value={form.incidentDate}
+              <input id="traffic-incident-date" type="date" aria-invalid={Boolean(errors.incidentDate)} aria-describedby={errors.incidentDate ? "traffic-incident-date-error" : undefined} value={form.incidentDate}
                 onChange={e => setField("incidentDate", e.target.value)}
                 className={`input text-sm ${errors.incidentDate ? "border-red-400" : ""}`} />
-              {errors.incidentDate && <p className="text-[11px] text-red-500 mt-0.5">{errors.incidentDate}</p>}
+              {errors.incidentDate && <p id="traffic-incident-date-error" className="text-[11px] text-red-500 mt-0.5">{errors.incidentDate}</p>}
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Time</label>
-              <input type="time" value={form.incidentTime}
+              <label htmlFor="traffic-incident-time" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Time</label>
+              <input id="traffic-incident-time" type="time" value={form.incidentTime}
                 onChange={e => setField("incidentTime", e.target.value)}
                 className="input text-sm" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Injuries</label>
-              <input type="number" min="0" value={form.injuredCount}
+              <label htmlFor="traffic-injuries" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Injuries</label>
+              <input id="traffic-injuries" type="number" min="0" inputMode="numeric" value={form.injuredCount}
                 onChange={e => setField("injuredCount", e.target.value)}
                 className="input text-sm" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Fatalities</label>
-              <input type="number" min="0" value={form.fatalitiesCount}
+              <label htmlFor="traffic-fatalities" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Fatalities</label>
+              <input id="traffic-fatalities" type="number" min="0" inputMode="numeric" value={form.fatalitiesCount}
                 onChange={e => setField("fatalitiesCount", e.target.value)}
                 className="input text-sm" />
             </div>
-            <div className="col-span-2">
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
+            <div className="sm:col-span-2">
+              <label htmlFor="traffic-description" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">
                 Description <span className="text-red-500">*</span>
               </label>
-              <textarea rows={3} value={form.description}
+              <textarea id="traffic-description" rows={4} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "traffic-description-error" : undefined} value={form.description}
                 onChange={e => setField("description", e.target.value)}
                 className={`input text-sm resize-none h-auto py-2 ${errors.description ? "border-red-400" : ""}`}
                 placeholder="Describe what happened (min 10 chars)…" />
-              {errors.description && <p className="text-[11px] text-red-500 mt-0.5">{errors.description}</p>}
+              {errors.description && <p id="traffic-description-error" className="text-[11px] text-red-500 mt-0.5">{errors.description}</p>}
             </div>
           </div>
 
           <p className="form-section-label">Vehicle (optional)</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Plate</label>
-              <input type="text" value={form.vehiclePlateNumber}
+              <label htmlFor="traffic-vehicle-plate" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Plate</label>
+              <input id="traffic-vehicle-plate" type="text" value={form.vehiclePlateNumber}
                 onChange={e => setField("vehiclePlateNumber", e.target.value)}
                 className="input text-sm" placeholder="AA-12345" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Type</label>
-              <input type="text" value={form.vehicleType}
+              <label htmlFor="traffic-vehicle-type" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Type</label>
+              <input id="traffic-vehicle-type" type="text" value={form.vehicleType}
                 onChange={e => setField("vehicleType", e.target.value)}
                 className="input text-sm" placeholder="Sedan / Truck…" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Color</label>
-              <input type="text" value={form.vehicleColor}
+              <label htmlFor="traffic-vehicle-color" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Color</label>
+              <input id="traffic-vehicle-color" type="text" value={form.vehicleColor}
                 onChange={e => setField("vehicleColor", e.target.value)}
                 className="input text-sm" placeholder="White" />
             </div>
@@ -440,7 +455,7 @@ export default function TrafficAccidentsPage() {
             </label>
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
+          <div className="flex flex-col-reverse sm:flex-row gap-2 pt-2 border-t border-[var(--border)]">
             <button type="button" onClick={() => setReportOpen(false)}
               className="flex-1 px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
               Cancel
