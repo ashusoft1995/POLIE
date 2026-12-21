@@ -19,7 +19,6 @@ const initialValues = {
   nominatorPhone: "",
   nominatorEmail: "",
   officerName: "",
-  officerBadge: "",
   department: "",
   category: "",
   incidentDate: "",
@@ -32,7 +31,6 @@ const validationRules = {
   nominatorPhone: (v: string) => validators.phone(v),
   nominatorEmail: (v: string) => !v ? null : validators.email(v),
   officerName: (v: string) => validators.name(v),
-  officerBadge: (v: string) => !v ? "Officer badge is required" : null,
   department: (v: string) => !v ? "Department is required" : null,
   category: (v: string) => !v ? "Category is required" : null,
   incidentDate: (v: string) => {
@@ -71,7 +69,6 @@ export default function NominationPage() {
       nominatorPhone: data.nominatorPhone,
       nominatorEmail: data.nominatorEmail,
       officerName: data.officerName,
-      officerBadgeNumber: data.officerBadge,
       department: data.department,
       category: data.category,
       reason: `${data.reason}\n\nImpact:\n${data.impact}`,
@@ -165,7 +162,6 @@ export default function NominationPage() {
 
           <FormGroup title="Officer Details" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Officer Name" required value={values.officerName} onChange={(e) => setFieldValue("officerName", e.target.value)} onBlur={() => setFieldTouched("officerName")} error={touched.officerName ? errors.officerName : undefined} />
-            <FormInput label="Officer Badge" required value={values.officerBadge} onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")} error={touched.officerBadge ? errors.officerBadge : undefined} placeholder="e.g., DET-001" />
             <FormSelect label="Department" required value={values.department} onChange={(e) => setFieldValue("department", e.target.value)} onBlur={() => setFieldTouched("department")} error={touched.department ? errors.department : undefined}>
               <option value="">Select…</option>
               <option>CID</option>
