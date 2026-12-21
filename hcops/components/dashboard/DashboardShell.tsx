@@ -211,7 +211,7 @@ export default function DashboardShell({
         <div className="shrink-0 sticky top-0 z-40 bg-[var(--topbar-bg)]">
           <DashboardHeader
             pageTitle={localizeUiLabel(meta.title, lang)}
-            breadcrumb={roleLabel === "Citizen" ? undefined : meta.breadcrumb.map(label => localizeUiLabel(label, lang))}
+            breadcrumb={meta.breadcrumb.map(label => localizeUiLabel(label, lang))}
             userName={displayName}
             userRole={userRole}
             onMenuClick={() => setMobileOpen(true)}

@@ -105,6 +105,15 @@ export default function PublicLanding() {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [activeJourney]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleMenuEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", handleMenuEscape);
+    return () => window.removeEventListener("keydown", handleMenuEscape);
+  }, [menuOpen]);
+
   function setLanguage(next: Lang) {
     void i18n.changeLanguage(next);
     localStorage.setItem("hcops_lang", next);
@@ -226,10 +235,10 @@ export default function PublicLanding() {
       <div className="h-1 bg-gradient-to-r from-[#078930] via-[#fcd116] to-[#da121a]" aria-hidden />
 
       <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="grid h-[4.5rem] w-full max-w-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:pl-6 sm:pr-0">
+        <div className="grid h-[4.5rem] w-full max-w-none grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
           <a href="#home" aria-label="HCOPS home" className="col-start-1 flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
             <LogoIcon size={44} />
-            <span className="text-sm font-bold leading-tight tracking-wide text-[#102A43] dark:text-slate-100">HCOPS</span>
+            <span className="hidden text-sm font-bold leading-tight tracking-wide text-[#102A43] sm:inline dark:text-slate-100">HCOPS</span>
           </a>
 
           <nav className="col-start-2 hidden items-center justify-self-center gap-6 lg:flex" aria-label={text("landingNavHome")}>
@@ -272,19 +281,19 @@ export default function PublicLanding() {
             </div>
             <Link
               href="/login"
-              className="hidden rounded-md bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#1D4ED8] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-4 sm:text-sm"
             >
               {text("landingLogin")}
             </Link>
             <Link
               href="/login?mode=signup"
-              className="hidden rounded-md border border-[#1D4ED8] px-4 py-2 text-sm font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#1D4ED8] px-2.5 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-4 sm:text-sm dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
             >
               {text("landingSignup")}
             </Link>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] lg:hidden dark:text-slate-100 dark:hover:bg-slate-800"
+              className="hidden h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex lg:hidden dark:text-slate-100 dark:hover:bg-slate-800"
               aria-expanded={menuOpen}
               aria-controls="landing-menu"
               onClick={() => setMenuOpen((open) => !open)}
@@ -297,7 +306,7 @@ export default function PublicLanding() {
               onClick={toggleDark}
               aria-label={text(dark ? "landingLightMode" : "landingDarkMode")}
               title={text(dark ? "landingLightMode" : "landingDarkMode")}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#334E68] transition-colors hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-200 dark:hover:bg-slate-800"
+              className="hidden h-10 w-10 items-center justify-center rounded-md text-[#334E68] transition-colors hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex dark:text-slate-200 dark:hover:bg-slate-800"
             >
               {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </button>

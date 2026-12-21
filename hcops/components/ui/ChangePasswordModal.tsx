@@ -73,6 +73,8 @@ export default function ChangePasswordModal({ isOpen, onClose }: Props) {
                     autoComplete={field === "current" ? "current-password" : "new-password"}
                   />
                   <button type="button" onClick={() => setShow(s => ({ ...s, [field]: !s[field] }))}
+                    aria-label={show[field] ? "Hide password" : "Show password"}
+                    aria-pressed={show[field]}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--navy)]">
                     {show[field] ? <EyeOff size={15}/> : <Eye size={15}/>}
                   </button>

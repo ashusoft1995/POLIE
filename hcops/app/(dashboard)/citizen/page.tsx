@@ -98,13 +98,22 @@ export default function CitizenDashboard() {
       </motion.div>
 
       {/* ── My Submissions Status ─────────────────── */}
-      <div>
-        <h3 className="text-sm font-bold mb-3 uppercase tracking-wide px-1 flex items-center gap-2"
-          style={{ color: "var(--slate)" }}>
-          <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: "var(--green)" }} />
-          {localizeUiLabel("My Submissions", lang)}
-        </h3>
-        <div className="card overflow-hidden">
+      <section aria-labelledby="my-submissions-heading">
+        <div className="mb-3 flex items-end justify-between gap-3 px-1">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
+              {localizeUiLabel("Citizen activity", lang)}
+            </p>
+            <h3 id="my-submissions-heading" className="mt-1 flex items-center gap-2 text-base font-bold" style={{ color: "var(--navy)" }}>
+              <span className="h-5 w-1 rounded-full" style={{ backgroundColor: "var(--green)" }} />
+              {localizeUiLabel("My Submissions", lang)}
+            </h3>
+          </div>
+          <Link href="/citizen/track" className="min-h-10 inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--green)] hover:bg-[var(--green-light)]">
+            {localizeUiLabel("Track a report", lang)} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="card overflow-hidden border-t-4" style={{ borderTopColor: "var(--green)" }}>
           {submissionsError && (
             <div role="alert" className="flex items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
               <span>{submissionsError}</span>
@@ -142,7 +151,7 @@ export default function CitizenDashboard() {
             emptyMessage={submissionsLoading ? "Loading submissions…" : "No submissions yet"}
           />
         </div>
-      </div>
+      </section>
 
       {/* ── Available Services ───────────────────── */}
       <div>

@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { authApi } from "@/lib/api-client";
 
@@ -13,6 +14,8 @@ function ActivateAccountForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   async function activate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,29 +69,57 @@ function ActivateAccountForm() {
             <form onSubmit={activate} className="mt-6 space-y-4">
               <label className="block text-sm font-medium text-[#334E68]">
                 New password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="input mt-1 w-full"
-                />
+                <div className="relative mt-1">
+                  <input
+                    id="activate-new-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    value={password}
+                    onChange={(event) => { setPassword(event.target.value); if (error) setError(""); }}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "activate-password-error" : undefined}
+                    className="input w-full pr-12"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-3 top-1/2 min-h-11 min-w-11 -translate-y-1/2 rounded-lg text-[#64748B] hover:text-[#2563EB]"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </label>
               <label className="block text-sm font-medium text-[#334E68]">
                 Confirm password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  className="input mt-1 w-full"
-                />
+                <div className="relative mt-1">
+                  <input
+                    id="activate-confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    value={confirmPassword}
+                    onChange={(event) => { setConfirmPassword(event.target.value); if (error) setError(""); }}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "activate-password-error" : undefined}
+                    className="input w-full pr-12"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showConfirmPassword}
+                    className="absolute right-3 top-1/2 min-h-11 min-w-11 -translate-y-1/2 rounded-lg text-[#64748B] hover:text-[#2563EB]"
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </label>
-              {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+              {error && <p id="activate-password-error" role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
               <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
                 {loading ? "Activating…" : "Set password and activate"}
               </button>

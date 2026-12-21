@@ -128,6 +128,22 @@ export default function DashboardHeader({
     return () => document.removeEventListener("pointerdown", closeSearchOnOutsideClick);
   }, [searchOpen]);
 
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (activeNotification) setActiveNotification(null);
+      else {
+        setProfileOpen(false);
+        setLangOpen(false);
+        notifOpenRef.current = false;
+        setNotifOpen(false);
+        setSearchOpen(false);
+      }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeNotification]);
+
   function closeAll() {
     setProfileOpen(false);
     setLangOpen(false);

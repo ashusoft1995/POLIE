@@ -111,24 +111,25 @@ export default function DataTable<T extends object>({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="submission-table space-y-3">
+      <div className="submission-table-toolbar flex flex-wrap items-center gap-2 px-4 pt-4">
         {searchable && (
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-[min(240px,100%)]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
             <input
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
               placeholder={localizeUiLabel("Search…", lang)}
-              className="input pl-9 text-sm w-full"
+              aria-label={localizeUiLabel("Search submissions", lang)}
+              className="input pl-9 text-sm w-full min-h-11"
             />
           </div>
         )}
         {toolbar}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-        <table className={`w-full text-sm ${compact ? "text-xs" : ""}`}>
+      <div className="submission-table-scroll overflow-x-auto px-4 pb-1">
+        <table className={`w-full text-sm ${compact ? "text-xs" : ""}`} role="table">
           <thead className="bg-[var(--surface2)]">
             <tr>
               {selectable && <th className="px-3 py-2 w-8" />}
@@ -137,11 +138,17 @@ export default function DataTable<T extends object>({
                 <th
                   key={String(c.key)}
                   style={{ width: c.width }}
-                  className="px-3 py-2 text-left font-semibold text-[var(--navy)]"
+                  scope="col"
+                  className="px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.08em] text-[var(--slate)]"
                 >
                   {c.sortable ? (
-                    <button className="inline-flex items-center gap-1" onClick={() => toggleSort(String(c.key))}>
-                      {localizeUiLabel(c.header, lang)} <ChevronsUpDown size={12} />
+                    <button
+                      type="button"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md text-xs font-bold"
+                      onClick={() => toggleSort(String(c.key))}
+                      aria-sort={sortKey === String(c.key) ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                    >
+                      {localizeUiLabel(c.header, lang)} <ChevronsUpDown size={13} aria-hidden="true" />
                     </button>
                   ) : localizeUiLabel(c.header, lang)}
                 </th>
@@ -155,21 +162,21 @@ export default function DataTable<T extends object>({
               const id = (getCell(row, "id") ?? i) as string | number;
               return (
                 <Fragment key={id}>
-                  <tr key={id} className="border-t border-[var(--border)] hover:bg-[var(--surface2)]/50">
+                  <tr key={id} className="submission-table-row border-t border-[var(--border)]">
                     {selectable && (
                       <td className="px-3 py-2">
-                        <button onClick={() => toggleSelect(id)} className="w-4 h-4 border rounded flex items-center justify-center">
+                        <button type="button" onClick={() => toggleSelect(id)} className="w-4 h-4 border rounded flex items-center justify-center">
                           {selected.has(id) && <Check size={12} />}
                         </button>
                       </td>
                     )}
                     {expandable && (
                       <td className="px-3 py-2">
-                        <button onClick={() => toggleExpand(id)}>▸</button>
+                        <button type="button" onClick={() => toggleExpand(id)}>▸</button>
                       </td>
                     )}
                     {columns.map((c) => (
-                      <td key={String(c.key)} className="px-3 py-2">
+                      <td key={String(c.key)} className="px-4 py-3.5 align-middle" data-label={localizeUiLabel(c.header, lang)}>
                         {c.render ? c.render(row) : String(getCell(row, c.key) ?? "")}
                       </td>
                     ))}
@@ -188,7 +195,7 @@ export default function DataTable<T extends object>({
         </table>
       </div>
 
-      <div className="grid gap-3 border-t border-[var(--border)] pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
+      <div className="submission-table-pagination grid gap-3 border-t border-[var(--border)] px-4 pb-4 pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
         <p className="text-xs text-[var(--slate)]" aria-live="polite">
           {localizeUiMessage("Showing {{start}}–{{end}} of {{total}}", lang, { start: firstRow, end: lastRow, total: sorted.length })}
         </p>

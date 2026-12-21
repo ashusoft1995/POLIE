@@ -624,6 +624,108 @@ thead th {
   z-index: 1;
 }
 
+.submission-table-scroll {
+  min-width: 0;
+}
+
+.submission-table-scroll table {
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.submission-table-scroll th {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+.submission-table-row {
+  background: var(--card-bg);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.submission-table-row:hover {
+  background: color-mix(in srgb, var(--surface2) 72%, var(--card-bg));
+}
+
+.submission-table-row td {
+  border-bottom: 1px solid var(--border);
+}
+
+.submission-table-row:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .submission-table-toolbar,
+  .submission-table-pagination {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .submission-table-scroll {
+    overflow-x: hidden;
+  }
+
+  .submission-table-scroll table,
+  .submission-table-scroll tbody,
+  .submission-table-scroll tr,
+  .submission-table-scroll td {
+    display: block;
+    width: 100%;
+  }
+
+  .submission-table-scroll table {
+    min-width: 0;
+    border: 0;
+  }
+
+  .submission-table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .submission-table-scroll tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .submission-table-row {
+    border: 1px solid var(--border) !important;
+    border-radius: 14px;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .submission-table-row td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    border-bottom: 1px solid var(--border);
+    padding: 0.625rem 0;
+  }
+
+  .submission-table-row td::before {
+    content: attr(data-label);
+    flex: 0 0 38%;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .submission-table-row td:last-child {
+    border-bottom: 0;
+  }
+}
+
 /* Form section divider label */
 .form-section-label {
   font-size: 10px;

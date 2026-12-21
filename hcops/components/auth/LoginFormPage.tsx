@@ -848,7 +848,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
           </p>
         </div>
 
-        <div className={`${mode === "signup" ? "mb-2 gap-6" : "mb-5 gap-8"} flex justify-center`} role="tablist" aria-label="Account options">
+        <div className={`${mode === "signup" ? "mb-2" : "mb-5"} grid grid-cols-2 rounded-xl border border-purple-300/20 bg-white/[0.04] p-1`} role="tablist" aria-label="Account options">
           {(["login", "signup"] as const).map((tab) => (
             <button
               key={tab}
@@ -860,12 +860,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
                 setError("");
                 setSuccess("");
               }}
-              className={`px-2 ${mode === "signup" ? "py-1 text-[13px]" : "py-2 text-sm"} transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-300 ${mode === tab
-                ? "font-bold text-white underline decoration-2 decoration-purple-300 underline-offset-8"
-                : "font-semibold text-white hover:text-white"
+              className={`min-h-10 rounded-lg px-2 ${mode === "signup" ? "text-[12px]" : "text-sm"} font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 ${mode === tab
+                ? "bg-purple-300/20 text-white shadow-sm"
+                : "text-purple-100 hover:bg-white/[0.05] hover:text-white"
                 }`}
             >
-              {tab === "login" ? "Login" : "Sign Up"}
+              {tab === "login" ? "Login" : "Create Account"}
             </button>
           ))}
         </div>
@@ -1165,7 +1165,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
               <button
                 type="button"
                 onClick={() => setShowPw((s) => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-300 hover:text-white transition-colors"
+                aria-label={showPw ? "Hide password" : "Show password"}
+                aria-pressed={showPw}
+                className="absolute right-3 top-1/2 min-h-11 min-w-11 -translate-y-1/2 text-purple-300 hover:text-white transition-colors"
               >
                 {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
