@@ -4,6 +4,7 @@ import et.gov.police.dto.NominationRequest;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Nomination;
+import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.NominationRepository;
 import org.springframework.stereotype.Service;
@@ -66,17 +67,28 @@ public class NominationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Nomination not found."));
     }
 
-    public Nomination updateStatus(Long id, Nomination.NominationStatus status, String notes) {
+    public Nomination updateStatus(
+            Long id, Nomination.NominationStatus status, String notes, User reviewer) {
         if (status == null) {
             throw new ValidationException("A valid nomination status is required.");
         }
+        if (reviewer == null || !reviewer.isEnabled() || reviewer.getRole() != Role.POLICE_HEAD) {
+            throw new ValidationException("Only an active Police Head can review nominations.");
+        }
         Nomination nomination = getNominationById(id);
+        boolean statusChanged = nomination.getStatus() != status;
         nomination.setStatus(status);
+        nomination.setReviewedBy(reviewer);
         nomination.setReviewedAt(LocalDateTime.now());
-        nomination.setReviewNotes(notes);
+        if (notes != null && !notes.isBlank()) {
+            nomination.setReviewNotes(notes.trim());
+        }
         Nomination saved = nominationRepository.save(nomination);
-        notifyNominator(saved, "Officer nomination update",
-                "Your nomination " + saved.getNominationNumber() + " status is " + status.name().replace("_", " ") + ".");
+        if (statusChanged) {
+            notifyNominator(saved, "Officer nomination update",
+                    "Your nomination " + saved.getNominationNumber() + " status is "
+                            + status.name().replace("_", " ") + ".");
+        }
         return saved;
     }
 

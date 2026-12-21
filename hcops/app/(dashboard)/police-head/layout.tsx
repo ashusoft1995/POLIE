@@ -1,7 +1,7 @@
 "use client";
 import {
   LayoutDashboard, FolderOpen, CheckSquare,
-  Users, UserCheck, UserX, BarChart2, Settings, UserCircle, Scale, FileSearch,
+  Users, UserCheck, UserX, BarChart2, Settings, UserCircle, Scale, FileSearch, Award,
 } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { useUserName } from "@/lib/useSessionUser";
@@ -17,6 +17,7 @@ export default function PoliceHeadLayout({ children }: { children: React.ReactNo
     { labelKey: "officerOverview", label: "Officers", href: "/police-head/officers", icon: Users },
     { labelKey: "staffApprovals", label: "Staff Approvals", href: "/police-head/staff-approvals", icon: UserCheck },
     { labelKey: "missingPersons", label: "Missing Persons", href: "/police-head/missing-persons", icon: UserX },
+    { labelKey: "nominations", label: "Officer Nominations", href: "/police-head/nominations", icon: Award },
     { labelKey: "referrals", label: "Court Referrals", href: "/police-head/referrals", icon: Scale },
     { labelKey: "reports", label: "Reports", href: "/police-head/reports", icon: BarChart2 },
     { labelKey: "settings", label: "Settings", href: "/police-head/settings", icon: Settings },
@@ -31,6 +32,7 @@ export default function PoliceHeadLayout({ children }: { children: React.ReactNo
     "/police-head/officers": { title: "Officers", breadcrumb: ["Police Head", "Officers"] },
     "/police-head/staff-approvals": { title: "Staff Approvals", breadcrumb: ["Police Head", "Staff Approvals"] },
     "/police-head/missing-persons": { title: "Missing Persons", breadcrumb: ["Police Head", "Missing Persons"] },
+    "/police-head/nominations": { title: "Officer Nominations", breadcrumb: ["Police Head", "Officer Nominations"] },
     "/police-head/referrals": { title: "Court Referrals", breadcrumb: ["Police Head", "Court Referrals"] },
     "/police-head/reports": { title: "Reports", breadcrumb: ["Police Head", "Reports"] },
     "/police-head/settings": { title: "Settings", breadcrumb: ["Police Head", "Settings"] },
