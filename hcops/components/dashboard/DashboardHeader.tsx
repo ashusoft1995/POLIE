@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Menu, Bell, Search, LogOut, ChevronDown,
+  Menu, Bell, Search, LogOut, ChevronDown, Languages,
   Sun, Moon, UserCircle,
   X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck, RefreshCw, CheckCircle2,
 } from "lucide-react";
@@ -617,6 +617,29 @@ export default function DashboardHeader({
 
                     {/* Menu items — compact */}
                     <div className="py-0.5">
+                      <div className="border-b border-[var(--border)] px-3 py-2 sm:hidden">
+                        <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                          <Languages size={13} aria-hidden="true" />
+                          {localizeUiLabel("Select language", lang)}
+                        </p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {languages.map((language) => (
+                            <button
+                              key={language.code}
+                              type="button"
+                              aria-pressed={lang === language.code}
+                              onClick={() => { setLang(language.code as Lang); setProfileOpen(false); }}
+                              className={`min-h-10 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                                lang === language.code
+                                  ? "bg-[var(--green-light)] text-[var(--green-dark)]"
+                                  : "text-[var(--charcoal)] hover:bg-[var(--surface2)]"
+                              }`}
+                            >
+                              {language.native}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       <button onClick={() => { setProfileOpen(false); router.push(profileHref); }}
                         className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[var(--charcoal)] hover:bg-[var(--surface2)] transition-colors">
                         <UserCircle size={14} className="text-[var(--slate)] shrink-0" />

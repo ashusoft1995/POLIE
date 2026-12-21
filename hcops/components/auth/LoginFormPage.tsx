@@ -786,7 +786,7 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
   return (
     <div
-      className={`${asModal ? "relative" : "min-h-screen"} flex items-center justify-center px-3 sm:px-4 overflow-hidden ${asModal ? "py-2" : "py-6 sm:py-0"}`}
+      className={`${asModal ? "relative" : "min-h-dvh"} flex items-center justify-center px-3 sm:px-4 overflow-x-hidden overflow-y-auto ${asModal ? "py-2" : "py-3 sm:py-0"}`}
       style={
         asModal
           ? undefined
@@ -812,14 +812,12 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         data-login-card
-        className={`relative w-full max-w-[360px] rounded-2xl sm:rounded-3xl ${mode === "signup"
+        className={`relative w-[min(100%,360px)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain max-w-[360px] rounded-2xl sm:rounded-3xl ${mode === "signup"
           ? "px-4 py-3 sm:px-5 sm:py-4"
           : "px-5 py-5 sm:px-7 sm:py-6"
           }`}
         style={{
-          maxHeight: mode === "signup"
-            ? `calc(100dvh - ${asModal ? "2rem" : "3rem"})`
-            : undefined,
+          maxHeight: `calc(100dvh - ${asModal ? "1rem" : "1.5rem"})`,
           background: "rgba(255,255,255,0.07)",
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",

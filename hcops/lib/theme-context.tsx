@@ -24,13 +24,10 @@ function isLang(value: unknown): value is Lang {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(false);
   const [lang, setLangState] = useState<Lang>("en");
-  const darkTouchedRef = useRef(false);
   const langTouchedRef = useRef(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("hcops_dark");
     const savedLang = localStorage.getItem("hcops_lang");
-    if (saved === "1") setDark(true);
     if (isLang(savedLang)) {
       setLangState(savedLang);
       void i18n.changeLanguage(savedLang);
@@ -43,9 +40,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (!sessionStorage.getItem("hcops_token")) return;
       preferencesApi.get().then(preferences => {
         if (!active) return;
-        if (!darkTouchedRef.current && typeof preferences.darkMode === "boolean") {
-          setDark(preferences.darkMode);
-        }
         if (!langTouchedRef.current && isLang(preferences.language)) {
           setLangState(preferences.language);
           localStorage.setItem("hcops_lang", preferences.language);
@@ -74,7 +68,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   function toggleDark() {
-    darkTouchedRef.current = true;
     setDark((d) => !d);
   }
 
