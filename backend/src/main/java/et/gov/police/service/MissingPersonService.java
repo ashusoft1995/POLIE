@@ -57,6 +57,7 @@ public class MissingPersonService {
         person.setCircumstances(request.getCircumstances());
         person.setMedicalConditions(request.getMedicalConditions());
         person.setIsCritical(Boolean.TRUE.equals(request.getIsCritical()));
+        person.setEvidenceImages(CitizenEvidenceImageValidator.validateAndMap(request.getEvidenceImages()));
         person.setReportedAt(LocalDateTime.now());
         person.setStatus(MissingPerson.ReportStatus.ACTIVE);
         person.setCaseNumber("MIS-" + LocalDateTime.now().getYear() + "-"

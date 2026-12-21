@@ -74,6 +74,7 @@ public class TrafficReportService {
         r.setPoliceNotified(request.getPoliceNotified() != null ? request.getPoliceNotified() : false);
         r.setSubmittedBy(submittedBy);
         r.setCitizenNumber(submittedBy == null ? null : submittedBy.getCitizenNumber());
+        r.setEvidenceImages(CitizenEvidenceImageValidator.validateAndMap(request.getEvidenceImages()));
         r.setStatus(TrafficReport.ReportStatus.PENDING);
         r.setSubmittedAt(LocalDateTime.now());
         r.setReportNumber("TRF-" + LocalDateTime.now().getYear() + "-"

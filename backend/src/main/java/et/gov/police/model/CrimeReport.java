@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "crime_reports")
@@ -69,6 +71,11 @@ public class CrimeReport {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "submitted_by_id")
     private User submittedBy;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "crime_report_evidence_images", joinColumns = @JoinColumn(name = "crime_report_id"))
+    @OrderColumn(name = "image_order")
+    private List<CitizenEvidenceImage> evidenceImages = new ArrayList<>();
     
     public enum ReportStatus {
         PENDING,
@@ -109,6 +116,7 @@ public class CrimeReport {
     public String getCaseNumber() { return caseNumber; }
     public Boolean getIsUrgent() { return isUrgent; }
     public User getSubmittedBy() { return submittedBy; }
+    public List<CitizenEvidenceImage> getEvidenceImages() { return evidenceImages; }
     
     // Setters
     public void setId(Long id) { this.id = id; }
@@ -131,4 +139,7 @@ public class CrimeReport {
     public void setCaseNumber(String caseNumber) { this.caseNumber = caseNumber; }
     public void setIsUrgent(Boolean isUrgent) { this.isUrgent = isUrgent; }
     public void setSubmittedBy(User submittedBy) { this.submittedBy = submittedBy; }
+    public void setEvidenceImages(List<CitizenEvidenceImage> evidenceImages) {
+        this.evidenceImages = evidenceImages == null ? new ArrayList<>() : new ArrayList<>(evidenceImages);
+    }
 }

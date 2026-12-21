@@ -3,6 +3,8 @@ package et.gov.police.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "missing_persons")
@@ -80,6 +82,11 @@ public class MissingPerson {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "submitted_by_id")
     private User submittedBy;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "missing_person_evidence_images", joinColumns = @JoinColumn(name = "missing_person_id"))
+    @OrderColumn(name = "image_order")
+    private List<CitizenEvidenceImage> evidenceImages = new ArrayList<>();
     
     public enum ReportStatus {
         ACTIVE,
@@ -121,6 +128,7 @@ public class MissingPerson {
     public String getCaseNumber() { return caseNumber; }
     public Boolean getIsCritical() { return isCritical; }
     public User getSubmittedBy() { return submittedBy; }
+    public List<CitizenEvidenceImage> getEvidenceImages() { return evidenceImages; }
     
     // Setters
     public void setId(Long id) { this.id = id; }
@@ -148,4 +156,7 @@ public class MissingPerson {
     public void setCaseNumber(String caseNumber) { this.caseNumber = caseNumber; }
     public void setIsCritical(Boolean isCritical) { this.isCritical = isCritical; }
     public void setSubmittedBy(User submittedBy) { this.submittedBy = submittedBy; }
+    public void setEvidenceImages(List<CitizenEvidenceImage> evidenceImages) {
+        this.evidenceImages = evidenceImages == null ? new ArrayList<>() : new ArrayList<>(evidenceImages);
+    }
 }

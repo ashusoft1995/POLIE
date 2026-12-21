@@ -13,6 +13,7 @@ import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions 
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
+import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
 
 const initialValues = {
   reporterName: "",
@@ -70,6 +71,7 @@ export default function MissingPersonPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const {
     submissions,
     loading: submissionsLoading,
@@ -94,6 +96,11 @@ export default function MissingPersonPage() {
       lastSeenDate: data.lastSeenDate ? `${data.lastSeenDate}T00:00:00` : null,
       physicalDescription: data.physicalDescription,
       circumstances: data.distinguishingFeatures,
+      evidenceImages: evidenceImages.map(({ fileName, contentType, dataUrl }) => ({
+        fileName,
+        contentType,
+        dataUrl,
+      })),
     });
     const caseNum = result?.caseNumber;
     if (!caseNum) throw new Error("The server did not return a reference number.");
@@ -101,6 +108,7 @@ export default function MissingPersonPage() {
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      setEvidenceImages([]);
       refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
@@ -129,7 +137,7 @@ export default function MissingPersonPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> Report Missing Person
           </button>
         )}
@@ -200,6 +208,8 @@ export default function MissingPersonPage() {
             <FormTextarea label="Distinguishing Features" required rows={2} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
           </FormGroup>
 
+          <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+
           <div className="flex gap-2 pt-4">
             <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">{localizeUiLabel("Save Draft", lang)}</button>
             <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
@@ -218,7 +228,7 @@ export default function MissingPersonPage() {
       message="Your missing person report has been received."
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
       newLabel="New Report"
     />
     </>

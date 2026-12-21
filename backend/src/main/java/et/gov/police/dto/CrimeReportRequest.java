@@ -1,6 +1,7 @@
 package et.gov.police.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class CrimeReportRequest {
     private String citizenNumber;
@@ -14,6 +15,7 @@ public class CrimeReportRequest {
     private LocalDateTime incidentDate;
     private String suspectDescription;
     private Boolean isUrgent;
+    private List<CitizenEvidenceImageRequest> evidenceImages;
 
     public String getCitizenNumber() { return citizenNumber; }
     public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
@@ -48,4 +50,7 @@ public class CrimeReportRequest {
     
     public Boolean getIsUrgent() { return isUrgent; }
     public void setIsUrgent(Boolean isUrgent) { this.isUrgent = isUrgent; }
+
+    public List<CitizenEvidenceImageRequest> getEvidenceImages() { return evidenceImages; }
+    public void setEvidenceImages(List<CitizenEvidenceImageRequest> evidenceImages) { this.evidenceImages = evidenceImages; }
 }

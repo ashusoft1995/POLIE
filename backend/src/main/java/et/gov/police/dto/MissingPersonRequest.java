@@ -1,6 +1,7 @@
 package et.gov.police.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class MissingPersonRequest {
     private String citizenNumber;
@@ -20,6 +21,7 @@ public class MissingPersonRequest {
     private String circumstances;
     private String medicalConditions;
     private Boolean isCritical;
+    private List<CitizenEvidenceImageRequest> evidenceImages;
 
 
 
@@ -73,4 +75,7 @@ public class MissingPersonRequest {
 
     public String getCitizenNumber() { return citizenNumber; }
     public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
+
+    public List<CitizenEvidenceImageRequest> getEvidenceImages() { return evidenceImages; }
+    public void setEvidenceImages(List<CitizenEvidenceImageRequest> evidenceImages) { this.evidenceImages = evidenceImages; }
 }

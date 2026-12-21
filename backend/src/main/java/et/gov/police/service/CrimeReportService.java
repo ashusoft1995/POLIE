@@ -240,6 +240,9 @@ public class CrimeReportService {
         report.setIncidentDate(request.getIncidentDate());
         report.setSuspectDescription(blankToNull(request.getSuspectDescription()));
         report.setIsUrgent(Boolean.TRUE.equals(request.getIsUrgent()));
+        if (request.getEvidenceImages() != null) {
+            report.setEvidenceImages(CitizenEvidenceImageValidator.validateAndMap(request.getEvidenceImages()));
+        }
     }
 
     private void validateCrimeReportRequest(CrimeReportRequest request) {

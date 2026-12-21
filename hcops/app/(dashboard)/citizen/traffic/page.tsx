@@ -15,6 +15,7 @@ import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions 
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
+import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
 
 const initialValues = {
   reporterName: "",
@@ -74,6 +75,7 @@ export default function TrafficPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const [realDrafts, setRealDrafts] = useState<Draft[]>([]);
   const {
     submissions,
@@ -136,12 +138,18 @@ export default function TrafficPage() {
       location: data.incidentLocation,
       incidentDate: data.incidentDate.length === 16 ? `${data.incidentDate}:00` : data.incidentDate,
       injuredCount: data.injuriesFlag ? 1 : 0,
+      evidenceImages: evidenceImages.map(({ fileName, contentType, dataUrl }) => ({
+        fileName,
+        contentType,
+        dataUrl,
+      })),
     });
     if (!result?.reportNumber) throw new Error("The server did not return a reference number.");
     return result.reportNumber;
   }, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      setEvidenceImages([]);
       clearDraft();
       refreshCitizenSubmissions();
       setSubmitted(true);
@@ -246,6 +254,8 @@ export default function TrafficPage() {
             <FormTextarea label="Description (min 30 chars)" required rows={3} value={values.description} onChange={(e) => setFieldValue("description", e.target.value)} onBlur={() => setFieldTouched("description")} error={touched.description ? errors.description : undefined} className="col-span-2" />
           </FormGroup>
 
+          <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+
           <div className="flex gap-2 pt-4">
             <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
@@ -263,7 +273,7 @@ export default function TrafficPage() {
       message="Your traffic report has been received."
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
       newLabel="New Report"
     />
     </>

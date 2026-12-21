@@ -1,6 +1,7 @@
 package et.gov.police.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class TrafficReportRequest {
     private String citizenNumber;
@@ -18,6 +19,7 @@ public class TrafficReportRequest {
     private Integer injuredCount;
     private Integer fatalitiesCount;
     private Boolean policeNotified;
+    private List<CitizenEvidenceImageRequest> evidenceImages;
 
 
 
@@ -65,4 +67,7 @@ public class TrafficReportRequest {
 
     public String getCitizenNumber() { return citizenNumber; }
     public void setCitizenNumber(String citizenNumber) { this.citizenNumber = citizenNumber; }
+
+    public List<CitizenEvidenceImageRequest> getEvidenceImages() { return evidenceImages; }
+    public void setEvidenceImages(List<CitizenEvidenceImageRequest> evidenceImages) { this.evidenceImages = evidenceImages; }
 }

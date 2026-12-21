@@ -23,6 +23,7 @@ import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions 
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
+import EvidenceImagePicker, { type EvidenceImageUpload } from "@/components/forms/EvidenceImagePicker";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
 
@@ -57,6 +58,7 @@ export default function CrimeReportPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const {
     submissions,
     loading: submissionsLoading,
@@ -78,16 +80,22 @@ export default function CrimeReportPage() {
         incidentDate: formData.incidentDate.length === 16
           ? `${formData.incidentDate}:00`
           : formData.incidentDate,
+        evidenceImages: evidenceImages.map(({ fileName, contentType, dataUrl }) => ({
+          fileName,
+          contentType,
+          dataUrl,
+        })),
       });
       if (!result?.caseNumber) throw new Error("The server did not return a reference number.");
       return result.caseNumber;
     },
-    []
+    [evidenceImages]
   );
 
   const { state, submit } = useFormSubmit(handleSubmit, {
     onSuccess: (caseNum) => {
       setCaseNumber(caseNum);
+      setEvidenceImages([]);
       refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
@@ -116,7 +124,7 @@ export default function CrimeReportPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={16} /> New Crime Report
           </button>
         )}
@@ -280,6 +288,8 @@ export default function CrimeReportPage() {
                 onChange={(e) => setFieldValue("isUrgent", e.target.checked)}
               />
 
+              <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+
               <div className="flex gap-2 pt-4">
                 <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">
                   {localizeUiLabel("Save Draft", lang)}
@@ -307,7 +317,7 @@ export default function CrimeReportPage() {
         referenceLabel="Case Number"
         reference={caseNumber}
         onClose={() => setSubmitted(false)}
-        onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+        onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setShowForm(true); }}
         newLabel="New Report"
       />
 
