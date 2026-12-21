@@ -179,9 +179,9 @@ export default function TrackReportPage() {
       >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="relative max-h-[calc(100dvh-1rem)] w-full max-w-6xl overflow-y-auto rounded-2xl bg-[var(--page-bg)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-5"
+        className="relative max-h-[calc(100dvh-1rem)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[var(--page-bg)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-4"
       >
-      <div className="mx-auto max-w-6xl space-y-5 pb-8 md:space-y-7">
+      <div className="mx-auto max-w-3xl space-y-3">
         <div>
           <button
             type="button"
@@ -193,63 +193,46 @@ export default function TrackReportPage() {
           </button>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-5 py-4 text-white shadow-lg sm:px-6">
-          <div aria-hidden="true" className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-          <div aria-hidden="true" className="absolute -bottom-28 right-1/4 -z-10 h-56 w-56 rounded-full bg-emerald-300/10 blur-3xl" />
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-green-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                CITIZEN SERVICES <span className="text-white/40">/</span> CASE UPDATES
-              </span>
-              <h1 id="track-report-title" className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">Track your report</h1>
-              <p className="mt-1 max-w-xl text-xs leading-5 text-green-100">
-                Get the latest available update on a report you submitted to Hossana Police.
-                Use the reference number from your confirmation.
-              </p>
-            </div>
-            <div className="hidden h-24 w-24 shrink-0 items-center justify-center rounded-3xl border border-white/15 bg-white/10 shadow-inner sm:flex">
-              <Search size={42} strokeWidth={1.6} className="text-white" />
-            </div>
-          </div>
-        </section>
+        <h1 id="track-report-title" className="px-1 text-xl font-bold tracking-tight" style={{ color: "var(--navy)" }}>
+          Track your report
+        </h1>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] lg:gap-6">
+        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.42fr)]">
           <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-            className="card overflow-hidden rounded-3xl">
-            <div className="border-b px-5 py-5 sm:px-7" style={{ borderColor: "var(--border)" }}>
+            className="card overflow-hidden rounded-2xl">
+            <div className="border-b px-4 py-4 sm:px-5" style={{ borderColor: "var(--border)" }}>
               <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                   style={{ backgroundColor: "var(--green-light)", color: "var(--green)" }}>
-                  <ClipboardCheck size={21} />
+                  <ClipboardCheck size={19} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold" style={{ color: "var(--navy)" }}>Find your report</h2>
-                  <p className="mt-1 text-sm leading-5" style={{ color: "var(--slate)" }}>
+                  <h2 className="text-base font-bold" style={{ color: "var(--navy)" }}>Find your report</h2>
+                  <p className="mt-1 text-xs leading-5" style={{ color: "var(--slate)" }}>
                     Sign in with the citizen account used to submit the report, then enter its reference number.
                   </p>
                 </div>
               </div>
             </div>
 
-            <form onSubmit={handleSearch} noValidate className="space-y-5 p-5 sm:p-7">
+            <form onSubmit={handleSearch} noValidate className="space-y-4 p-4 sm:p-5">
               <div>
-                <label htmlFor="tracking-reference" className="mb-2 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
+                <label htmlFor="tracking-reference" className="mb-1.5 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
                   <Hash size={15} style={{ color: "var(--green)" }} />
                   Reference number <span className="text-red-500">*</span>
                 </label>
                 <input id="tracking-reference" type="text" placeholder="Enter your report reference"
                   value={ref} onChange={e => setRef(e.target.value)}
-                  className="input min-h-12 text-base font-semibold uppercase tracking-wide placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
+                  className="input min-h-11 text-sm font-semibold uppercase tracking-wide placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
                   maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false}
                   aria-describedby="tracking-reference-help" required />
-                <p id="tracking-reference-help" className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>
+                <p id="tracking-reference-help" className="mt-1.5 text-xs leading-4" style={{ color: "var(--muted)" }}>
                   Find it on the confirmation screen or message you received after submitting.
                 </p>
               </div>
 
               <button type="submit" disabled={loading}
-                className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
+                className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
                 {loading
                   ? <>
                     <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -268,34 +251,7 @@ export default function TrackReportPage() {
             </form>
           </motion.section>
 
-          <aside className="space-y-4">
-            <section className="card rounded-3xl p-5 sm:p-6">
-              <h3 className="text-base font-bold" style={{ color: "var(--navy)" }}>How to track a report</h3>
-              <p className="mt-1 text-sm leading-5" style={{ color: "var(--slate)" }}>
-                Have these details ready before you start.
-              </p>
-              <div className="mt-5 space-y-4">
-                {[
-                  { number: "01", title: "Locate your reference", detail: "Use the number from your submission confirmation.", icon: Hash },
-                  { number: "02", title: "Use your citizen account", detail: "Only reports submitted from your signed-in account are shown.", icon: Shield },
-                  { number: "03", title: "Review the latest update", detail: "Only the report status and submission date are displayed.", icon: Search },
-                ].map(({ number, title, detail, icon: Icon }) => (
-                  <div key={number} className="flex gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{ backgroundColor: "var(--surface2)", color: "var(--green)" }}>
-                      <Icon size={17} />
-                    </div>
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-sm font-semibold" style={{ color: "var(--charcoal)" }}>
-                        <span className="mr-1.5 text-xs font-bold" style={{ color: "var(--muted)" }}>{number}</span>{title}
-                      </p>
-                      <p className="mt-1 text-xs leading-5" style={{ color: "var(--slate)" }}>{detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
+          <aside>
             <div className="flex items-start gap-3 rounded-2xl border p-4"
               style={{ backgroundColor: "var(--surface2)", borderColor: "var(--border)" }}>
               <Info size={17} className="mt-0.5 shrink-0" style={{ color: "var(--green)" }} />

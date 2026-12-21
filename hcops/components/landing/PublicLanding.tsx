@@ -281,13 +281,13 @@ export default function PublicLanding() {
             </div>
             <Link
               href="/login"
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#1D4ED8] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-4 sm:text-sm"
+              className="hidden min-h-10 items-center justify-center rounded-md bg-[#1D4ED8] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] min-[900px]:inline-flex sm:px-4 sm:text-sm"
             >
               {text("landingLogin")}
             </Link>
             <Link
               href="/login?mode=signup"
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[#1D4ED8] px-2.5 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-4 sm:text-sm dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
+              className="hidden min-h-10 items-center justify-center rounded-md border border-[#1D4ED8] px-2.5 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] min-[900px]:inline-flex sm:px-4 sm:text-sm dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
             >
               {text("landingSignup")}
             </Link>
@@ -332,6 +332,22 @@ export default function PublicLanding() {
 
         {menuOpen && (
           <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 min-[900px]:hidden dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex gap-2">
+              <Link
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-[#1D4ED8] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
+              >
+                {text("landingLogin")}
+              </Link>
+              <Link
+                href="/login?mode=signup"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-[#1D4ED8] px-4 text-sm font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
+              >
+                {text("landingSignup")}
+              </Link>
+            </div>
             <div className="mt-3 flex items-center gap-2" role="group" aria-label={text("landingLangLabel")}>
               <LangButton active={lang === "en"} onClick={() => setLanguage("en")}>English</LangButton>
               <LangButton active={lang === "am"} onClick={() => setLanguage("am")}>አማርኛ</LangButton>
