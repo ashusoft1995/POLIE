@@ -631,6 +631,17 @@ const englishTranslationKeys = Object.fromEntries(
 ) as Record<string, keyof typeof amharicTranslations>;
 
 const amharicUiLabels: Record<string, string> = {
+  'Scan current location': 'የአሁኑን ቦታ ይቃኙ',
+  'Scanning location…': 'ቦታውን በመቃኘት ላይ…',
+  'Your browser will ask permission. GPS coordinates are sent to OpenStreetMap for the address and included in your report. Use this only if the incident happened where you are now.': 'አሳሹ ፈቃድ ይጠይቃል። አድራሻውን ለማግኘት የGPS መጋጠሚያዎች ወደ OpenStreetMap ይላካሉ እና በሪፖርትዎ ውስጥ ይካተታሉ። ይህንን የሚጠቀሙት ክስተቱ አሁን ባሉበት ቦታ ከተፈጠረ ብቻ ነው።',
+  'This device does not support location.': 'ይህ መሣሪያ የቦታ አገልግሎትን አይደግፍም።',
+  'Location access was denied. Allow location access and try again.': 'የቦታ መዳረሻ ተከልክሏል። የቦታ ፈቃድ ይስጡና እንደገና ይሞክሩ።',
+  'Location scan timed out. Try again.': 'የቦታ ቅኝቱ ጊዜ አልቋል። እንደገና ይሞክሩ።',
+  'Your location is unavailable. Try again or enter it manually.': 'ቦታዎ አልተገኘም። እንደገና ይሞክሩ ወይም በእጅ ያስገቡ።',
+  'Address lookup failed. Please enter the location manually.': 'አድራሻው አልተገኘም። ቦታውን በእጅ ያስገቡ።',
+  'No address was found for this location. Please enter it manually.': 'ለዚህ ቦታ አድራሻ አልተገኘም። በእጅ ያስገቡ።',
+  'Could not scan your location. Please enter it manually.': 'ቦታውን መቃኘት አልተቻለም። በእጅ ያስገቡ።',
+  'Address lookup failed. GPS coordinates were filled; enter a place name manually.': 'አድራሻው አልተገኘም። የGPS መጋጠሚያዎች ተሞልተዋል፤ የቦታውን ስም በእጅ ያስገቡ።',
   dashboard: 'ዳሽቦርድ',
   'Citizen Services': 'የዜጎች አገልግሎቶች',
   'Report Crime': 'ወንጀል ሪፖርት ያድርጉ',

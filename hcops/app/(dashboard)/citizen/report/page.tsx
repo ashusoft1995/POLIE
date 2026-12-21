@@ -7,6 +7,7 @@ import {
   Form,
   FormGroup,
   FormInput,
+  LocationInput,
   FormSelect,
   FormTextarea,
   FormCheckbox,
@@ -240,15 +241,12 @@ export default function CrimeReportPage() {
                   onBlur={() => setFieldTouched("incidentDate")}
                   error={touched.incidentDate ? errors.incidentDate : undefined}
                 />
-                <FormInput
-                  label="Location"
+                <LocationInput
                   required
-                  placeholder="Where did it happen?"
                   value={values.incidentLocation}
-                  onChange={(e) => setFieldValue("incidentLocation", e.target.value)}
+                  onChange={(value) => setFieldValue("incidentLocation", value)}
                   onBlur={() => setFieldTouched("incidentLocation")}
                   error={touched.incidentLocation ? errors.incidentLocation : undefined}
-                  className="col-span-2"
                 />
                 <FormTextarea
                   label="Description"
