@@ -35,6 +35,7 @@ export default function DetectiveCasesPage() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("All");
   const [viewCase, setViewCase] = useState<any | null>(null);
   const [statusDraft, setStatusDraft] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
@@ -75,14 +76,18 @@ export default function DetectiveCasesPage() {
   }
 
   const filtered = cases.filter((c) => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     const title = (c.title || "").toLowerCase();
     const num = (c.caseNumber || c.trackingId || "").toLowerCase();
+    const location = (c.location || "").toLowerCase();
+    const type = (c.caseType || c.crimeType || "").toLowerCase();
     return (
-      (!q || title.includes(q) || num.includes(q)) &&
-      (statusFilter === "All" || c.status === statusFilter)
+      (!q || title.includes(q) || num.includes(q) || location.includes(q) || type.includes(q)) &&
+      (statusFilter === "All" || String(c.status || "").toUpperCase().replace(/ /g, "_") === statusFilter) &&
+      (priorityFilter === "All" || String(c.priority || "").toUpperCase() === priorityFilter)
     );
   });
+  const hasFilters = Boolean(search || statusFilter !== "All" || priorityFilter !== "All");
 
   const statsByStatus = {
     total: cases.length,
@@ -104,7 +109,10 @@ export default function DetectiveCasesPage() {
             <p className="text-sm text-[var(--slate)]">View and manage your investigation cases.</p>
           </div>
           <button
+            type="button"
             onClick={fetchCases}
+            aria-label="Refresh cases"
+            title="Refresh cases"
             className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
           >
             <RefreshCw size={15} />
@@ -149,22 +157,24 @@ export default function DetectiveCasesPage() {
           ))}
         </StaggerParent>
 
-        <div className="card p-5">
-          <div className="flex flex-col lg:flex-row gap-3">
+        <div className="card p-4 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(180px,220px)_minmax(150px,180px)_auto]">
             <div className="relative flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               <input
                 type="search"
-                placeholder="Search by title or case ID…"
+                aria-label="Search cases"
+                placeholder="Search title, case ID, type, or location…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="input pl-9 w-full text-sm"
               />
             </div>
             <select
+              aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="input text-sm"
+              className="input min-w-0 text-sm"
             >
               <option value="All">All Statuses</option>
               <option value="OPEN">Open</option>
@@ -176,12 +186,35 @@ export default function DetectiveCasesPage() {
               <option value="CLOSED_UNSOLVED">Closed Unsolved</option>
               <option value="SUSPENDED">Suspended</option>
             </select>
+            <select
+              aria-label="Filter by priority"
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="input min-w-0 text-sm"
+            >
+              <option value="All">All Priorities</option>
+              <option value="HIGH">High Priority</option>
+              <option value="MEDIUM">Medium Priority</option>
+              <option value="LOW">Low Priority</option>
+            </select>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => { setSearch(""); setStatusFilter("All"); setPriorityFilter("All"); }}
+                className="min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--slate)] hover:bg-[var(--surface2)]"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
+          <p className="mt-3 text-xs text-[var(--slate)]" aria-live="polite">
+            Showing <span className="font-semibold text-[var(--navy)]">{filtered.length}</span> of {cases.length} assigned cases
+          </p>
         </div>
 
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead className="bg-[var(--surface2)] border-b-2 border-[var(--border)]">
                 <tr>
                   {["Case ID", "Title", "Type", "Status", "Priority", "Date", "Actions"].map(
@@ -218,12 +251,12 @@ export default function DetectiveCasesPage() {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: idx * 0.05 }}
                       whileHover={{ backgroundColor: "var(--surface2)" }}
-                      className="transition-colors"
+                      className="responsive-data-row transition-colors"
                     >
-                      <td className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">
+                      <td data-label="Case ID" className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">
                         {c.caseNumber || c.trackingId}
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-label="Title / Location" className="px-5 py-4">
                         <p className="text-sm font-semibold text-[var(--navy)] mb-0.5">
                           {c.title}
                         </p>
@@ -232,15 +265,15 @@ export default function DetectiveCasesPage() {
                           {c.location || "—"}
                         </p>
                       </td>
-                      <td className="px-5 py-4 text-sm text-[var(--charcoal)]">
+                      <td data-label="Type" className="px-5 py-4 text-sm text-[var(--charcoal)]">
                         {c.caseType || c.crimeType}
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-label="Status" className="px-5 py-4">
                         <span className={`badge ${STATUS_COLORS[c.status] || "badge-gray"}`}>
                           {c.status}
                         </span>
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-label="Priority" className="px-5 py-4">
                         <span
                           className={`text-xs font-bold uppercase ${PRIORITY_COLORS[c.priority] || "text-[var(--slate)]"
                             }`}
@@ -248,11 +281,11 @@ export default function DetectiveCasesPage() {
                           {c.priority}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-sm text-[var(--slate)]">
+                      <td data-label="Date" className="px-5 py-4 text-sm text-[var(--slate)]">
                         {(c.createdAt || c.reportedDate || "").split("T")[0]}
                       </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
+                      <td data-label="Actions" className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-2">
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
@@ -281,12 +314,16 @@ export default function DetectiveCasesPage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-lg p-6 z-10 max-h-[90vh] overflow-y-auto"
+            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-lg p-4 sm:p-6 z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto"
             role="dialog"
+            aria-modal="true"
+            aria-labelledby="detective-case-title"
           >
             <button
+              type="button"
               onClick={() => setViewCase(null)}
-              className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)] transition-colors"
+              aria-label="Close case details"
+              className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface2)] hover:text-[var(--navy)] transition-colors"
             >
               <X size={18} />
             </button>
@@ -296,7 +333,7 @@ export default function DetectiveCasesPage() {
                 <FileText size={18} className="text-[var(--blue)]" />
               </div>
               <div className="flex-1 pr-6">
-                <h3 className="text-base font-bold text-[var(--navy)]">{viewCase.title}</h3>
+                <h3 id="detective-case-title" className="text-base font-bold text-[var(--navy)]">{viewCase.title}</h3>
                 <p className="text-xs font-mono text-[var(--green)] mt-0.5">
                   {viewCase.caseNumber || viewCase.trackingId}
                 </p>

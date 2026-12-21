@@ -171,7 +171,7 @@ export default function CitizenProfileCard({
 
   return (
     <>
-      <div className="space-y-5 max-w-2xl pb-8">
+      <div className="mx-auto w-full max-w-2xl space-y-5 pb-8">
 
         {/* Back button + header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
@@ -194,14 +194,14 @@ export default function CitizenProfileCard({
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={openEdit}
-            className="btn-primary"
+            className="btn-primary min-h-11 w-full sm:w-auto"
           >
             <Edit3 size={14} /> Edit Profile
           </motion.button>
         </div>
 
         {/* Avatar card */}
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="card p-5">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="card p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             {/* Avatar */}
             <div className="relative shrink-0">
@@ -250,7 +250,7 @@ export default function CitizenProfileCard({
         </motion.div>
 
         {/* Info card */}
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.07 }} className="card p-5">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.07 }} className="card p-4 sm:p-5">
           <h3 className="text-sm font-bold mb-4 pb-3 border-b" style={{ color: "var(--navy)", borderColor: "var(--border)" }}>
             Personal Information
           </h3>

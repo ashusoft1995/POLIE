@@ -113,7 +113,7 @@ function ForgotPasswordContent() {
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center px-3"
+      className="fixed inset-0 flex items-center justify-center overflow-y-auto px-3 py-3"
       style={{ background: "radial-gradient(ellipse at 60% 40%, #3b1fa8 0%, #1a0a4a 45%, #0d0520 100%)" }}
       onClick={(event) => {
         if (event.target === event.currentTarget) router.replace("/login");
@@ -122,7 +122,7 @@ function ForgotPasswordContent() {
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="w-full max-w-[320px] rounded-2xl px-5 py-5"
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-[320px] overflow-y-auto overscroll-contain rounded-2xl px-4 py-4 sm:px-5 sm:py-5"
         style={{
           background: "rgba(18, 11, 46, 0.92)",
           backdropFilter: "blur(24px)",

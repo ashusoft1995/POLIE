@@ -235,13 +235,13 @@ export default function PublicLanding() {
       <div className="h-1 bg-gradient-to-r from-[#078930] via-[#fcd116] to-[#da121a]" aria-hidden />
 
       <header className="sticky top-0 z-40 border-b border-[#d9e2ec] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="grid h-[4.5rem] w-full max-w-none grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
+        <div className="grid h-[4.5rem] w-full max-w-none grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:px-6 min-[900px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[900px]:gap-3 lg:gap-4">
           <a href="#home" aria-label="HCOPS home" className="col-start-1 flex min-w-0 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]">
             <LogoIcon size={44} />
             <span className="hidden text-sm font-bold leading-tight tracking-wide text-[#102A43] sm:inline dark:text-slate-100">HCOPS</span>
           </a>
 
-          <nav className="col-start-2 hidden items-center justify-self-center gap-6 lg:flex" aria-label={text("landingNavHome")}>
+          <nav className="col-start-2 hidden items-center justify-self-center gap-3 min-[900px]:flex xl:gap-6" aria-label={text("landingNavHome")}>
             {NAV.map((item) => (
               <a
                 key={item.href}
@@ -293,7 +293,7 @@ export default function PublicLanding() {
             </Link>
             <button
               type="button"
-              className="hidden h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:inline-flex lg:hidden dark:text-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#102A43] hover:bg-[#F0F4F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] min-[900px]:hidden dark:text-slate-100 dark:hover:bg-slate-800"
               aria-expanded={menuOpen}
               aria-controls="landing-menu"
               onClick={() => setMenuOpen((open) => !open)}
@@ -314,7 +314,8 @@ export default function PublicLanding() {
         </div>
 
         <nav
-          className="grid grid-cols-5 items-stretch border-t border-[#d9e2ec] px-1 py-1 lg:hidden dark:border-slate-800"
+          className="flex items-stretch gap-1 overflow-x-auto overscroll-x-contain border-t border-[#d9e2ec] px-2 py-1 min-[900px]:hidden dark:border-slate-800"
+          style={{ scrollbarWidth: "thin" }}
           aria-label={text("landingNavHome")}
         >
           {NAV.map((item) => (
@@ -322,32 +323,19 @@ export default function PublicLanding() {
               key={item.href}
               href={item.href}
               onClick={() => setMenuOpen(false)}
-              className="flex min-w-0 items-center justify-center whitespace-nowrap rounded-md px-1 py-2 text-center text-[11px] font-semibold text-[#334E68] transition-colors hover:bg-[#F0F4F8] hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-2 sm:text-xs dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 py-2 text-center text-xs font-semibold text-[#334E68] transition-colors hover:bg-[#F0F4F8] hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              <span className="block max-w-full truncate">{text(item.key)}</span>
+              <span className="block">{text(item.key)}</span>
             </a>
           ))}
         </nav>
 
         {menuOpen && (
-          <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+          <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 min-[900px]:hidden dark:border-slate-800 dark:bg-slate-950">
             <div className="mt-3 flex items-center gap-2" role="group" aria-label={text("landingLangLabel")}>
               <LangButton active={lang === "en"} onClick={() => setLanguage("en")}>English</LangButton>
               <LangButton active={lang === "am"} onClick={() => setLanguage("am")}>አማርኛ</LangButton>
             </div>
-            <Link
-              href="/login"
-              className="mt-4 flex items-center justify-center rounded-md bg-[#1D4ED8] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1E40AF]"
-            >
-              {text("landingLogin")}
-            </Link>
-            <Link
-              href="/login?mode=signup"
-              onClick={() => setMenuOpen(false)}
-              className="mt-2 flex items-center justify-center rounded-md border border-[#1D4ED8] px-4 py-3 text-sm font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF] dark:border-blue-400 dark:text-blue-300 dark:hover:bg-slate-800"
-            >
-              {text("landingSignup")}
-            </Link>
           </div>
         )}
       </header>

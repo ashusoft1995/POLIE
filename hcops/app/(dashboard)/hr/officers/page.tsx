@@ -63,14 +63,14 @@ export default function HROfficersPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-start">
           <div>
             <h2 className="text-xl font-bold text-[var(--navy)]">Officer Directory</h2>
             <p className="text-sm text-[var(--slate)]">Manage personnel records.</p>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => { setLoading(true); void fetchOfficers(); }} className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"><RefreshCw size={15}/></button>
-            <button onClick={() => router.push("/hr/register")} className="btn-primary"><UserPlus size={16}/> Add Officer</button>
+          <div className="flex items-center gap-2 sm:justify-end">
+            <button type="button" aria-label="Refresh officers" title="Refresh officers" onClick={() => { void fetchOfficers(); }} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"><RefreshCw size={15}/></button>
+            <button type="button" onClick={() => router.push("/hr/register")} className="btn-primary min-h-11 flex-1 sm:flex-none"><UserPlus size={16}/> Add Officer</button>
           </div>
         </div>
 
@@ -93,13 +93,13 @@ export default function HROfficersPage() {
           ))}
         </StaggerParent>
 
-        <div className="card p-5">
+        <div className="card p-4 sm:p-5">
           <div className="flex flex-col md:flex-row gap-3">
             <div className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"/>
-              <input type="search" placeholder="Search by name or badge…" value={search}
+              <input aria-label="Search staff directory" type="search" placeholder="Search by name or badge…" value={search}
                 onChange={e => setSearch(e.target.value)} className="input pl-9 w-full text-sm"/>
             </div>
-            <select value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)} className="input text-sm">
+            <select aria-label="Filter by department" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)} className="input min-w-0 text-sm md:w-56">
               <option value="All">All Departments</option>
               <option value="CID">CID</option><option value="Preventive">Preventive</option>
               <option value="Traffic">Traffic</option><option value="HR">HR</option>
@@ -109,31 +109,30 @@ export default function HROfficersPage() {
         </div>
 
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto p-3 sm:p-0">
+            <table className="responsive-data-table w-full text-sm">
               <thead className="bg-[var(--surface2)] border-b-2 border-[var(--border)]">
-                <tr>{["Badge","Name","Rank","Department","Email","Status","Actions"].map(h=>(
+                <tr>{["Badge","Name / Contact","Rank","Department","Status","Actions"].map(h=>(
                   <th key={h} className="px-5 py-3 text-left text-xs font-bold text-[var(--slate)] uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}</tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {loading ? (
-                  <tr><td colSpan={7} className="px-5 py-10 text-center text-[var(--muted)] text-sm">Loading officers…</td></tr>
+                  <tr><td colSpan={6} className="px-5 py-10 text-center text-[var(--muted)] text-sm">Loading officers…</td></tr>
                 ) : filtered.length === 0 ? (
-                  <tr><td colSpan={7} className="px-5 py-10 text-center text-[var(--muted)] text-sm">No staff records found.</td></tr>
+                  <tr><td colSpan={6} className="px-5 py-10 text-center text-[var(--muted)] text-sm">No staff records found.</td></tr>
                 ) : filtered.map((o,idx) => (
-                  <motion.tr key={o.id} initial={{opacity:0,x:-20}} animate={{opacity:1,x:0}} transition={{delay:idx*0.05}} whileHover={{backgroundColor:"var(--surface2)"}}>
-                    <td className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">{o.badgeNumber}</td>
-                    <td className="px-5 py-4">
+                  <motion.tr key={o.id} className="responsive-data-row" initial={{opacity:0,x:-20}} animate={{opacity:1,x:0}} transition={{delay:idx*0.05}} whileHover={{backgroundColor:"var(--surface2)"}}>
+                    <td data-label="Badge" className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">{o.badgeNumber}</td>
+                    <td data-label="Name / Contact" className="px-5 py-4">
                       <p className="text-sm font-semibold text-[var(--navy)]">{o.fullName}</p>
                       <p className="text-xs text-[var(--slate)] flex items-center gap-1 mt-0.5"><Mail size={11}/>{o.email}</p>
                     </td>
-                    <td className="px-5 py-4 text-sm text-[var(--charcoal)]">{o.rank}</td>
-                    <td className="px-5 py-4"><span className="badge badge-blue text-[11px]">{o.department}</span></td>
-                    <td className="px-5 py-4 text-sm text-[var(--charcoal)]">{o.email}</td>
-                    <td className="px-5 py-4"><span className={`badge ${o.employmentStatus==="ACTIVE"?"badge-green":"badge-yellow"}`}>{o.employmentStatus.replace(/_/g," ")}</span></td>
-                    <td className="px-5 py-4">
-                      <button onClick={() => setViewItem(o)} className="p-1.5 rounded-lg text-[var(--slate)] hover:text-[var(--green)] hover:bg-green-50 transition-colors"><Eye size={15}/></button>
+                    <td data-label="Rank" className="px-5 py-4 text-sm text-[var(--charcoal)]">{o.rank}</td>
+                    <td data-label="Department" className="px-5 py-4"><span className="badge badge-blue text-[11px]">{o.department}</span></td>
+                    <td data-label="Status" className="px-5 py-4"><span className={`badge ${o.employmentStatus==="ACTIVE"?"badge-green":"badge-yellow"}`}>{o.employmentStatus.replace(/_/g," ")}</span></td>
+                    <td data-label="Actions" className="px-5 py-4">
+                      <button type="button" aria-label={`View ${o.fullName}`} onClick={() => setViewItem(o)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--slate)] hover:text-[var(--green)] hover:bg-green-50 transition-colors"><Eye size={15}/></button>
                     </td>
                   </motion.tr>
                 ))}
@@ -157,7 +156,7 @@ export default function HROfficersPage() {
               {[["Badge",viewItem.badgeNumber],["Rank",viewItem.rank],["Email",viewItem.email || "—"],["Status",viewItem.employmentStatus.replace(/_/g," ")]].map(([l,v])=>(
                 <div key={l} className="flex justify-between bg-[var(--surface2)] rounded-xl px-3 py-2">
                   <span className="text-[var(--muted)] text-xs">{l}</span>
-                  <span className="font-semibold text-[var(--navy)] text-xs">{v}</span>
+                  <span className="min-w-0 break-all text-right font-semibold text-[var(--navy)] text-xs">{v}</span>
                 </div>
               ))}
             </div>

@@ -118,26 +118,6 @@ export default function HRLeavePage() {
           </button>
         </div>
 
-        {/* Show recent leave statistics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
-            <p className="text-xl font-extrabold text-[var(--navy)]">{requests.length}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Total Requests</p>
-          </motion.div>
-          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
-            <p className="text-xl font-extrabold text-yellow-600">{requests.filter(r => r.status === "PENDING").length}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Pending</p>
-          </motion.div>
-          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
-            <p className="text-xl font-extrabold text-green-600">{requests.filter(r => r.status === "APPROVED").length}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Approved</p>
-          </motion.div>
-          <motion.div whileHover={{ y: -2 }} className="card p-3 text-center">
-            <p className="text-xl font-extrabold text-blue-600">{requests.reduce((s, r) => s + (r.numberOfDays || 0), 0)}</p>
-            <p className="text-xs text-[var(--slate)] mt-1">Total Days</p>
-          </motion.div>
-        </div>
-
         <StaggerParent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { label: "Pending", value: pending, icon: Clock, color: "yellow" },
@@ -214,12 +194,12 @@ export default function HRLeavePage() {
                     <span className="font-semibold text-[var(--charcoal)]">Reason:</span> {req.reason}
                   </p>
                   {req.status === "PENDING" && (
-                    <div className="flex gap-2 pt-3 border-t border-[var(--border)]">
+                    <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border)] sm:flex-row">
                       <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={() => askAction(req.id, "approve")}
-                        className="btn-primary flex-1"
+                        className="btn-primary min-h-11 flex-1"
                       >
                         <CheckCircle2 size={14} /> Approve
                       </motion.button>
@@ -227,7 +207,7 @@ export default function HRLeavePage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={() => askAction(req.id, "reject")}
-                        className="btn-secondary flex-1 !border-red-400 !text-red-500 hover:!bg-red-500 hover:!text-white"
+                        className="btn-secondary min-h-11 flex-1 !border-red-400 !text-red-500 hover:!bg-red-500 hover:!text-white"
                       >
                         <XCircle size={14} /> Reject
                       </motion.button>

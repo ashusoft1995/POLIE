@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Search, ChevronUp, ChevronDown, Info } from "lucide-react";
 import { localizeUiLabel, localizeUiMessage } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
@@ -95,15 +95,16 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
   return (
     <div className="card overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--border)" }}>
-        <div className="relative flex-1 max-w-xs">
+      <div className="flex flex-col gap-2 px-3 py-3 border-b sm:flex-row sm:items-center sm:px-4" style={{ borderColor: "var(--border)" }}>
+        <div className="relative w-full sm:max-w-xs">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }} />
           <input type="search" placeholder={localizeUiLabel("Search cases…", lang)} value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
-            className="input text-xs pl-8 h-8" />
+            aria-label={localizeUiLabel("Search cases", lang)}
+            className="input min-h-11 text-xs pl-8" />
         </div>
-        <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
-          className="flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors"
+        <button type="button" onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
+          className="flex min-h-11 items-center justify-center gap-1 text-xs px-3 rounded border transition-colors sm:min-h-9"
           style={{ borderColor: "var(--border)", color: "var(--slate)" }}>
           {localizeUiLabel("Updated", lang)} {sortDir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
         </button>
@@ -111,7 +112,7 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="responsive-data-table w-full text-sm">
           <thead>
             <tr style={{ backgroundColor: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
               {["Case #", "Title", "Status", "Submitted", "Last Updated", "Actions"].map(h => (
@@ -124,27 +125,35 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
             {paged.length === 0 ? (
               <tr><td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: "var(--muted)" }}>{localizeUiLabel("No results", lang)}</td></tr>
             ) : paged.map(s => (
-              <>
-                <tr key={s.caseNumber} className="transition-colors cursor-pointer"
+              <Fragment key={s.caseNumber}>
+                <tr className="responsive-data-row transition-colors cursor-pointer"
                   style={{ backgroundColor: "var(--card-bg)" }}
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = "var(--surface2)")}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "var(--card-bg)")}
+                  tabIndex={0}
+                  aria-expanded={expanded === s.caseNumber}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setExpanded(expanded === s.caseNumber ? null : s.caseNumber);
+                    }
+                  }}
                   onClick={() => setExpanded(expanded === s.caseNumber ? null : s.caseNumber)}>
-                  <td className="px-4 py-3 font-mono text-xs font-bold" style={{ color: "var(--green)" }}>{s.caseNumber}</td>
-                  <td className="px-4 py-3 font-medium max-w-[160px] truncate" style={{ color: "var(--navy)" }}>{s.title}</td>
-                  <td className="px-4 py-3">
+                  <td data-label={localizeUiLabel("Case #", lang)} className="px-4 py-3 font-mono text-xs font-bold" style={{ color: "var(--green)" }}>{s.caseNumber}</td>
+                  <td data-label={localizeUiLabel("Title", lang)} className="px-4 py-3 font-medium max-w-[160px] truncate" style={{ color: "var(--navy)" }}>{s.title}</td>
+                  <td data-label={localizeUiLabel("Status", lang)} className="px-4 py-3">
                     <span className={`badge ${STATUS_BADGE[s.status] ?? "badge-gray"} text-[11px]`}>
                       {localizeUiLabel(STATUS_LABEL[s.status] ?? s.status, lang)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
+                  <td data-label={localizeUiLabel("Submitted", lang)} className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
                     {new Date(s.submittedDate).toLocaleDateString(lang === "am" ? "am-ET" : "en-US", { month: "short", day: "numeric" })}
                   </td>
-                  <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
+                  <td data-label={localizeUiLabel("Last Updated", lang)} className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "var(--slate)" }}>
                     {new Date(s.lastUpdated).toLocaleDateString(lang === "am" ? "am-ET" : "en-US", { month: "short", day: "numeric" })}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
+                  <td data-label={localizeUiLabel("Actions", lang)} className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-1">
                       <button onClick={e => { e.stopPropagation(); setExpanded(expanded === s.caseNumber ? null : s.caseNumber); }}
                         title={localizeUiLabel("Details", lang)} aria-label={localizeUiLabel("Details", lang)} className="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600 transition-colors">
                         <Info size={14} />
@@ -159,7 +168,7 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
                 </tr>
                 {/* Expandable notes row */}
                 {expanded === s.caseNumber && (s.notes || s.nextSteps) && (
-                  <tr key={`${s.caseNumber}-detail`}>
+                  <tr key={`${s.caseNumber}-detail`} className="submission-status-detail">
                     <td colSpan={6} className="px-4 py-3" style={{ backgroundColor: "var(--surface2)" }}>
                       {s.notes && (
                         <p className="text-xs mb-1" style={{ color: "var(--charcoal)" }}>
@@ -174,14 +183,14 @@ export default function SubmissionStatus({ submissions, onViewDetails }: Props) 
                     </td>
                   </tr>
                 )}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-t text-xs" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 border-t text-xs sm:px-4" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
         <span>{localizeUiMessage("Showing {{start}}–{{end}} of {{total}}", lang, {
           start: Math.min((page - 1) * pageSize + 1, filtered.length),
           end: Math.min(page * pageSize, filtered.length),

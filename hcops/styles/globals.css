@@ -461,6 +461,93 @@ table {
     border-bottom: 0;
   }
 
+  .dashboard-main .responsive-data-table {
+    min-width: 0 !important;
+    border: 0;
+  }
+
+  .dashboard-main .responsive-data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .dashboard-main .responsive-data-table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .dashboard-main .responsive-data-table tr.responsive-data-row {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: var(--card-bg);
+  }
+
+  .dashboard-main .responsive-data-table tr.responsive-data-row td[data-label] {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+
+  .dashboard-main .responsive-data-table tr.responsive-data-row td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 36%;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .dashboard-main .responsive-data-table tr.responsive-data-row td[data-label] > * {
+    min-width: 0;
+    max-width: 64%;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-main .responsive-data-table tr.responsive-data-row td[data-label]:last-child {
+    border-bottom: 0;
+  }
+
+  .dashboard-main .responsive-data-table tr.submission-status-detail {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface2);
+  }
+
+  .dashboard-main .responsive-data-table tr.submission-status-detail td {
+    display: block;
+    width: 100%;
+    padding: 0.75rem;
+  }
+
+  .form-progress-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .form-progress-steps li > div:last-child {
+    align-items: flex-start;
+  }
+
+  .form-progress-steps li > div:last-child > span:last-child {
+    white-space: normal;
+    line-height: 1.25;
+  }
+
   .scroll-reveal-slide-frame {
     overflow-x: clip;
   }

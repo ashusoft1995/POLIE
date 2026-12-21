@@ -12,7 +12,7 @@ interface Props {
 export default function FormStepIndicator({ currentStep, steps }: Props) {
   const { lang } = useTheme();
   return (
-    <ol aria-label={localizeUiLabel("Form progress", lang)} className="grid grid-cols-3 gap-2">
+    <ol aria-label={localizeUiLabel("Form progress", lang)} className="form-progress-steps grid grid-cols-3 gap-2">
       {steps.map((step, index) => {
         const complete = index < currentStep;
         const active = index === currentStep;

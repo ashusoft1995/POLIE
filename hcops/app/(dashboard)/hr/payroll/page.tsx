@@ -110,12 +110,15 @@ export default function HRPayrollPage() {
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              aria-label="Refresh payroll"
               onClick={fetchPayroll}
-              className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
             >
               <RefreshCw size={15} />
             </button>
             <motion.button
+              type="button"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               onClick={exportCSV}
@@ -151,7 +154,7 @@ export default function HRPayrollPage() {
 
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="responsive-data-table w-full">
               <thead className="bg-[var(--surface2)] border-b-2 border-[var(--border)]">
                 <tr>
                   {["Badge", "Officer", "Basic (ETB)", "Allowance", "Deduction", "Net Pay", "Status"].map((h) => (
@@ -175,30 +178,31 @@ export default function HRPayrollPage() {
                   payrolls.map((pay, idx) => (
                     <motion.tr
                       key={pay.id}
+                      className="responsive-data-row"
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: idx * 0.05 }}
                       whileHover={{ backgroundColor: "var(--surface2)" }}
                     >
-                      <td className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">
+                      <td data-label="Badge" className="px-5 py-4 text-sm font-mono font-semibold text-[var(--navy)]">
                         {pay.employee?.badge}
                       </td>
-                      <td className="px-5 py-4 text-sm font-semibold text-[var(--navy)]">
+                      <td data-label="Officer" className="px-5 py-4 text-sm font-semibold text-[var(--navy)]">
                         {pay.employee?.fullName}
                       </td>
-                      <td className="px-5 py-4 text-sm font-semibold text-[var(--charcoal)]">
+                      <td data-label="Basic (ETB)" className="px-5 py-4 text-sm font-semibold text-[var(--charcoal)]">
                         {Number(pay.basicSalary).toLocaleString()}
                       </td>
-                      <td className="px-5 py-4 text-sm text-green-600 font-semibold">
+                      <td data-label="Allowance" className="px-5 py-4 text-sm text-green-600 font-semibold">
                         +{Number(pay.allowances || 0).toLocaleString()}
                       </td>
-                      <td className="px-5 py-4 text-sm text-red-600 font-semibold">
+                      <td data-label="Deduction" className="px-5 py-4 text-sm text-red-600 font-semibold">
                         -{Number(pay.deductions || 0).toLocaleString()}
                       </td>
-                      <td className="px-5 py-4 text-base font-bold text-[var(--green)]">
+                      <td data-label="Net Pay" className="px-5 py-4 text-base font-bold text-[var(--green)]">
                         {Number(pay.netSalary).toLocaleString()} ETB
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-label="Status" className="px-5 py-4">
                         <span
                           className={`badge ${pay.status === "PAID"
                             ? "badge-green"

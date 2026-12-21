@@ -48,7 +48,7 @@ function ActivateAccountForm() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F4F7FB] px-4 py-10">
-      <section className="w-full max-w-md rounded-3xl border border-[#E2E8F0] bg-white p-8 shadow-xl">
+      <section className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-xl sm:p-8">
         <h1 className="text-2xl font-bold text-[#102A43]">
           {success ? "Account activated" : "Activate your officer account"}
         </h1>

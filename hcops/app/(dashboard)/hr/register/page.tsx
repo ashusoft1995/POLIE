@@ -213,7 +213,7 @@ export default function HRRegisterPage() {
         {/* Approved Officers Table */}
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Badge", "Name", "Rank", "Department", "Email", "Status", "Registered"].map((h) => (
@@ -235,22 +235,22 @@ export default function HRRegisterPage() {
                   </tr>
                 ) : (
                   approvedOfficers.map((o) => (
-                    <tr key={o.id} className="hover:bg-[var(--surface2)] transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
+                    <tr key={o.id} className="responsive-data-row hover:bg-[var(--surface2)] transition-colors">
+                      <td data-label="Badge" className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
                         {o.badgeNumber}
                       </td>
-                      <td className="px-4 py-3 font-semibold text-[var(--navy)]">{o.fullName}</td>
-                      <td className="px-4 py-3 text-[var(--charcoal)]">{o.rank}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="Name" className="px-4 py-3 font-semibold text-[var(--navy)]">{o.fullName}</td>
+                      <td data-label="Rank" className="px-4 py-3 text-[var(--charcoal)]">{o.rank}</td>
+                      <td data-label="Department" className="px-4 py-3">
                         <span className="badge badge-blue text-[11px]">{o.department}</span>
                       </td>
-                      <td className="px-4 py-3 text-[var(--slate)]">{o.email}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="Email" className="px-4 py-3 text-[var(--slate)]">{o.email}</td>
+                      <td data-label="Status" className="px-4 py-3">
                         <span className={`badge ${o.employmentStatus === "ACTIVE" ? "badge-green" : "badge-yellow"}`}>
                           {o.employmentStatus.replace(/_/g, " ")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[var(--slate)]">{o.createdAt?.split("T")[0]}</td>
+                      <td data-label="Registered" className="px-4 py-3 text-[var(--slate)]">{o.createdAt?.split("T")[0]}</td>
                     </tr>
                   ))
                 )}
