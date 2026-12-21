@@ -305,7 +305,7 @@ export default function PublicLanding() {
         </div>
 
         <nav
-          className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 border-t border-[#d9e2ec] px-2 py-1.5 lg:hidden dark:border-slate-800"
+          className="grid grid-cols-5 items-stretch border-t border-[#d9e2ec] px-1 py-1 lg:hidden dark:border-slate-800"
           aria-label={text("landingNavHome")}
         >
           {NAV.map((item) => (
@@ -313,9 +313,9 @@ export default function PublicLanding() {
               key={item.href}
               href={item.href}
               onClick={() => setMenuOpen(false)}
-              className="rounded-md px-2.5 py-2 text-xs font-semibold text-[#334E68] transition-colors hover:bg-[#F0F4F8] hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="flex min-w-0 items-center justify-center whitespace-nowrap rounded-md px-1 py-2 text-center text-[11px] font-semibold text-[#334E68] transition-colors hover:bg-[#F0F4F8] hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:px-2 sm:text-xs dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              {text(item.key)}
+              <span className="block max-w-full truncate">{text(item.key)}</span>
             </a>
           ))}
         </nav>

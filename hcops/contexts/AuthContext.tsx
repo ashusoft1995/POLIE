@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: username, password }),
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(30000),
       });
       const result = await response.json();
       if (result.success && result.data) {

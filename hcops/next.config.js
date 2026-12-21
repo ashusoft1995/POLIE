@@ -14,7 +14,7 @@ const withPWA = require('next-pwa')({
 });
 
 const defaultApiUrl = process.env.NODE_ENV === 'production'
-  ? 'https://hossana-police-backend.onrender.com'
+  ? 'https://polie-2.onrender.com'
   : 'http://localhost:8080';
 
 /** @type {import('next').NextConfig} */

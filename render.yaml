@@ -12,7 +12,4 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: 1
       - key: NEXT_PUBLIC_API_URL
-        value: https://hossana-police-backend.onrender.com
-    routes:
-      - path: /api/*
-        destination: https://hossana-police-backend.onrender.com/api
+        value: https://polie-2.onrender.com

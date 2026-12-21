@@ -26,6 +26,7 @@ export async function loginApi(payload: LoginPayload): Promise<{ success: boolea
     method:  "POST",
     headers: { "Content-Type": "application/json" },
     body:    JSON.stringify(payload),
+    signal:  AbortSignal.timeout(30000),
   });
   return res.json();
 }
