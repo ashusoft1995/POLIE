@@ -207,7 +207,7 @@ export default function DashboardShell({
       </div>
 
       {/* ── Right column ── */}
-      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 min-h-0 h-full overflow-hidden">
         <div className="shrink-0 sticky top-0 z-40 bg-[var(--topbar-bg)]">
           <DashboardHeader
             pageTitle={localizeUiLabel(meta.title, lang)}
@@ -221,7 +221,7 @@ export default function DashboardShell({
             navItems={navItems}
           />
         </div>
-        <main className="dashboard-main flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6">
+        <main className="dashboard-main min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6">
           {children}
         </main>
       </div>

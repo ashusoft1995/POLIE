@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import i18n, { type Lang } from "./i18n";
 import { preferencesApi } from "@/lib/api-client";
 
@@ -24,6 +24,8 @@ function isLang(value: unknown): value is Lang {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(false);
   const [lang, setLangState] = useState<Lang>("en");
+  const darkTouchedRef = useRef(false);
+  const langTouchedRef = useRef(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("hcops_dark");
@@ -41,10 +43,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (!sessionStorage.getItem("hcops_token")) return;
       preferencesApi.get().then(preferences => {
         if (!active) return;
-        if (typeof preferences.darkMode === "boolean") {
+        if (!darkTouchedRef.current && typeof preferences.darkMode === "boolean") {
           setDark(preferences.darkMode);
         }
-        if (isLang(preferences.language)) {
+        if (!langTouchedRef.current && isLang(preferences.language)) {
           setLangState(preferences.language);
           localStorage.setItem("hcops_lang", preferences.language);
           void i18n.changeLanguage(preferences.language);
@@ -71,9 +73,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  function toggleDark() { setDark((d) => !d); }
+  function toggleDark() {
+    darkTouchedRef.current = true;
+    setDark((d) => !d);
+  }
 
   function setLang(l: Lang) {
+    langTouchedRef.current = true;
     setLangState(l);
     localStorage.setItem("hcops_lang", l);
     void i18n.changeLanguage(l);

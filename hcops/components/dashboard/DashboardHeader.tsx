@@ -454,9 +454,6 @@ export default function DashboardHeader({
                       <div className="flex items-center gap-2">
                         <button onClick={fetchNotifications} className="text-[11px] text-[var(--muted)] hover:text-[var(--green)]">Refresh</button>
                         <button onClick={markAllRead} className="text-[11px] font-semibold text-[var(--green)] hover:underline">Mark read</button>
-                        <button onClick={() => { notifOpenRef.current = false; setNotifOpen(false); }} className="p-1 text-[var(--muted)] hover:text-[var(--navy)] rounded-lg ml-1">
-                          <X size={14} />
-                        </button>
                       </div>
                     </div>
 
@@ -549,9 +546,6 @@ export default function DashboardHeader({
                           <p className="text-[10px] text-blue-200 truncate leading-tight">{userRole}</p>
                         </div>
                       </div>
-                      <button onClick={() => setProfileOpen(false)} className="p-0.5 hover:bg-white/20 rounded-lg shrink-0">
-                        <X size={13} className="text-white" />
-                      </button>
                     </div>
 
                     {/* Menu items — compact */}
