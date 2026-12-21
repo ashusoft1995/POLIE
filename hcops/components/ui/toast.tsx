@@ -130,7 +130,7 @@ const ToastContainer: React.FC<ToastContainerProps> = ({ position = 'top-right',
   };
 
   return (
-    <div className={`fixed ${positionClasses[position]} z-50 space-y-2 w-full md:w-auto`}>
+    <div className={`fixed ${positionClasses[position]} z-50 space-y-2 md:w-auto`}>
       {toastsToDisplay.map(toast => (
         <div
           key={toast.id}

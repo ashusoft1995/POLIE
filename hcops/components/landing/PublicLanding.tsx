@@ -304,20 +304,24 @@ export default function PublicLanding() {
           </div>
         </div>
 
+        <nav
+          className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 border-t border-[#d9e2ec] px-2 py-1.5 lg:hidden dark:border-slate-800"
+          aria-label={text("landingNavHome")}
+        >
+          {NAV.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setMenuOpen(false)}
+              className="rounded-md px-2.5 py-2 text-xs font-semibold text-[#334E68] transition-colors hover:bg-[#F0F4F8] hover:text-[#1D4ED8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              {text(item.key)}
+            </a>
+          ))}
+        </nav>
+
         {menuOpen && (
           <div id="landing-menu" className="border-t border-[#d9e2ec] bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
-            <nav className="flex flex-col gap-1" aria-label={text("landingNavHome")}>
-              {NAV.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-md px-3 py-3 text-base font-medium text-[#102A43] hover:bg-[#F0F4F8] dark:text-slate-100 dark:hover:bg-slate-800"
-                >
-                  {text(item.key)}
-                </a>
-              ))}
-            </nav>
             <div className="mt-3 flex items-center gap-2" role="group" aria-label={text("landingLangLabel")}>
               <LangButton active={lang === "en"} onClick={() => setLanguage("en")}>English</LangButton>
               <LangButton active={lang === "am"} onClick={() => setLanguage("am")}>አማርኛ</LangButton>
@@ -358,7 +362,7 @@ export default function PublicLanding() {
           </p>
         </section>
 
-        <section id="home" className="scroll-mt-24 bg-[#102A43] text-white">
+        <section id="home" className="scroll-mt-40 lg:scroll-mt-24 bg-[#102A43] text-white">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
             <div>
               <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#fcd116]">
@@ -414,7 +418,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="about" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
+        <section id="about" className="scroll-mt-40 lg:scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
             <div>
               <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingAboutTitle")}</h2>
@@ -433,7 +437,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="services" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20 dark:bg-slate-950">
+        <section id="services" className="scroll-mt-40 lg:scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-20 dark:bg-slate-950">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingServicesTitle")}</h2>
             <p className="mt-4 max-w-2xl text-base leading-7 text-[#486581] dark:text-slate-300">{text("landingServicesLead")}</p>
@@ -465,7 +469,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="safety" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
+        <section id="safety" className="scroll-mt-40 lg:scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingSafetyTitle")}</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-2">
@@ -480,7 +484,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="how" className="scroll-mt-24 bg-[#102A43] px-4 py-16 text-white sm:px-6 sm:py-20">
+        <section id="how" className="scroll-mt-40 lg:scroll-mt-24 bg-[#102A43] px-4 py-16 text-white sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-3xl font-bold tracking-tight">{text("landingHowTitle")}</h2>
             <p className="mt-4 max-w-2xl text-base leading-7 text-[#D9E2EC]">{text("landingHowLead")}</p>
@@ -499,7 +503,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="testimonials" className="scroll-mt-24 bg-gradient-to-br from-[#102A43] via-[#172554] to-[#064E3B] px-4 py-16 sm:px-6 sm:py-20">
+        <section id="testimonials" className="scroll-mt-40 lg:scroll-mt-24 bg-gradient-to-br from-[#102A43] via-[#172554] to-[#064E3B] px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
@@ -540,7 +544,7 @@ export default function PublicLanding() {
           </div>
         </section>
 
-        <section id="contact" className="scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
+        <section id="contact" className="scroll-mt-40 lg:scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1fr]">
             <div>
               <h2 className="text-3xl font-bold tracking-tight text-[#102A43] dark:text-slate-100">{text("landingContactTitle")}</h2>
