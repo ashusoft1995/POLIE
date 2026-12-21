@@ -11,6 +11,7 @@ const STATUS_COLORS: Record<string, string> = {
   UNDER_REVIEW:   "badge-blue",
   ASSIGNED:       "badge-blue",
   INVESTIGATING:  "badge-blue",
+  PENDING_COURT:  "badge-pink",
   RESOLVED:       "badge-green",
   CLOSED:         "badge-gray",
   REJECTED:       "badge-red",

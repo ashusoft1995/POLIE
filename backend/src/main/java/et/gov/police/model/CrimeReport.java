@@ -75,6 +75,7 @@ public class CrimeReport {
         UNDER_REVIEW,
         ASSIGNED,
         INVESTIGATING,
+        PENDING_COURT,
         RESOLVED,
         CLOSED,
         REJECTED

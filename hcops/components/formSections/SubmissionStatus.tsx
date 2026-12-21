@@ -13,6 +13,7 @@ export interface SubmissionStatusData {
     | "under_review"
     | "assigned"
     | "investigating"
+    | "pending_court"
     | "approved"
     | "awarded"
     | "resolved"
@@ -43,6 +44,7 @@ const STATUS_BADGE: Record<string, string> = {
   under_review: "badge-blue",
   assigned: "badge-blue",
   investigating: "badge-blue",
+  pending_court: "badge-pink",
   awarded: "badge-green",
   resolved: "badge-green",
   closed: "badge-gray",
@@ -59,6 +61,7 @@ const STATUS_LABEL: Record<string, string> = {
   under_review: "Under Review",
   assigned: "Assigned",
   investigating: "Investigating",
+  pending_court: "Pending Court",
   awarded: "Awarded",
   resolved: "Resolved",
   closed: "Closed",

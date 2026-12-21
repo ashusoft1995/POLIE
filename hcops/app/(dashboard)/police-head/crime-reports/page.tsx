@@ -16,6 +16,7 @@ const STATUS_COLORS: Record<string, string> = {
   UNDER_REVIEW:   "badge-blue",
   ASSIGNED:       "badge-blue",
   INVESTIGATING:  "badge-blue",
+  PENDING_COURT:  "badge-pink",
   RESOLVED:       "badge-green",
   CLOSED:         "badge-gray",
   REJECTED:       "badge-red",
@@ -162,7 +163,7 @@ export default function PoliceHeadCrimeReportsPage() {
   const counts = {
     total:      reports.length,
     pending:    reports.filter(r => r.status === "PENDING").length,
-    approved:   reports.filter(r => r.status === "UNDER_REVIEW" || r.status === "ASSIGNED" || r.status === "INVESTIGATING").length,
+    approved:   reports.filter(r => ["UNDER_REVIEW", "ASSIGNED", "INVESTIGATING", "PENDING_COURT"].includes(r.status)).length,
     rejected:   reports.filter(r => r.status === "REJECTED").length,
   };
 
@@ -233,6 +234,7 @@ export default function PoliceHeadCrimeReportsPage() {
             <option value="UNDER_REVIEW">Under Review</option>
             <option value="ASSIGNED">Assigned</option>
             <option value="INVESTIGATING">Investigating</option>
+            <option value="PENDING_COURT">Pending Court</option>
             <option value="RESOLVED">Resolved</option>
             <option value="REJECTED">Rejected</option>
           </select>

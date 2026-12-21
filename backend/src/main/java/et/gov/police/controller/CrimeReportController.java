@@ -7,6 +7,7 @@ import et.gov.police.exception.ValidationException;
 import et.gov.police.model.User;
 import et.gov.police.service.CrimeReportService;
 import et.gov.police.service.CitizenReportSubmitterResolver;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -78,6 +79,7 @@ public class CrimeReportController {
     }
     
     @PostMapping("/{id}/assign/{officerId}")
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<CrimeReport>> assignOfficer(
             @PathVariable Long id, 
             @PathVariable Long officerId) {
@@ -90,6 +92,7 @@ public class CrimeReportController {
     }
     
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<CrimeReport>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,
@@ -117,6 +120,7 @@ public class CrimeReportController {
     }
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<CrimeReport>> approveReport(
             @PathVariable Long id,
             @RequestParam(required = false) String notes) {
@@ -129,6 +133,7 @@ public class CrimeReportController {
     }
 
     @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<CrimeReport>> rejectReport(
             @PathVariable Long id,
             @RequestParam(required = false) String notes) {

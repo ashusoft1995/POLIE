@@ -29,6 +29,8 @@ public class CourtReferralService {
     private final CaseRepository caseRepository;
     private final UserRepository userRepository;
     @Autowired
+    private CaseService caseService;
+    @Autowired
     private EmailService emailService;
 
     public CourtReferralService(
@@ -133,7 +135,8 @@ public class CourtReferralService {
         referral.setSentToCourtAt(LocalDateTime.now());
         referral.setStatus(CourtReferral.ReferralStatus.SENT_TO_COURT);
         referral.getCaseEntity().setStatus(Case.CaseStatus.PENDING_COURT);
-        caseRepository.save(referral.getCaseEntity());
+        Case caseEntity = caseRepository.save(referral.getCaseEntity());
+        caseService.syncRelatedCrimeReportStatus(caseEntity);
         return courtReferralRepository.save(referral);
     }
 

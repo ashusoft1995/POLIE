@@ -14,6 +14,7 @@ import et.gov.police.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
 
 @ExtendWith(MockitoExtension.class)
 class CaseServiceTest {
@@ -34,12 +36,15 @@ class CaseServiceTest {
     private CrimeReportRepository crimeReportRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private EmailService emailService;
 
     private CaseService caseService;
 
     @BeforeEach
     void setUp() {
         caseService = new CaseService(caseRepository, crimeReportRepository, userRepository);
+        ReflectionTestUtils.setField(caseService, "emailService", emailService);
     }
 
     @Test
@@ -128,6 +133,55 @@ class CaseServiceTest {
                 new CaseClosureRequest("Investigation summary with enough detail.",
                         "Final findings with enough detail to review."),
                 detective));
+    }
+
+    @Test
+    void detectiveCaseStatusUpdatesAreReflectedInTheCitizenReport() {
+        User detective = user(2L, Role.DETECTIVE);
+        Case caseEntity = new Case();
+        caseEntity.setId(7L);
+        caseEntity.setCaseNumber("CASE-7");
+        caseEntity.setAssignedDetective(detective);
+        caseEntity.setStatus(Case.CaseStatus.OPEN);
+        CrimeReport report = new CrimeReport();
+        report.setCaseNumber("RPT-7");
+        report.setReporterName("Citizen");
+        report.setReporterEmail("citizen@example.com");
+        report.setStatus(CrimeReport.ReportStatus.ASSIGNED);
+        caseEntity.setRelatedCrimeReport(report);
+        when(caseRepository.findById(7L)).thenReturn(Optional.of(caseEntity));
+        when(caseRepository.save(caseEntity)).thenReturn(caseEntity);
+        when(crimeReportRepository.save(report)).thenReturn(report);
+
+        caseService.updateCaseStatus(7L, Case.CaseStatus.UNDER_INVESTIGATION, detective);
+
+        assertEquals(CrimeReport.ReportStatus.INVESTIGATING, report.getStatus());
+        verify(crimeReportRepository).save(report);
+        verify(emailService).sendNotificationEmail(
+                eq("citizen@example.com"), eq("Citizen"),
+                eq("Crime report update - RPT-7"), eq("Crime report update"),
+                org.mockito.ArgumentMatchers.contains("INVESTIGATING"));
+    }
+
+    @Test
+    void courtSubmissionIsReflectedAsPendingCourtOnTheCitizenReport() {
+        Case caseEntity = new Case();
+        caseEntity.setStatus(Case.CaseStatus.PENDING_COURT);
+        CrimeReport report = new CrimeReport();
+        report.setCaseNumber("RPT-8");
+        report.setReporterName("Citizen");
+        report.setReporterEmail("citizen@example.com");
+        report.setStatus(CrimeReport.ReportStatus.INVESTIGATING);
+        caseEntity.setRelatedCrimeReport(report);
+        when(crimeReportRepository.save(report)).thenReturn(report);
+
+        caseService.syncRelatedCrimeReportStatus(caseEntity);
+
+        assertEquals(CrimeReport.ReportStatus.PENDING_COURT, report.getStatus());
+        verify(emailService).sendNotificationEmail(
+                eq("citizen@example.com"), eq("Citizen"),
+                eq("Crime report update - RPT-8"), eq("Crime report update"),
+                org.mockito.ArgumentMatchers.contains("PENDING COURT"));
     }
 
     private static User user(Long id, Role role) {

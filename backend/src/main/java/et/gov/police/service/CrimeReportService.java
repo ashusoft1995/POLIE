@@ -168,12 +168,16 @@ public class CrimeReportService {
         CrimeReport report = getReportById(reportId);
         User officer = userRepository.findById(officerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Officer not found"));
+        if (officer.getRole() != et.gov.police.model.Role.DETECTIVE || !officer.isEnabled()) {
+            throw new ValidationException("The selected user is not an active detective.");
+        }
         report.setAssignedOfficer(officer);
         report.setAssignedAt(LocalDateTime.now());
         report.setStatus(CrimeReport.ReportStatus.ASSIGNED);
         CrimeReport saved = crimeReportRepository.save(report);
         sendStatusNotification(saved, "Crime report update",
-                "Your report " + saved.getCaseNumber() + " was assigned to an officer.");
+                "Your report " + saved.getCaseNumber() + " was assigned to Detective "
+                        + officer.getFullName() + ".");
         return saved;
     }
 

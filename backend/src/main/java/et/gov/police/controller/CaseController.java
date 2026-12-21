@@ -85,13 +85,14 @@ public class CaseController {
     }
     
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasRole('POLICE_HEAD')")
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'DETECTIVE')")
     public ResponseEntity<ApiResponse<Case>> updateStatus(
             @PathVariable Long id,
-            @RequestParam String status) {
+            @RequestParam String status,
+            Authentication authentication) {
         try {
             Case caseEntity = caseService.updateCaseStatus(
-                    id, Case.CaseStatus.valueOf(status.toUpperCase()));
+                    id, Case.CaseStatus.valueOf(status.toUpperCase()), getUser(authentication));
             return ResponseEntity.ok(new ApiResponse<>(true, "Status updated successfully", caseEntity));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

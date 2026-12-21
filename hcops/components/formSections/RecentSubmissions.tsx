@@ -15,6 +15,7 @@ export interface Submission {
     | "under_review"
     | "assigned"
     | "investigating"
+    | "pending_court"
     | "approved"
     | "awarded"
     | "resolved"
@@ -46,6 +47,7 @@ const STATUS_BADGE: Record<string, string> = {
   under_review: "badge-yellow",
   assigned: "badge-blue",
   investigating: "badge-blue",
+  pending_court: "badge-pink",
   rejected: "badge-red",
   found_deceased: "badge-red",
   found_safe: "badge-green",
@@ -60,6 +62,7 @@ const STATUS_LABEL: Record<string, string> = {
   under_review: "Under Review",
   assigned: "Assigned",
   investigating: "Investigating",
+  pending_court: "Pending Court",
   found_safe: "Found Safe",
   found_deceased: "Found Deceased",
   action_required: "Action Required",

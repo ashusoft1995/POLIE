@@ -200,13 +200,12 @@ public class EmailService {
     public void sendNotificationEmail(
             String toEmail, String recipientName, String subject, String notificationTitle, String details) {
         if (toEmail == null || toEmail.isBlank()) return;
+        if (!isMailConfigured()) {
+            log.warn("Notification email was not sent because email delivery is not configured.");
+            return;
+        }
         try {
-            var message = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(senderAddress, "Hossana City Police Station");
-            helper.setTo(toEmail.trim());
-            helper.setSubject(subject);
-            helper.setText("""
+            String content = """
                 <!DOCTYPE html>
                 <html>
                 <body style="margin:0;padding:24px;font-family:Arial,sans-serif;background:#F4F7FB;">
@@ -222,9 +221,8 @@ public class EmailService {
                 """.formatted(
                         escapeHtml(recipientName),
                         escapeHtml(notificationTitle),
-                        escapeHtml(details).replace("\n", "<br>")),
-                    true);
-            mailSender.send(message);
+                        escapeHtml(details).replace("\n", "<br>"));
+            deliverEmail(toEmail.trim(), subject, content, true);
             log.info("Notification email sent to {}", toEmail);
         } catch (Exception e) {
             log.error("Failed to send notification email to {}", toEmail, e);

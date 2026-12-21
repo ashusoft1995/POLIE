@@ -36,6 +36,8 @@ export default function DetectiveCasesPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewCase, setViewCase] = useState<any | null>(null);
+  const [statusDraft, setStatusDraft] = useState("");
+  const [savingStatus, setSavingStatus] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchCases = useCallback(async () => {
@@ -56,6 +58,21 @@ export default function DetectiveCasesPage() {
   useEffect(() => {
     fetchCases();
   }, [fetchCases]);
+
+  async function saveCaseStatus() {
+    if (!viewCase || !statusDraft) return;
+    setSavingStatus(true);
+    try {
+      const updated = await casesApi.updateStatus(viewCase.id, statusDraft);
+      setCases((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setViewCase(updated);
+      addToast("Case status updated.", "success");
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Could not update case status.", "error");
+    } finally {
+      setSavingStatus(false);
+    }
+  }
 
   const filtered = cases.filter((c) => {
     const q = search.toLowerCase();
@@ -152,8 +169,12 @@ export default function DetectiveCasesPage() {
               <option value="All">All Statuses</option>
               <option value="OPEN">Open</option>
               <option value="UNDER_INVESTIGATION">Under Investigation</option>
+              <option value="PENDING_EVIDENCE">Pending Evidence</option>
+              <option value="PENDING_COURT">Pending Court</option>
               <option value="PENDING_CLOSURE_REVIEW">Pending Closure</option>
-              <option value="CLOSED_SOLVED">Closed</option>
+              <option value="CLOSED_SOLVED">Closed Solved</option>
+              <option value="CLOSED_UNSOLVED">Closed Unsolved</option>
+              <option value="SUSPENDED">Suspended</option>
             </select>
           </div>
         </div>
@@ -235,7 +256,7 @@ export default function DetectiveCasesPage() {
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
-                            onClick={() => setViewCase(c)}
+                            onClick={() => { setViewCase(c); setStatusDraft(c.status); }}
                             className="action-btn action-btn-view"
                           >
                             <Eye size={16} />
@@ -316,6 +337,34 @@ export default function DetectiveCasesPage() {
                 <p className="text-xs text-[var(--charcoal)] leading-relaxed">
                   {viewCase.description}
                 </p>
+              </div>
+            )}
+
+            {viewCase.status !== "PENDING_CLOSURE_REVIEW"
+              && viewCase.status !== "PENDING_COURT"
+              && viewCase.status !== "CLOSED_SOLVED"
+              && viewCase.status !== "CLOSED_UNSOLVED" && (
+              <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-end">
+                <label className="flex-1 text-xs font-semibold text-[var(--slate)]">
+                  Investigation status
+                  <select
+                    value={statusDraft}
+                    onChange={(event) => setStatusDraft(event.target.value)}
+                    className="input mt-1 w-full"
+                  >
+                    <option value="OPEN">Open</option>
+                    <option value="UNDER_INVESTIGATION">Under investigation</option>
+                    <option value="PENDING_EVIDENCE">Pending evidence</option>
+                    <option value="SUSPENDED">Suspended</option>
+                  </select>
+                </label>
+                <button
+                  onClick={() => void saveCaseStatus()}
+                  disabled={savingStatus || statusDraft === viewCase.status}
+                  className="btn-primary disabled:opacity-50"
+                >
+                  {savingStatus ? "Saving…" : "Update status"}
+                </button>
               </div>
             )}
           </motion.div>

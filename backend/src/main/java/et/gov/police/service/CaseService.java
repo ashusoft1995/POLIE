@@ -129,18 +129,55 @@ public class CaseService {
         return saved;
     }
 
-    public Case updateCaseStatus(Long id, Case.CaseStatus status) {
+    public Case updateCaseStatus(Long id, Case.CaseStatus status, User updatedBy) {
+        if (status == null) {
+            throw new ValidationException("A valid case status is required.");
+        }
         if (status == Case.CaseStatus.PENDING_CLOSURE_REVIEW
                 || status == Case.CaseStatus.CLOSED_SOLVED
                 || status == Case.CaseStatus.CLOSED_UNSOLVED) {
             throw new ValidationException("This case status can only be set through the closure review workflow.");
         }
         Case caseEntity = getCaseById(id);
+        if (updatedBy == null || !updatedBy.isEnabled()) {
+            throw new ValidationException("An active Police Head or assigned Detective is required.");
+        }
+        if (updatedBy.getRole() == Role.DETECTIVE
+                && (caseEntity.getAssignedDetective() == null
+                || !caseEntity.getAssignedDetective().getId().equals(updatedBy.getId()))) {
+            throw new ValidationException("Only the assigned detective can update this case.");
+        }
+        if (updatedBy.getRole() != Role.DETECTIVE && updatedBy.getRole() != Role.POLICE_HEAD) {
+            throw new ValidationException("Only an active Police Head or assigned Detective can update this case.");
+        }
         caseEntity.setStatus(status);
         Case saved = caseRepository.save(caseEntity);
+        syncRelatedCrimeReportStatus(saved);
         notifyDetective(saved, "Case status update",
                 "Case " + saved.getCaseNumber() + " status is " + status.name().replace("_", " ") + ".");
         return saved;
+    }
+
+    public void syncRelatedCrimeReportStatus(Case caseEntity) {
+        if (caseEntity == null || caseEntity.getRelatedCrimeReport() == null) {
+            return;
+        }
+        CrimeReport report = caseEntity.getRelatedCrimeReport();
+        CrimeReport.ReportStatus reportStatus = switch (caseEntity.getStatus()) {
+            case OPEN -> CrimeReport.ReportStatus.ASSIGNED;
+            case UNDER_INVESTIGATION, PENDING_EVIDENCE, PENDING_CLOSURE_REVIEW, SUSPENDED ->
+                    CrimeReport.ReportStatus.INVESTIGATING;
+            case PENDING_COURT -> CrimeReport.ReportStatus.PENDING_COURT;
+            case CLOSED_SOLVED -> CrimeReport.ReportStatus.RESOLVED;
+            case CLOSED_UNSOLVED -> CrimeReport.ReportStatus.CLOSED;
+        };
+        if (report.getStatus() != reportStatus) {
+            report.setStatus(reportStatus);
+            crimeReportRepository.save(report);
+            notifyCrimeReportSubmitter(report,
+                    "Your report " + report.getCaseNumber() + " status is now "
+                            + reportStatus.name().replace("_", " ") + ".");
+        }
     }
 
     private void notifyDetective(Case caseEntity, String title, String details) {
@@ -175,7 +212,9 @@ public class CaseService {
         caseEntity.setClosureReviewedAt(reviewedAt);
         caseEntity.setClosureReviewedBy(reviewer);
         caseEntity.setClosureReviewRemarks(closureNotes);
-        return caseRepository.save(caseEntity);
+        Case saved = caseRepository.save(caseEntity);
+        syncRelatedCrimeReportStatus(saved);
+        return saved;
     }
 
     public Case submitClosureRequest(Long id, CaseClosureRequest request, User detective) {
@@ -209,7 +248,9 @@ public class CaseService {
         caseEntity.setClosureReviewRemarks(null);
         caseEntity.setClosureNotes(null);
         caseEntity.setStatus(Case.CaseStatus.PENDING_CLOSURE_REVIEW);
-        return caseRepository.save(caseEntity);
+        Case saved = caseRepository.save(caseEntity);
+        syncRelatedCrimeReportStatus(saved);
+        return saved;
     }
 
     public Case reviewClosureRequest(Long id, CaseClosureReviewRequest request, User reviewer) {
@@ -246,7 +287,9 @@ public class CaseService {
             caseEntity.setClosedAt(null);
             caseEntity.setClosureNotes(request.remarks().trim());
         }
-        return caseRepository.save(caseEntity);
+        Case saved = caseRepository.save(caseEntity);
+        syncRelatedCrimeReportStatus(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -271,6 +314,18 @@ public class CaseService {
         report.setAssignedOfficer(detective);
         report.setAssignedAt(now);
         crimeReportRepository.save(report);
+        notifyCrimeReportSubmitter(report,
+                "Your report " + report.getCaseNumber() + " was assigned to Detective "
+                        + detective.getFullName() + ".");
+    }
+
+    private void notifyCrimeReportSubmitter(CrimeReport report, String details) {
+        if (emailService != null && report.getReporterEmail() != null && !report.getReporterEmail().isBlank()) {
+            emailService.sendNotificationEmail(
+                    report.getReporterEmail(), report.getReporterName(),
+                    "Crime report update - " + report.getCaseNumber(),
+                    "Crime report update", details);
+        }
     }
 
     private void validateCaseRequest(CaseRequest request) {

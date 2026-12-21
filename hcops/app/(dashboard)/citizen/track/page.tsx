@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Shield, CheckCircle2, Clock, AlertTriangle,
   FileText, Hash, Info, X, Calendar,
-  ArrowLeft, ArrowRight, ClipboardCheck, LockKeyhole,
+  ArrowLeft, ArrowRight, ClipboardCheck, LockKeyhole, Scale,
 } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import Link from "next/link";
@@ -16,6 +16,7 @@ const STATUS_CFG: Record<string, { badge: string; icon: typeof CheckCircle2; lab
   UNDER_REVIEW: { badge: "badge-yellow", icon: Clock, label: "Under Review", color: "#a16207", bg: "#fef9c3" },
   ASSIGNED: { badge: "badge-blue", icon: Shield, label: "Assigned to Officer", color: "#1d4ed8", bg: "#dbeafe" },
   INVESTIGATING: { badge: "badge-blue", icon: Shield, label: "Active Investigation", color: "#1d4ed8", bg: "#dbeafe" },
+  PENDING_COURT: { badge: "badge-pink", icon: Scale, label: "Pending Court", color: "#7e22ce", bg: "#f3e8ff" },
   UNDER_INVESTIGATION: { badge: "badge-blue", icon: Shield, label: "Under Investigation", color: "#1d4ed8", bg: "#dbeafe" },
   APPROVED: { badge: "badge-green", icon: CheckCircle2, label: "Approved", color: "#15803d", bg: "#dcfce7" },
   AWARDED: { badge: "badge-green", icon: CheckCircle2, label: "Awarded", color: "#15803d", bg: "#dcfce7" },

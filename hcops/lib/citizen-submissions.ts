@@ -16,6 +16,7 @@ const REPORT_STATUS: Record<string, Submission["status"]> = {
   UNDER_REVIEW: "under_review",
   ASSIGNED: "assigned",
   INVESTIGATING: "investigating",
+  PENDING_COURT: "pending_court",
   UNDER_INVESTIGATION: "investigating",
   ACTIVE: "under_review",
   APPROVED: "approved",
@@ -100,9 +101,13 @@ export function useCitizenSubmissions(service?: CitizenService) {
 
     void refresh();
     window.addEventListener(CHANGE_EVENT, refresh);
+    window.addEventListener("focus", refresh);
+    const refreshTimer = window.setInterval(refresh, 30_000);
     return () => {
       active = false;
       window.removeEventListener(CHANGE_EVENT, refresh);
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(refreshTimer);
     };
   }, [retryNumber, service]);
 
