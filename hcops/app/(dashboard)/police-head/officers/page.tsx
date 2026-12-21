@@ -131,7 +131,7 @@ export default function OfficersPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="police-head-kpis grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label:"Total Officers", value:officers.length,                                    color:"bg-blue-50 dark:bg-blue-900/20 text-blue-700 border-blue-200" },
             { label:"Active",         value:officers.filter(o=>o.status==="Active").length,     color:"bg-green-50 dark:bg-green-900/20 text-[var(--green-dark)] border-green-200" },
@@ -170,7 +170,7 @@ export default function OfficersPage() {
         {/* Table */}
         <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Badge","Name & Rank","Role","Email","Status","Actions"].map(h => (
@@ -183,9 +183,9 @@ export default function OfficersPage() {
                   <tr><td colSpan={6} className="text-center py-12 text-[var(--muted)] text-sm">No officers match your filters.</td></tr>
                 ) : paginated.map((o, i) => (
                   <motion.tr key={o.id} initial={{opacity:0}} animate={{opacity:1}} transition={{delay:i*0.04}}
-                    className="border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-semibold">{o.badge}</td>
-                    <td className="px-4 py-3">
+                    className="responsive-data-row border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors">
+                    <td data-label="Badge" className="px-4 py-3 font-mono text-xs text-[var(--green)] font-semibold">{o.badge}</td>
+                    <td data-label="Officer" className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--green)] to-[var(--green-dark)] flex items-center justify-center text-white text-xs font-bold shrink-0">
                           {o.name.split(" ").map(n=>n[0]).slice(0,2).join("")}
@@ -196,16 +196,16 @@ export default function OfficersPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[var(--charcoal)]">{o.role.replace(/_/g," ")}</td>
-                    <td className="px-4 py-3 text-xs text-[var(--slate)]">{o.email}</td>
-                    <td className="px-4 py-3"><StatusBadge label={o.status}/></td>
-                    <td className="px-4 py-3">
+                    <td data-label="Role" className="px-4 py-3 text-xs text-[var(--charcoal)]">{o.role.replace(/_/g," ")}</td>
+                    <td data-label="Email" className="px-4 py-3 text-xs text-[var(--slate)]">{o.email}</td>
+                    <td data-label="Status" className="px-4 py-3"><StatusBadge label={o.status}/></td>
+                    <td data-label="Actions" className="px-4 py-3">
                       <div className="flex items-center gap-1">
-                        <button onClick={() => setViewOfficer(o)} title="View"
+                        <button onClick={() => setViewOfficer(o)} title="View" aria-label={`View ${o.name}`}
                           className="p-1.5 rounded-lg text-[var(--slate)] hover:text-[var(--green)] hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"><Eye size={15}/></button>
-                        <button onClick={() => openEdit(o)} title="Edit"
+                        <button onClick={() => openEdit(o)} title="Edit" aria-label={`Edit ${o.name}`}
                           className="p-1.5 rounded-lg text-[var(--slate)] hover:text-[var(--yellow-dark)] hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors"><Pencil size={15}/></button>
-                        <button onClick={() => setToDeleteId(o.id)} title="Delete"
+                        <button onClick={() => setToDeleteId(o.id)} title="Delete" aria-label={`Delete ${o.name}`}
                           className="p-1.5 rounded-lg text-[var(--slate)] hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"><Trash2 size={15}/></button>
                       </div>
                     </td>

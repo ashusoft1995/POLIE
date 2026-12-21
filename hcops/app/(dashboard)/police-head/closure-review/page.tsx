@@ -1,7 +1,7 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle, XCircle, FileText, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
+import { CheckCircle, XCircle, FileText, ChevronDown, ChevronUp, AlertCircle, Search, X } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ToastContainer, { ToastMessage, useAutoDismiss } from "@/components/ui/toast";
 import { casesApi } from "@/lib/api-client";
@@ -37,6 +37,7 @@ export default function ClosureReviewPage() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [submitting, setSubmitting] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) => {
     const id = Date.now().toString();
@@ -116,10 +117,15 @@ export default function ClosureReviewPage() {
 
   const pending = requests.filter((r) => r.status === "Pending");
   const resolved = requests.filter((r) => r.status !== "Pending");
+  const filteredPending = pending.filter((request) => {
+    const query = search.trim().toLowerCase();
+    return !query || [request.caseTitle, request.caseNumber, request.detective]
+      .some((value) => value.toLowerCase().includes(query));
+  });
 
   return (
     <>
-      <div className="space-y-6 max-w-3xl">
+      <div className="space-y-5 sm:space-y-6 max-w-4xl">
         {/* Header */}
         <div>
           <h2 className="text-xl font-bold text-[#1E293B]">Case Closure Review</h2>
@@ -144,6 +150,25 @@ export default function ClosureReviewPage() {
           </div>
         </div>
 
+        {pending.length > 0 && (
+          <label className="card flex min-h-11 items-center gap-2 px-3">
+            <Search size={15} className="shrink-0 text-[var(--muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search pending cases or detectives…"
+              aria-label="Search pending closure requests"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--navy)] outline-none placeholder:text-[var(--muted)]"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear closure search">
+                <X size={15} className="text-[var(--muted)]" />
+              </button>
+            )}
+          </label>
+        )}
+
         {/* Pending requests */}
         {loading ? (
           <div className="card p-10 text-center text-sm text-[#64748B]">Loading closure requests…</div>
@@ -155,7 +180,13 @@ export default function ClosureReviewPage() {
           </div>
         )}
 
-        {pending.map((req) => (
+        {!loading && pending.length > 0 && filteredPending.length === 0 && (
+          <div className="card p-8 text-center text-sm text-[var(--muted)]">
+            No pending closure requests match your search.
+          </div>
+        )}
+
+        {filteredPending.map((req) => (
           <motion.div
             key={req.id}
             initial={{ opacity: 0, y: 10 }}
@@ -165,7 +196,7 @@ export default function ClosureReviewPage() {
             {/* Request header */}
             <button
               onClick={() => setExpanded((e) => (e === req.id ? null : req.id))}
-              className="w-full flex items-center justify-between gap-3 p-5 text-left hover:bg-slate-50 transition-colors"
+              className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-slate-50 transition-colors sm:p-5"
               aria-expanded={expanded === req.id}
             >
               <div className="flex items-start gap-3 min-w-0">
@@ -198,7 +229,7 @@ export default function ClosureReviewPage() {
                   transition={{ duration: 0.25 }}
                   className="overflow-hidden"
                 >
-                  <div className="px-5 pb-5 space-y-4 border-t border-slate-100">
+                  <div className="px-4 pb-4 space-y-4 border-t border-slate-100 sm:px-5 sm:pb-5">
                     {/* Summary */}
                     <div className="mt-4">
                       <p className="text-xs font-semibold text-[#64748B] uppercase tracking-wide mb-1.5">
@@ -223,7 +254,7 @@ export default function ClosureReviewPage() {
                       <p className="text-xs font-semibold text-[#64748B] uppercase tracking-wide mb-2">
                         Your Decision
                       </p>
-                      <div className="flex gap-2 mb-3">
+                      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
                         <button
                           onClick={() =>
                             setActionType((a) => ({
@@ -231,7 +262,7 @@ export default function ClosureReviewPage() {
                               [req.id]: a[req.id] === "approve" ? null : "approve",
                             }))
                           }
-                          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border transition-all
+                          className={`flex min-h-11 w-full items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border transition-all sm:w-auto
                             ${actionType[req.id] === "approve"
                               ? "bg-[#16A34A] text-white border-[#16A34A]"
                               : "border-slate-200 text-[#334155] hover:border-[#16A34A] hover:text-[#16A34A]"
@@ -247,7 +278,7 @@ export default function ClosureReviewPage() {
                               [req.id]: a[req.id] === "reject" ? null : "reject",
                             }))
                           }
-                          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border transition-all
+                          className={`flex min-h-11 w-full items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border transition-all sm:w-auto
                             ${actionType[req.id] === "reject"
                               ? "bg-red-500 text-white border-red-500"
                               : "border-slate-200 text-[#334155] hover:border-red-400 hover:text-red-500"
@@ -295,7 +326,7 @@ export default function ClosureReviewPage() {
                               submitting === req.id ||
                               (actionType[req.id] === "reject" && !reasons[req.id]?.trim())
                             }
-                            className={`mt-2 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+                            className={`mt-2 flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto
                               ${actionType[req.id] === "approve"
                                 ? "bg-[#16A34A] hover:bg-[#15803D] text-white"
                                 : "bg-red-500 hover:bg-red-600 text-white"

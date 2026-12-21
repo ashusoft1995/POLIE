@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Check, X, Eye, FileText, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Check, X, Eye, FileText, Clock, CheckCircle, XCircle, Search } from "lucide-react";
 import Modal from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { courtReferralApi } from "@/lib/api-client";
@@ -33,6 +33,7 @@ export default function PoliceHeadReferralsPage() {
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [search, setSearch] = useState("");
   const [approvalData, setApprovalData] = useState({
     approved: true,
     headRemarks: "",
@@ -83,6 +84,16 @@ export default function PoliceHeadReferralsPage() {
   const pendingReferrals = referrals.filter((r) => r.status === "PENDING_APPROVAL");
   const approvedReferrals = referrals.filter((r) => r.status === "APPROVED");
   const rejectedReferrals = referrals.filter((r) => r.status === "REJECTED");
+  const filteredReferrals = referrals.filter((referral) => {
+    const query = search.trim().toLowerCase();
+    return !query || [
+      referral.referralNumber,
+      referral.caseEntity.caseNumber,
+      referral.caseEntity.title,
+      referral.submittedByDetective.fullName,
+    ].some((value) => value.toLowerCase().includes(query));
+  });
+  const visiblePendingReferrals = filteredReferrals.filter((referral) => referral.status === "PENDING_APPROVAL");
 
   const getStatusBadge = (status: string) => {
     const styles = {
@@ -103,7 +114,7 @@ export default function PoliceHeadReferralsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-5 p-3 sm:space-y-6 sm:p-6">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -115,7 +126,7 @@ export default function PoliceHeadReferralsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="police-head-kpis grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
           <div className="flex items-center gap-3">
             <Clock className="text-amber-600" size={24} />
@@ -165,21 +176,38 @@ export default function PoliceHeadReferralsPage() {
         </div>
       </div>
 
+      <label className="flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 dark:border-gray-700 dark:bg-gray-800">
+        <Search size={15} className="shrink-0 text-gray-400" />
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search referral, case, or detective…"
+          aria-label="Search court referrals"
+          className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400 dark:text-white"
+        />
+        {search && (
+          <button type="button" onClick={() => setSearch("")} aria-label="Clear referral search">
+            <X size={15} className="text-gray-400" />
+          </button>
+        )}
+      </label>
+
       {/* Pending Referrals */}
       {fetching ? (
         <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800">
           Loading referrals…
         </div>
-      ) : pendingReferrals.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+      ) : (
+        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 sm:p-6">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
             Pending Approval ({pendingReferrals.length})
           </h2>
-          <div className="space-y-3">
-            {pendingReferrals.map((referral) => (
+          {visiblePendingReferrals.length > 0 ? <div className="space-y-3">
+            {visiblePendingReferrals.map((referral) => (
               <div
                 key={referral.id}
-                className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                className="flex flex-col items-stretch justify-between gap-3 rounded-lg border border-gray-200 p-4 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50 sm:flex-row sm:items-center"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
@@ -202,35 +230,39 @@ export default function PoliceHeadReferralsPage() {
                     setSelectedReferral(referral);
                     setIsModalOpen(true);
                   }}
-                  className="px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-2"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 sm:w-auto"
                 >
                   <Eye size={16} />
                   Review
                 </button>
               </div>
             ))}
-          </div>
+          </div> : <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-900/40 dark:text-gray-400">
+            {pendingReferrals.length === 0 ? "No referrals are awaiting approval." : "No pending referrals match your search."}
+          </p>}
         </div>
       )}
 
       {/* All Referrals */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 sm:p-6">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
           All Referrals
         </h2>
         {fetching ? (
           <div className="text-center py-12 text-gray-500">Loading referrals…</div>
-        ) : referrals.length === 0 ? (
+        ) : filteredReferrals.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="mx-auto mb-4 text-gray-400" size={48} />
-            <p className="text-gray-600 dark:text-gray-400">No referrals yet</p>
+            <p className="text-gray-600 dark:text-gray-400">
+              {referrals.length === 0 ? "No referrals yet" : "No referrals match your search."}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
-            {referrals.map((referral) => (
+            {filteredReferrals.map((referral) => (
               <div
                 key={referral.id}
-                className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg"
+                className="flex flex-col items-stretch justify-between gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700 sm:flex-row sm:items-center"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
@@ -252,7 +284,7 @@ export default function PoliceHeadReferralsPage() {
                     setSelectedReferral(referral);
                     setIsModalOpen(true);
                   }}
-                  className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  className="min-h-11 w-full rounded-lg px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700 sm:w-auto"
                 >
                   View Details
                 </button>
@@ -336,7 +368,7 @@ export default function PoliceHeadReferralsPage() {
 
             {/* Action Buttons */}
             {selectedReferral.status === "PENDING_APPROVAL" && (
-              <div className="flex items-center gap-3 pt-4">
+              <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center">
                 <button
                   onClick={() => {
                     setApprovalData({ ...approvalData, approved: true });
@@ -418,7 +450,7 @@ export default function PoliceHeadReferralsPage() {
           )}
 
           {/* Submit Buttons */}
-          <div className="flex items-center gap-3 pt-4">
+          <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center">
             <button
               type="submit"
               disabled={loading}

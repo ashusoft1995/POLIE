@@ -79,7 +79,10 @@ export default function StaffApprovalsPage() {
       <div className="space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[var(--navy)]">Staff Registration Approvals</h2>
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-[var(--navy)]">
+              Staff Registration Approvals
+              <span className="badge badge-yellow">{records.length} pending</span>
+            </h2>
             <p className="mt-1 text-sm text-[var(--slate)]">
               Review personnel records submitted by HR before they become active.
             </p>
@@ -110,7 +113,7 @@ export default function StaffApprovalsPage() {
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {records.map((record) => (
-                <article key={record.id} className="space-y-3 p-5">
+                <article key={record.id} className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-semibold text-[var(--navy)]">{record.fullName}</h3>
@@ -137,16 +140,16 @@ export default function StaffApprovalsPage() {
                     </label>
                   )}
 
-                  <div className="flex flex-wrap gap-2">
-                    <label className="flex items-center gap-2 text-sm text-[var(--charcoal)]">
-                      Officer role
+                  <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <label className="block min-w-0 text-sm text-[var(--charcoal)]">
+                      Assign officer role
                       <select
                         value={selectedRoles[record.id] ?? ""}
                         onChange={(event) => setSelectedRoles((roles) => ({
                           ...roles,
                           [record.id]: event.target.value as StaffRole,
                         }))}
-                        className="input min-w-36"
+                        className="input mt-1 w-full"
                         aria-label={`Assign role to ${record.fullName}`}
                       >
                         <option value="">Select role…</option>
@@ -157,39 +160,41 @@ export default function StaffApprovalsPage() {
                         <option value="DETECTIVE">Detective</option>
                       </select>
                     </label>
-                    <button
-                      onClick={() => void review(record, true)}
-                      disabled={submitting === record.id || !selectedRoles[record.id]}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      <CheckCircle size={15} /> Approve and send activation
-                    </button>
-                    {rejecting === record.id ? (
-                      <>
-                        <button
-                          onClick={() => void review(record, false)}
-                          disabled={submitting === record.id || !reason.trim()}
-                          className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                        >
-                          <XCircle size={15} /> Confirm rejection
-                        </button>
-                        <button
-                          onClick={() => { setRejecting(null); setReason(""); }}
-                          disabled={submitting === record.id}
-                          className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <button
-                        onClick={() => { setRejecting(record.id); setReason(""); }}
-                        disabled={submitting === record.id}
-                        className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 disabled:opacity-50"
+                        onClick={() => void review(record, true)}
+                        disabled={submitting === record.id || !selectedRoles[record.id]}
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--green)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
                       >
-                        <XCircle size={15} /> Reject
+                        <CheckCircle size={15} /> Approve and send activation
                       </button>
-                    )}
+                      {rejecting === record.id ? (
+                        <>
+                          <button
+                            onClick={() => void review(record, false)}
+                            disabled={submitting === record.id || !reason.trim()}
+                            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
+                          >
+                            <XCircle size={15} /> Confirm rejection
+                          </button>
+                          <button
+                            onClick={() => { setRejecting(null); setReason(""); }}
+                            disabled={submitting === record.id}
+                            className="min-h-11 rounded-xl border border-[var(--border)] px-4 py-2 text-sm sm:w-auto"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={() => { setRejecting(record.id); setReason(""); }}
+                          disabled={submitting === record.id}
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 disabled:opacity-50 sm:w-auto"
+                        >
+                          <XCircle size={15} /> Reject
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

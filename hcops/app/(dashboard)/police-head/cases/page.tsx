@@ -115,7 +115,7 @@ export default function CasesPage() {
 
         <motion.div initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Tracking ID","Case Title","Type","Date","Status","Priority","Actions"].map(h => (
@@ -130,19 +130,19 @@ export default function CasesPage() {
                   <tr><td colSpan={7} className="text-center py-12 text-[var(--muted)] text-sm">No cases match your filters.</td></tr>
                 ) : paginated.map((c, i) => (
                   <motion.tr key={c.id} initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay: i*0.04 }}
-                    className="border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{c.trackingId}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--navy)] max-w-[180px]">
+                    className="responsive-data-row border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors">
+                    <td data-label="Tracking ID" className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{c.trackingId}</td>
+                    <td data-label="Case title / location" className="px-4 py-3 font-medium text-[var(--navy)] max-w-[180px]">
                       <div className="truncate">{c.title}</div>
                       <div className="text-xs text-[var(--slate)] truncate">{c.location}</div>
                     </td>
-                    <td className="px-4 py-3 text-[var(--charcoal)] hidden md:table-cell">{c.crimeType}</td>
-                    <td className="px-4 py-3 text-[var(--slate)] hidden lg:table-cell whitespace-nowrap">{c.reportedDate}</td>
-                    <td className="px-4 py-3 whitespace-nowrap"><StatusBadge label={c.status}/></td>
-                    <td className="px-4 py-3 whitespace-nowrap"><StatusBadge label={c.priority}/></td>
-                    <td className="px-4 py-3">
+                    <td data-label="Type" className="px-4 py-3 text-[var(--charcoal)]">{c.crimeType}</td>
+                    <td data-label="Opened" className="px-4 py-3 text-[var(--slate)] whitespace-nowrap">{c.reportedDate}</td>
+                    <td data-label="Status" className="px-4 py-3 whitespace-nowrap"><StatusBadge label={c.status}/></td>
+                    <td data-label="Priority" className="px-4 py-3 whitespace-nowrap"><StatusBadge label={c.priority}/></td>
+                    <td data-label="Actions" className="px-4 py-3">
                       <div className="flex items-center gap-1">
-                        <button onClick={() => setViewCase(c)} className="action-btn action-btn-view" title="View"><Eye size={15}/></button>
+                        <button onClick={() => setViewCase(c)} className="action-btn action-btn-view" title="View" aria-label={`View case ${c.trackingId}`}><Eye size={15}/></button>
                       </div>
                     </td>
                   </motion.tr>

@@ -85,13 +85,15 @@ export default function PoliceHeadCrimeReportsPage() {
   }, [fetchReports, fetchDetectives]);
 
   const filtered = reports.filter(r => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return (
       (!q ||
         r.citizenNumber?.toLowerCase().includes(q) ||
         r.caseNumber?.toLowerCase().includes(q) ||
         r.crimeType.toLowerCase().includes(q) ||
-        r.incidentLocation.toLowerCase().includes(q)) &&
+        r.incidentLocation.toLowerCase().includes(q) ||
+        r.description?.toLowerCase().includes(q) ||
+        r.assignedOfficer?.fullName.toLowerCase().includes(q)) &&
       (statusFilter === "All" || r.status === statusFilter)
     );
   });
@@ -180,6 +182,7 @@ export default function PoliceHeadCrimeReportsPage() {
           </div>
           <button
             onClick={fetchReports}
+            aria-label="Refresh crime reports"
             className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors self-start sm:self-auto"
           >
             <RefreshCw size={15} />
@@ -187,7 +190,7 @@ export default function PoliceHeadCrimeReportsPage() {
         </div>
 
         {/* KPI strip */}
-        <StaggerParent className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StaggerParent className="police-head-kpis grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Total Reports",    value: counts.total,    color: "text-blue-600 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800",          icon: FileText },
             { label: "Awaiting Review",  value: counts.pending,  color: "text-yellow-600 bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800", icon: Clock },
@@ -215,7 +218,7 @@ export default function PoliceHeadCrimeReportsPage() {
             <Search size={14} className="text-[var(--muted)] shrink-0" />
             <input
               type="search"
-              placeholder="Search by reporter, type, location…"
+              placeholder="Search by reference, citizen ID, type, or location…"
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
               className="bg-transparent text-sm text-[var(--navy)] placeholder-[var(--muted)] outline-none w-full"
@@ -243,7 +246,7 @@ export default function PoliceHeadCrimeReportsPage() {
         {/* Table */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Ref #", "Reporter", "Crime Type", "Location", "Date", "Urgent", "Status", "Actions"].map(h => (
@@ -269,23 +272,23 @@ export default function PoliceHeadCrimeReportsPage() {
                   <motion.tr
                     key={r.id}
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}
-                    className="border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors"
+                    className="responsive-data-row border-b border-[var(--border)] hover:bg-[var(--surface2)] transition-colors"
                   >
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium whitespace-nowrap">
+                    <td data-label="Reference" className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium whitespace-nowrap">
                       {r.caseNumber}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Citizen" className="px-4 py-3">
                       <p className="text-xs text-[var(--muted)]">Citizen ID</p>
                       <p className="font-semibold text-[var(--navy)]">{r.citizenNumber ?? "Unlinked"}</p>
                     </td>
-                    <td className="px-4 py-3 text-[var(--charcoal)] font-medium">{r.crimeType}</td>
-                    <td className="px-4 py-3 text-[var(--slate)] max-w-[160px]">
+                    <td data-label="Crime type" className="px-4 py-3 text-[var(--charcoal)] font-medium">{r.crimeType}</td>
+                    <td data-label="Location" className="px-4 py-3 text-[var(--slate)] max-w-[160px]">
                       <span className="truncate block">{r.incidentLocation}</span>
                     </td>
-                    <td className="px-4 py-3 text-[var(--slate)] whitespace-nowrap">
+                    <td data-label="Incident date" className="px-4 py-3 text-[var(--slate)] whitespace-nowrap">
                       {r.incidentDate ? r.incidentDate.split("T")[0] : "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Urgent" className="px-4 py-3">
                       {r.isUrgent ? (
                         <span className="flex items-center gap-1 text-xs font-bold text-red-600">
                           <AlertTriangle size={12} /> Yes
@@ -294,17 +297,18 @@ export default function PoliceHeadCrimeReportsPage() {
                         <span className="text-xs text-[var(--muted)]">No</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td data-label="Status" className="px-4 py-3 whitespace-nowrap">
                       <span className={`badge ${STATUS_COLORS[r.status] ?? "badge-gray"}`}>
                         {r.status.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Actions" className="px-4 py-3">
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => setViewReport(r)}
                           className="action-btn action-btn-view"
                           title="View details"
+                          aria-label={`View report ${r.caseNumber}`}
                         >
                           <Eye size={15} />
                         </button>
@@ -314,6 +318,7 @@ export default function PoliceHeadCrimeReportsPage() {
                               onClick={() => openAction(r, "approve")}
                               className="action-btn action-btn-approve"
                               title="Approve"
+                              aria-label={`Approve report ${r.caseNumber}`}
                             >
                               <CheckCircle2 size={15} />
                             </button>
@@ -321,6 +326,7 @@ export default function PoliceHeadCrimeReportsPage() {
                               onClick={() => openAction(r, "reject")}
                               className="action-btn action-btn-reject"
                               title="Reject"
+                              aria-label={`Reject report ${r.caseNumber}`}
                             >
                               <XCircle size={15} />
                             </button>

@@ -110,7 +110,7 @@ export default function MissingPersonsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="police-head-kpis grid grid-cols-3 gap-3">
           {[
             { label:"Active", count:persons.filter(p=>p.status==="ACTIVE").length, cls:"bg-yellow-50 border-yellow-200 text-yellow-700" },
             { label:"Investigating", count:persons.filter(p=>p.status==="UNDER_INVESTIGATION").length, cls:"bg-blue-50 border-blue-200 text-blue-700" },

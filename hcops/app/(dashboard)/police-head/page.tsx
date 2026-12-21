@@ -144,6 +144,11 @@ export default function PoliceHeadDashboard() {
               >
                 <FileSearch size={15} />
                 <LocalizedText text="Crime Reports" />
+                {stats.pendingReports > 0 && (
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {stats.pendingReports}
+                  </span>
+                )}
               </Link>
             </div>
           </div>
@@ -154,7 +159,7 @@ export default function PoliceHeadDashboard() {
       {dataError && <p role="alert" className="card p-4 text-sm text-red-600">{dataError}</p>}
       <div>
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerParent className="police-head-kpis grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {kpis.map((k, i) => (
             <StaggerChild key={k.label}>
               <KpiCard {...k} delay={i * 0.08} />

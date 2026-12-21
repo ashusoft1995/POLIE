@@ -166,6 +166,12 @@ export default function ReportsPage() {
       const date = new Date(record.closedAt);
       return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
     }).length;
+    const openCases = cases.filter((record) =>
+      record.status === "OPEN" || record.status === "UNDER_INVESTIGATION",
+    ).length;
+    const pendingClosure = cases.filter((record) =>
+      record.status === "PENDING_CLOSURE_REVIEW",
+    ).length;
     const resolvedDurations = cases.flatMap((record) => {
       if (!isClosed(record) || !record.createdAt || !record.closedAt) return [];
       const duration = new Date(record.closedAt).getTime() - new Date(record.createdAt).getTime();
@@ -180,6 +186,8 @@ export default function ReportsPage() {
     return [
       { label: "Cases Opened This Year", value: String(yearCases.length), color: "text-blue-600 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" },
       { label: "Cases Closed This Month", value: String(closedThisMonth), color: "text-[var(--green)] bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800" },
+      { label: "Open Cases", value: String(openCases), color: "text-amber-600 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800" },
+      { label: "Pending Closure Review", value: String(pendingClosure), color: "text-pink-600 bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800" },
       { label: "Average Resolution Time", value: averageDays, color: "text-[var(--yellow-dark)] bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800" },
       { label: "Closed Case Rate", value: closedRate, color: "text-[var(--pink)] bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800" },
     ];
@@ -230,7 +238,7 @@ export default function ReportsPage() {
 
       {!loading && !error && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="police-head-kpis grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             {metrics.map((metric) => (
               <div key={metric.label} className={`card border p-4 ${metric.color}`}>
                 <p className="text-2xl font-extrabold tabular-nums">{metric.value}</p>
