@@ -1,5 +1,5 @@
 "use client";
-import { ButtonHTMLAttributes, forwardRef } from "react";
+import { ButtonHTMLAttributes, Children, cloneElement, forwardRef, isValidElement, ReactNode } from "react";
 import { Loader2, Check, AlertCircle } from "lucide-react";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
@@ -36,6 +36,16 @@ const sizeClass: Record<Size, string> = {
   md: "px-4 py-2.5 text-sm font-semibold rounded-lg",
   lg: "px-5 py-3 text-base font-semibold rounded-xl",
 };
+
+function localizeChildren(children: ReactNode, lang: "en" | "am"): ReactNode {
+  return Children.map(children, (child) => {
+    if (typeof child === "string") return localizeUiLabel(child, lang);
+    if (isValidElement<{ children?: ReactNode }>(child) && child.props.children) {
+      return cloneElement(child, undefined, localizeChildren(child.props.children, lang));
+    }
+    return child;
+  });
+}
 
 const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
   variant = "primary",
@@ -83,9 +93,7 @@ const FormButton = forwardRef<HTMLButtonElement, FormButtonProps>(({
             ? localizeUiLabel("Success!", lang)
             : isError
               ? localizeUiLabel("Error", lang)
-              : typeof children === "string"
-                ? localizeUiLabel(children, lang)
-                : children}
+              : localizeChildren(children, lang)}
       </span>
     </button>
   );

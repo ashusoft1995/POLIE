@@ -1,6 +1,8 @@
 "use client";
 import { ReactNode } from "react";
 import { motion } from "framer-motion";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface FormFieldProps {
   label?: string;
@@ -21,13 +23,14 @@ export default function FormField({
   children,
   className = "",
 }: FormFieldProps) {
+  const { lang } = useTheme();
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {label && (
         <label className={`text-sm font-semibold flex items-center gap-1 ${
           disabled ? "text-[var(--muted)]" : "text-[var(--navy)]"
         }`}>
-          {label}
+          {localizeUiLabel(label, lang)}
           {required && <span className="text-red-500">*</span>}
         </label>
       )}
@@ -43,12 +46,12 @@ export default function FormField({
           exit={{ opacity: 0, height: 0 }}
           className="text-xs text-red-500 font-medium flex items-center gap-1"
         >
-          ⚠️ {error}
+          ⚠️ {localizeUiLabel(error, lang)}
         </motion.p>
       )}
 
       {hint && !error && (
-        <p className="text-xs text-[var(--muted)]">{hint}</p>
+        <p className="text-xs text-[var(--muted)]">{localizeUiLabel(hint, lang)}</p>
       )}
     </div>
   );

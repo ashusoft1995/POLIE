@@ -11,6 +11,8 @@ import { validators } from "@/lib/validation";
 import { nominationApi } from "@/lib/api-client";
 import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const initialValues = {
   nominatorName: "",
@@ -44,6 +46,7 @@ const validationRules = {
 };
 
 export default function NominationPage() {
+  const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
@@ -85,18 +88,18 @@ export default function NominationPage() {
       refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
-      success("Nomination submitted successfully!");
+      success(localizeUiLabel("Nomination submitted successfully!", lang));
       setShowForm(false);
     },
     onError: (err) => {
-      showError(err.message || "Failed to submit nomination.");
+      showError(localizeUiLabel(err.message || "Failed to submit nomination.", lang));
     },
   });
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validateForm()) {
-      showError("Please fix the highlighted fields");
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
@@ -152,15 +155,15 @@ export default function NominationPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="lg" accent="green">
-        <Form onSubmit={handleFormSubmit} layout="single">
-          <FormGroup title="Your Information" twoColumn>
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Nominate an Officer" size="md" accent="green">
+        <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Your Name" required value={values.nominatorName} onChange={(e) => setFieldValue("nominatorName", e.target.value)} onBlur={() => setFieldTouched("nominatorName")} error={touched.nominatorName ? errors.nominatorName : undefined} />
             <FormInput label="Your Phone" required type="tel" value={values.nominatorPhone} onChange={(e) => setFieldValue("nominatorPhone", e.target.value)} onBlur={() => setFieldTouched("nominatorPhone")} error={touched.nominatorPhone ? errors.nominatorPhone : undefined} />
             <FormInput label="Your Email" type="email" value={values.nominatorEmail} onChange={(e) => setFieldValue("nominatorEmail", e.target.value)} onBlur={() => setFieldTouched("nominatorEmail")} error={touched.nominatorEmail ? errors.nominatorEmail : undefined} hint="Optional" className="col-span-2" />
           </FormGroup>
 
-          <FormGroup title="Officer Details" twoColumn>
+          <FormGroup title="Officer Details" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Officer Name" required value={values.officerName} onChange={(e) => setFieldValue("officerName", e.target.value)} onBlur={() => setFieldTouched("officerName")} error={touched.officerName ? errors.officerName : undefined} />
             <FormInput label="Officer Badge" required value={values.officerBadge} onChange={(e) => setFieldValue("officerBadge", e.target.value)} onBlur={() => setFieldTouched("officerBadge")} error={touched.officerBadge ? errors.officerBadge : undefined} placeholder="e.g., DET-001" />
             <FormSelect label="Department" required value={values.department} onChange={(e) => setFieldValue("department", e.target.value)} onBlur={() => setFieldTouched("department")} error={touched.department ? errors.department : undefined}>
@@ -181,13 +184,13 @@ export default function NominationPage() {
               <option value="OTHER">Other</option>
             </FormSelect>
             <FormInput label="Date of Service" required type="datetime-local" value={values.incidentDate} onChange={(e) => setFieldValue("incidentDate", e.target.value)} onBlur={() => setFieldTouched("incidentDate")} error={touched.incidentDate ? errors.incidentDate : undefined} />
-            <FormTextarea label="Reason (min 30 chars)" required rows={4} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
-            <FormTextarea label="Impact (min 20 chars)" required rows={3} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
+            <FormTextarea label="Reason (min 30 chars)" required rows={3} value={values.reason} onChange={(e) => setFieldValue("reason", e.target.value)} onBlur={() => setFieldTouched("reason")} error={touched.reason ? errors.reason : undefined} className="col-span-2" placeholder="Explain why this officer deserves recognition…" />
+            <FormTextarea label="Impact (min 20 chars)" required rows={2} value={values.impact} onChange={(e) => setFieldValue("impact", e.target.value)} onBlur={() => setFieldTouched("impact")} error={touched.impact ? errors.impact : undefined} className="col-span-2" placeholder="Describe the impact of their actions…" />
           </FormGroup>
 
           <div className="flex gap-2 pt-4">
-            <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">Save Draft</button>
-            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">{localizeUiLabel("Save Draft", lang)}</button>
+            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Nomination</FormButton>
           </div>
         </Form>

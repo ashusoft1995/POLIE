@@ -1,22 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import {
   LayoutDashboard, AlertCircle, Car,
-  UserX, Award, Search, UserCircle, MapPin,
+  UserX, Award, Search, UserCircle,
 } from "lucide-react";
 
 export default function CitizenLayout({ children }: { children: React.ReactNode }) {
   const [userName, setUserName] = useState("Citizen");
-  const pathname = usePathname();
-  const servicePage = [
-    "/citizen/report",
-    "/citizen/traffic",
-    "/citizen/missing",
-    "/citizen/nomination",
-  ].includes(pathname);
-
   useEffect(() => {
     try {
       const sessionUser = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
@@ -65,19 +56,6 @@ export default function CitizenLayout({ children }: { children: React.ReactNode 
       metaMap={metaMap}
       fallbackMeta={{ title: "Citizen Services", breadcrumb: ["Citizen"] }}
     >
-      {servicePage && (
-        <div
-          role="note"
-          className="mb-4 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs text-blue-900"
-        >
-          <MapPin size={15} className="mt-0.5 shrink-0" />
-          <p>
-            When Hossana boundary verification is enabled, submitting this service requests your current device location.
-            Browser GPS can be spoofed and does not prove identity or residence. If you cannot verify, contact Hossana City Police for manual review; for emergencies call{" "}
-            <a href="tel:911" className="font-semibold underline underline-offset-2">911</a>.
-          </p>
-        </div>
-      )}
       {children}
     </DashboardShell>
   );

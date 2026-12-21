@@ -236,8 +236,6 @@ export default function CitizenDashboard() {
           <p className="text-xs mt-0.5 leading-relaxed" style={{ color: "var(--slate)" }}>
             You may submit reports anonymously. Personal details are only shared with authorised officers.
             Investigation details, evidence, and officer information are never shown in public tracking.
-            When location verification is enabled, your browser shares its current device location for the submission.
-            Browser GPS can be spoofed and does not prove your identity or residence.
           </p>
         </div>
       </div>

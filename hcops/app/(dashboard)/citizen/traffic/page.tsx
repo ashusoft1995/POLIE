@@ -12,6 +12,8 @@ import { useDraft } from "@/lib/hooks/useDraft";
 import { validators } from "@/lib/validation";
 import { trafficApi } from "@/lib/api-client";
 import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const initialValues = {
   reporterName: "",
@@ -64,6 +66,7 @@ function toTrafficDraft(draft: { values: Record<string, unknown>; savedAt: strin
 }
 
 export default function TrafficPage() {
+  const { lang } = useTheme();
   const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
@@ -141,18 +144,18 @@ export default function TrafficPage() {
       clearDraft();
       refreshCitizenSubmissions();
       setSubmitted(true);
-      success("Traffic report submitted successfully!");
+      success(localizeUiLabel("Traffic report submitted successfully!", lang));
       setShowForm(false);
     },
     onError: (err) => {
-      showError(err.message || "Failed to submit report.");
+      showError(localizeUiLabel(err.message || "Failed to submit report.", lang));
     },
   });
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validateForm()) {
-      showError("Please fix the highlighted fields");
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
@@ -236,15 +239,15 @@ export default function TrafficPage() {
         <DraftManager drafts={realDrafts} onEdit={handleResumeDraft} onDelete={handleDeleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="lg" accent="blue">
-        <Form onSubmit={handleFormSubmit} layout="single">
-          <FormGroup title="Your Information" twoColumn>
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="md" accent="blue">
+        <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Full Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
             <FormInput label="Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
             <FormInput label="Email (optional)" type="email" value={values.reporterEmail} onChange={(e) => setFieldValue("reporterEmail", e.target.value)} onBlur={() => setFieldTouched("reporterEmail")} error={touched.reporterEmail ? errors.reporterEmail : undefined} />
           </FormGroup>
 
-          <FormGroup title="Incident Details" twoColumn>
+          <FormGroup title="Incident Details" twoColumn className="!space-y-3 !p-3">
             <FormSelect label="Incident Type" required value={values.incidentType} onChange={(e) => setFieldValue("incidentType", e.target.value)} onBlur={() => setFieldTouched("incidentType")} error={touched.incidentType ? errors.incidentType : undefined}>
               <option value="">Select…</option>
               <option>Minor Collision</option>
@@ -262,12 +265,12 @@ export default function TrafficPage() {
             </FormSelect>
             <FormInput label="License Plate" required value={values.licensePlate} onChange={(e) => setFieldValue("licensePlate", e.target.value)} onBlur={() => setFieldTouched("licensePlate")} error={touched.licensePlate ? errors.licensePlate : undefined} />
             <FormInput label="Location" required value={values.incidentLocation} onChange={(e) => setFieldValue("incidentLocation", e.target.value)} onBlur={() => setFieldTouched("incidentLocation")} error={touched.incidentLocation ? errors.incidentLocation : undefined} className="col-span-2" />
-            <FormTextarea label="Driver Description" required rows={3} value={values.driverDescription} onChange={(e) => setFieldValue("driverDescription", e.target.value)} onBlur={() => setFieldTouched("driverDescription")} error={touched.driverDescription ? errors.driverDescription : undefined} className="col-span-2" />
-            <FormTextarea label="Description (min 30 chars)" required rows={4} value={values.description} onChange={(e) => setFieldValue("description", e.target.value)} onBlur={() => setFieldTouched("description")} error={touched.description ? errors.description : undefined} className="col-span-2" />
+            <FormTextarea label="Driver Description" required rows={2} value={values.driverDescription} onChange={(e) => setFieldValue("driverDescription", e.target.value)} onBlur={() => setFieldTouched("driverDescription")} error={touched.driverDescription ? errors.driverDescription : undefined} className="col-span-2" />
+            <FormTextarea label="Description (min 30 chars)" required rows={3} value={values.description} onChange={(e) => setFieldValue("description", e.target.value)} onBlur={() => setFieldTouched("description")} error={touched.description ? errors.description : undefined} className="col-span-2" />
           </FormGroup>
 
           <div className="flex gap-2 pt-4">
-            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
           </div>
         </Form>

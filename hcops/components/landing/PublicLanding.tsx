@@ -519,7 +519,7 @@ export default function PublicLanding() {
                   testimonial={testimonial}
                   index={index}
                   prefersReducedMotion={prefersReducedMotion}
-                  sampleLabel={text("landingSampleTestimonial")}
+                  storyLabel={text("landingTestimonialStoryLabel")}
                   readLabel={text("landingTestimonialOpen")}
                   ratingLabel={text("landingOutOfFive")}
                   onClick={() => setActiveJourney(index)}
@@ -641,9 +641,6 @@ export default function PublicLanding() {
             >
               <X size={18} aria-hidden="true" />
             </button>
-            <p className="pr-10 text-xs font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300">
-              {text("landingSampleTestimonial")}
-            </p>
             <h2 id="testimonial-dialog-title" className="mt-3 pr-10 text-2xl font-bold text-[#102A43] dark:text-slate-100">
               {selectedTestimonial.title}
             </h2>
@@ -662,7 +659,7 @@ export default function PublicLanding() {
               “{selectedTestimonial.quote}”
             </p>
             <p className="mt-4 text-xs leading-5 text-amber-800 dark:text-amber-300">
-              {text("landingSampleTestimonialDisclaimer")}
+              {text("landingTestimonialDisclaimer")}
             </p>
             <Link
               href={selectedTestimonial.href}
@@ -683,7 +680,7 @@ function TestimonialCard({
   testimonial,
   index,
   prefersReducedMotion,
-  sampleLabel,
+  storyLabel,
   readLabel,
   ratingLabel,
   onClick,
@@ -691,7 +688,7 @@ function TestimonialCard({
   testimonial: LandingTestimonial;
   index: number;
   prefersReducedMotion: boolean | null;
-  sampleLabel: string;
+  storyLabel: string;
   readLabel: string;
   ratingLabel: string;
   onClick: () => void;
@@ -733,7 +730,7 @@ function TestimonialCard({
           variants={textVariants}
           className="inline-flex w-fit rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors group-hover:bg-amber-50 group-hover:text-amber-800"
         >
-          {sampleLabel}
+          {storyLabel}
         </motion.span>
         <motion.span
           variants={textVariants}

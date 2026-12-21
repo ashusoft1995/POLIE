@@ -1,6 +1,9 @@
 "use client";
 import { FormHTMLAttributes, ReactNode } from "react";
 import { motion } from "framer-motion";
+import FormLanguageSwitch from "./FormLanguageSwitch";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
   title?: string;
@@ -8,6 +11,7 @@ interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
   children: ReactNode;
   twoColumn?: boolean;
   layout?: "single" | "two-column" | "centered" | "full-page";
+  compact?: boolean;
 }
 
 export default function Form({
@@ -16,9 +20,11 @@ export default function Form({
   children,
   twoColumn,
   layout = "single",
+  compact = false,
   className = "",
   ...props
 }: FormProps) {
+  const { lang } = useTheme();
   const layoutClass = {
     single: "max-w-2xl mx-auto",
     "two-column": "max-w-4xl mx-auto",
@@ -35,10 +41,12 @@ export default function Form({
 
   return (
     <form
-      className={`${layoutClass[layout]} p-6 ${className}`}
+      className={`${layoutClass[layout]} ${compact ? "p-0" : "p-6"} ${className}`}
       noValidate
       {...props}
     >
+      <FormLanguageSwitch />
+
       {/* Header */}
       {(title || description) && (
         <motion.div
@@ -48,12 +56,12 @@ export default function Form({
         >
           {title && (
             <h1 className="text-2xl md:text-3xl font-bold text-[var(--navy)] mb-2">
-              {title}
+              {localizeUiLabel(title, lang)}
             </h1>
           )}
           {description && (
             <p className="text-sm text-[var(--slate)] leading-relaxed">
-              {description}
+              {localizeUiLabel(description, lang)}
             </p>
           )}
         </motion.div>
@@ -64,7 +72,7 @@ export default function Form({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
-        className={childrenLayoutClass[layout]}
+        className={`${childrenLayoutClass[layout]} ${compact ? "!gap-3" : ""}`}
       >
         {children}
       </motion.div>

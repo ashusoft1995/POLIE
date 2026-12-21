@@ -2,6 +2,8 @@
 import { InputHTMLAttributes, useState, forwardRef } from "react";
 import { Eye, EyeOff, AlertCircle, CheckCircle } from "lucide-react";
 import FormField from "./FormField";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -26,8 +28,10 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
   type = "text",
   disabled,
   className = "",
+  placeholder,
   ...props
 }, ref) => {
+  const { lang } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === "password";
   const inputType = isPassword && showPassword ? "text" : type;
@@ -65,6 +69,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
           disabled={disabled}
           className={`${baseClass} ${variantClass[variant]} ${icon ? "pl-9" : ""} ${className}`}
           {...props}
+          placeholder={placeholder ? localizeUiLabel(placeholder, lang) : undefined}
         />
 
         {isPassword && showPasswordToggle && (

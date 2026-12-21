@@ -20,6 +20,8 @@ import { crimeReportApi } from "@/lib/api-client";
 import { normalizeCrimeDescription, validateCrimeDescription } from "@/lib/crime-report-validation";
 import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const CRIME_TYPES = ["THEFT", "ASSAULT", "FRAUD", "BURGLARY", "DOMESTIC_VIOLENCE", "CYBERCRIME", "OTHER"];
 
@@ -47,6 +49,7 @@ const validationRules = {
 };
 
 export default function CrimeReportPage() {
+  const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
@@ -96,18 +99,18 @@ export default function CrimeReportPage() {
       refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
-      success("Crime report submitted successfully!");
+      success(localizeUiLabel("Crime report submitted successfully!", lang));
       setShowForm(false);
     },
       onError: (err) => {
-        showError(err.message || "Failed to submit report. Please try again.");
+        showError(localizeUiLabel(err.message || "Failed to submit report. Please try again.", lang));
       },
   });
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validateForm()) {
-      showError("Please fix the highlighted fields");
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
@@ -183,9 +186,9 @@ export default function CrimeReportPage() {
         </motion.section>
 
         {/* Form Section */}
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="lg" accent="green">
-        <Form onSubmit={handleFormSubmit} layout="single">
-              <FormGroup title="Your Information" twoColumn>
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="md" accent="green">
+        <Form onSubmit={handleFormSubmit} layout="single" compact>
+              <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
                 <FormInput
                   label="Full Name"
                   required
@@ -226,7 +229,7 @@ export default function CrimeReportPage() {
                 />
               </FormGroup>
 
-              <FormGroup title="Incident Details" twoColumn>
+              <FormGroup title="Incident Details" twoColumn className="!space-y-3 !p-3">
                 <FormSelect
                   label="Crime Type"
                   required
@@ -260,7 +263,7 @@ export default function CrimeReportPage() {
                   label="Description"
                   required
                   placeholder="Describe what happened in detail (min 20 characters)…"
-                  rows={5}
+                  rows={3}
                   value={values.description}
                   onChange={(e) => setFieldValue("description", e.target.value)}
                   onBlur={() => setFieldTouched("description")}
@@ -275,7 +278,7 @@ export default function CrimeReportPage() {
                 <FormTextarea
                   label="Suspect Description (optional)"
                   placeholder="Physical description, clothing, vehicle…"
-                  rows={3}
+                  rows={2}
                   value={values.suspectDescription}
                   onChange={(e) => setFieldValue("suspectDescription", e.target.value)}
                   className="col-span-2"
@@ -289,15 +292,15 @@ export default function CrimeReportPage() {
               />
 
               <div className="flex gap-2 pt-4">
-                <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">
-                  Save Draft
+                <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">
+                  {localizeUiLabel("Save Draft", lang)}
                 </button>
                 <button
                   type="button"
                   onClick={() => { saveDraft(); setShowForm(false); }}
                   className="flex-1 btn-secondary text-center text-sm"
                 >
-                  Cancel
+                  {localizeUiLabel("Cancel", lang)}
                 </button>
                 <FormButton fullWidth size="lg" state={state} loadingText="Submitting…">
                   <FileText size={16} />
@@ -334,7 +337,7 @@ export default function CrimeReportPage() {
                 : "bg-blue-500"
               }`}
           >
-            {toast.message}
+            {localizeUiLabel(toast.message, lang)}
           </motion.div>
         ))}
       </AnimatePresence>

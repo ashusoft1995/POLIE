@@ -1,7 +1,9 @@
 "use client";
-import { SelectHTMLAttributes, forwardRef } from "react";
+import { Children, cloneElement, isValidElement, ReactNode, SelectHTMLAttributes, forwardRef } from "react";
 import { ChevronDown, AlertCircle, CheckCircle } from "lucide-react";
 import FormField from "./FormField";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface Option {
   value: string | number;
@@ -31,6 +33,15 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(({
   children,
   ...props
 }, ref) => {
+  const { lang } = useTheme();
+  const localizedChildren = Children.map(children, (child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== "option") return child;
+    const optionLabel = child.props.children;
+    return typeof optionLabel === "string"
+      ? cloneElement(child, undefined, localizeUiLabel(optionLabel, lang))
+      : child;
+  });
+
   return (
     <FormField label={label} error={error} hint={hint} required={required} disabled={disabled}>
       <div className="relative">
@@ -49,15 +60,15 @@ const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(({
         >
           {placeholder && (
             <option value="" disabled>
-              {placeholder}
+              {localizeUiLabel(placeholder, lang)}
             </option>
           )}
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {localizeUiLabel(opt.label, lang)}
             </option>
           ))}
-          {children}
+          {localizedChildren}
         </select>
 
         <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />

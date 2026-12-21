@@ -1,6 +1,8 @@
 "use client";
 import { TextareaHTMLAttributes, useState, forwardRef } from "react";
 import FormField from "./FormField";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 interface FormTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -22,8 +24,10 @@ const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(({
   maxLength,
   value,
   className = "",
+  placeholder,
   ...props
 }, ref) => {
+  const { lang } = useTheme();
   const [charCount, setCharCount] = useState(0);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -54,6 +58,7 @@ const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(({
             ${error ? "border-red-500 focus:ring-2 focus:ring-red-500/20" : ""}
             ${variantClass[variant]} ${className}`}
           {...props}
+          placeholder={placeholder ? localizeUiLabel(placeholder, lang) : undefined}
         />
 
         {showCharCount && maxLength && (

@@ -59,7 +59,7 @@ function NavLink({
       onClick={onClick}
       title={collapsed ? label : undefined}
       className={`
-        relative flex items-center gap-3 rounded-xl text-sm font-medium
+        relative flex items-center gap-3 rounded-xl text-sm font-bold
         transition-all duration-200 group select-none overflow-hidden
         ${collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"}
         ${active
@@ -94,7 +94,9 @@ function NavLink({
       />
 
       {!collapsed && (
-        <span className="truncate relative z-[2] text-xs md:text-sm">
+        <span className={`truncate relative z-[2] text-xs md:text-sm font-bold ${
+          active ? "text-white" : "text-slate-950 dark:text-slate-100"
+        }`}>
           {label}
         </span>
       )}

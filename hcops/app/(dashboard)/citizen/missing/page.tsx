@@ -11,6 +11,8 @@ import { validators } from "@/lib/validation";
 import { missingPersonApi } from "@/lib/api-client";
 import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
+import { localizeUiLabel } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme-context";
 
 const initialValues = {
   reporterName: "",
@@ -24,6 +26,16 @@ const initialValues = {
   physicalDescription: "",
   distinguishingFeatures: "",
 };
+
+function getLastSeenDateMax() {
+  const date = new Date();
+  date.setDate(date.getDate() - 2);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 
 const validationRules = {
   reporterName: (v: string) => validators.name(v),
@@ -40,14 +52,18 @@ const validationRules = {
   lastSeenLocation: (v: string) => !v ? "Last seen location is required" : null,
   lastSeenDate: (v: string) => {
     if (!v) return "Last seen date is required";
-    if (Number.isNaN(new Date(v).getTime())) return "Enter a valid last seen date";
-    return new Date(v).getTime() > Date.now() ? "Last seen date cannot be in the future" : null;
+    const selectedDate = new Date(`${v}T00:00:00`).getTime();
+    if (Number.isNaN(selectedDate)) return "Enter a valid last seen date";
+    return selectedDate > Date.now() - 48 * 60 * 60 * 1000
+      ? "Last seen date must be at least 48 hours ago"
+      : null;
   },
   physicalDescription: (v: string) => v.length < 20 ? "Description must be at least 20 characters" : null,
   distinguishingFeatures: (v: string) => !v ? "Distinguishing features are required" : null,
 };
 
 export default function MissingPersonPage() {
+  const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
@@ -88,18 +104,18 @@ export default function MissingPersonPage() {
       refreshCitizenSubmissions();
       clearDraft();
       setSubmitted(true);
-      success("Missing person report submitted!");
+      success(localizeUiLabel("Missing person report submitted!", lang));
       setShowForm(false);
     },
     onError: (err) => {
-      showError(err.message || "Failed to submit report.");
+      showError(localizeUiLabel(err.message || "Failed to submit report.", lang));
     },
   });
 
   async function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validateForm()) {
-      showError("Please fix the highlighted fields");
+      showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
     }
     await submit(values);
@@ -155,9 +171,9 @@ export default function MissingPersonPage() {
         <DraftManager drafts={drafts} onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }} onDelete={deleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="lg" accent="green">
-        <Form onSubmit={handleFormSubmit} layout="single">
-          <FormGroup title="Your Information" twoColumn>
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report Missing Person" size="md" accent="green">
+        <Form onSubmit={handleFormSubmit} layout="single" compact>
+          <FormGroup title="Your Information" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Your Name" required value={values.reporterName} onChange={(e) => setFieldValue("reporterName", e.target.value)} onBlur={() => setFieldTouched("reporterName")} error={touched.reporterName ? errors.reporterName : undefined} />
             <FormInput label="Your Phone" required type="tel" value={values.reporterPhone} onChange={(e) => setFieldValue("reporterPhone", e.target.value)} onBlur={() => setFieldTouched("reporterPhone")} error={touched.reporterPhone ? errors.reporterPhone : undefined} />
             <FormSelect label="Your Relation" required value={values.reporterRelation} onChange={(e) => setFieldValue("reporterRelation", e.target.value)} onBlur={() => setFieldTouched("reporterRelation")} error={touched.reporterRelation ? errors.reporterRelation : undefined} className="col-span-2">
@@ -169,7 +185,7 @@ export default function MissingPersonPage() {
             </FormSelect>
           </FormGroup>
 
-          <FormGroup title="Missing Person Details" twoColumn>
+          <FormGroup title="Missing Person Details" twoColumn className="!space-y-3 !p-3">
             <FormInput label="Missing Person Name" required value={values.missingName} onChange={(e) => setFieldValue("missingName", e.target.value)} onBlur={() => setFieldTouched("missingName")} error={touched.missingName ? errors.missingName : undefined} />
             <FormInput label="Age" required type="number" min={1} max={99} step={1} value={values.age} onChange={(e) => setFieldValue("age", e.target.value)} onBlur={() => setFieldTouched("age")} error={touched.age ? errors.age : undefined} />
             <FormSelect label="Gender" required value={values.gender} onChange={(e) => setFieldValue("gender", e.target.value)} onBlur={() => setFieldTouched("gender")} error={touched.gender ? errors.gender : undefined}>
@@ -178,15 +194,15 @@ export default function MissingPersonPage() {
               <option>Female</option>
               <option>Other</option>
             </FormSelect>
-            <FormInput label="Last Seen Date" required type="date" value={values.lastSeenDate} onChange={(e) => setFieldValue("lastSeenDate", e.target.value)} onBlur={() => setFieldTouched("lastSeenDate")} error={touched.lastSeenDate ? errors.lastSeenDate : undefined} />
+            <FormInput label="Last Seen Date" required type="date" max={getLastSeenDateMax()} value={values.lastSeenDate} onChange={(e) => setFieldValue("lastSeenDate", e.target.value)} onBlur={() => setFieldTouched("lastSeenDate")} error={touched.lastSeenDate ? errors.lastSeenDate : undefined} />
             <FormInput label="Last Seen Location" required value={values.lastSeenLocation} onChange={(e) => setFieldValue("lastSeenLocation", e.target.value)} onBlur={() => setFieldTouched("lastSeenLocation")} error={touched.lastSeenLocation ? errors.lastSeenLocation : undefined} className="col-span-2" />
-            <FormTextarea label="Physical Description (min 20 chars)" required rows={4} value={values.physicalDescription} onChange={(e) => setFieldValue("physicalDescription", e.target.value)} onBlur={() => setFieldTouched("physicalDescription")} error={touched.physicalDescription ? errors.physicalDescription : undefined} className="col-span-2" />
-            <FormTextarea label="Distinguishing Features" required rows={3} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
+            <FormTextarea label="Physical Description (min 20 chars)" required rows={3} value={values.physicalDescription} onChange={(e) => setFieldValue("physicalDescription", e.target.value)} onBlur={() => setFieldTouched("physicalDescription")} error={touched.physicalDescription ? errors.physicalDescription : undefined} className="col-span-2" />
+            <FormTextarea label="Distinguishing Features" required rows={2} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
           </FormGroup>
 
           <div className="flex gap-2 pt-4">
-            <button type="button" onClick={() => { saveDraft(); success("Draft saved"); }} className="btn-secondary text-sm">Save Draft</button>
-            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">Cancel</button>
+            <button type="button" onClick={() => { saveDraft(); success(localizeUiLabel("Draft saved", lang)); }} className="btn-secondary text-sm">{localizeUiLabel("Save Draft", lang)}</button>
+            <button type="button" onClick={() => { saveDraft(); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
             <FormButton fullWidth size="lg" state={state} loadingText="Submitting…"><FileText size={16} />Submit Report</FormButton>
           </div>
         </Form>
