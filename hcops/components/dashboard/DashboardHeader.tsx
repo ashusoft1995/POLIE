@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu, Bell, Search, LogOut, ChevronDown,
-  Sun, Moon, Languages, UserCircle,
+  Sun, Moon, UserCircle,
   X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck, RefreshCw,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
@@ -377,8 +377,8 @@ export default function DashboardHeader({
           {/* Language picker — desktop only */}
           <div className="relative hidden sm:block shrink-0">
             <button onClick={() => { closeAll(); setLangOpen(o => !o); }}
+              aria-label={localizeUiLabel("Select language", lang)}
               className="flex items-center gap-1 p-2 rounded-xl text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
-              <Languages size={17} />
               <span className="text-[11px] font-bold uppercase">{lang}</span>
             </button>
             <AnimatePresence>

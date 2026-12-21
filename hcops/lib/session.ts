@@ -95,6 +95,9 @@ export function clearSession() {
   sessionStorage.removeItem(REFRESH_KEY);
   sessionStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(EXPIRY_KEY);
+  sessionStorage.removeItem("hcops_welcome_back");
+  localStorage.removeItem("auth_token");
+  localStorage.removeItem("auth_user");
   // Expire cookies immediately
   document.cookie = `${TOKEN_KEY}=; path=/; max-age=0; SameSite=Strict`;
   document.cookie = `${USER_KEY}=; path=/; max-age=0; SameSite=Strict`;
@@ -103,6 +106,6 @@ export function clearSession() {
 export function logoutAndRedirect() {
   clearSession();
   if (typeof window !== "undefined") {
-    window.location.replace("/login");
+    window.location.replace("/login?loggedOut=1");
   }
 }

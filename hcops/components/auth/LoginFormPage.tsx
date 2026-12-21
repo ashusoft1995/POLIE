@@ -667,12 +667,13 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
   // If already logged in, skip the login page entirely
   useEffect(() => {
+    if (searchParams.get("loggedOut") === "1") return;
     if (isSessionAlive()) {
       const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
       const dest = roleDashboardMap[user.role] ?? "/";
       router.replace(dest);
     }
-  }, [router]);
+  }, [router, searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
