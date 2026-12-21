@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { UserX, FileText, Eye, X, RefreshCw, Plus, AlertTriangle } from "lucide-react";
+import { UserX, FileText, Eye, X, RefreshCw, Plus, AlertTriangle, Search } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi } from "@/lib/api-client";
 
@@ -72,6 +72,8 @@ function validate(f: FormState): Errors {
 export default function PreventiveRegisterPage() {
   const [reports, setReports]     = useState<Report[]>([]);
   const [loading, setLoading]     = useState(true);
+  const [search, setSearch]       = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [open, setOpen]           = useState(false);
   const [form, setForm]           = useState<FormState>({ ...EMPTY });
   const [errors, setErrors]       = useState<Errors>({});
@@ -98,6 +100,18 @@ export default function PreventiveRegisterPage() {
   }, [addToast]);
 
   useEffect(() => { fetchReports(); }, [fetchReports]);
+
+  const filteredReports = reports.filter((report) => {
+    const query = search.trim().toLowerCase();
+    return (!query || [
+      report.caseNumber,
+      report.citizenNumber ?? "",
+      report.crimeType,
+      report.incidentLocation,
+      report.description,
+    ].some((value) => value.toLowerCase().includes(query))) &&
+      (statusFilter === "All" || report.status === statusFilter);
+  });
 
   function setField(field: keyof FormState, value: string | boolean) {
     setForm(f => ({ ...f, [field]: value }));
@@ -167,7 +181,7 @@ export default function PreventiveRegisterPage() {
         </div>
 
         {/* Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="preventive-kpis grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Total Reports",  value: reports.length },
             { label: "Pending Review", value: reports.filter(r => r.status === "PENDING").length },
@@ -182,10 +196,43 @@ export default function PreventiveRegisterPage() {
           ))}
         </div>
 
+        <div className="card flex flex-col gap-2 p-3 sm:flex-row">
+          <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--input-bg)] px-3">
+            <Search size={14} className="shrink-0 text-[var(--muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search reference, citizen ID, type, or location…"
+              aria-label="Search registered crime reports"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--navy)] outline-none placeholder:text-[var(--muted)]"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear report search">
+                <X size={14} className="text-[var(--muted)]" />
+              </button>
+            )}
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            aria-label="Filter reports by status"
+            className="input min-h-10 text-sm sm:w-auto"
+          >
+            <option value="All">All statuses</option>
+            {Object.keys(STATUS_COLORS).map((status) => (
+              <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+        </div>
+        <p className="px-1 text-xs text-[var(--muted)]" aria-live="polite">
+          Showing {filteredReports.length} of {reports.length} reports
+        </p>
+
         {/* Table */}
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Ref #", "Reporter", "Crime Type", "Location", "Date Filed", "Urgent", "Status", ""].map(h => (
@@ -198,28 +245,30 @@ export default function PreventiveRegisterPage() {
                   <tr>
                     <td colSpan={8} className="text-center py-12 text-[var(--muted)] text-sm">Loading reports…</td>
                   </tr>
-                ) : reports.length === 0 ? (
+                ) : filteredReports.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-12">
                       <FileText size={32} className="mx-auto mb-2 text-[var(--muted)]" />
-                      <p className="text-sm text-[var(--slate)]">No crime reports yet. File the first one.</p>
+                      <p className="text-sm text-[var(--slate)]">
+                        {reports.length === 0 ? "No crime reports yet. File the first one." : "No reports match your filters."}
+                      </p>
                     </td>
                   </tr>
-                ) : reports.map(r => (
-                  <tr key={r.id} className="hover:bg-[var(--surface2)] transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{r.caseNumber}</td>
-                    <td className="px-4 py-3">
+                ) : filteredReports.map(r => (
+                  <tr key={r.id} className="responsive-data-row hover:bg-[var(--surface2)] transition-colors">
+                    <td data-label="Reference" className="px-4 py-3 font-mono text-xs text-[var(--green)] font-medium">{r.caseNumber}</td>
+                    <td data-label="Reporter" className="px-4 py-3">
                       <p className="text-xs text-[var(--muted)]">Citizen ID</p>
                       <p className="font-semibold text-[var(--navy)]">{r.citizenNumber ?? "Unlinked"}</p>
                     </td>
-                    <td className="px-4 py-3 text-red-600 font-medium">{r.crimeType}</td>
-                    <td className="px-4 py-3 text-[var(--charcoal)] max-w-[160px]">
+                    <td data-label="Crime type" className="px-4 py-3 text-red-600 font-medium">{r.crimeType}</td>
+                    <td data-label="Location" className="px-4 py-3 text-[var(--charcoal)] max-w-[160px]">
                       <span className="truncate block">{r.incidentLocation}</span>
                     </td>
-                    <td className="px-4 py-3 text-[var(--slate)] whitespace-nowrap">
+                    <td data-label="Date filed" className="px-4 py-3 text-[var(--slate)] whitespace-nowrap">
                       {r.submittedAt?.split("T")[0] ?? "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Urgent" className="px-4 py-3">
                       {r.isUrgent ? (
                         <span className="flex items-center gap-1 text-xs font-bold text-red-600">
                           <AlertTriangle size={11} /> Yes
@@ -228,16 +277,17 @@ export default function PreventiveRegisterPage() {
                         <span className="text-xs text-[var(--muted)]">No</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Status" className="px-4 py-3">
                       <span className={`badge ${STATUS_COLORS[r.status] ?? "badge-gray"}`}>
                         {r.status?.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Actions" className="px-4 py-3">
                       <button
                         onClick={() => setViewItem(r)}
                         className="action-btn action-btn-view"
                         title="View"
+                        aria-label={`View report ${r.caseNumber}`}
                       >
                         <Eye size={15} />
                       </button>
@@ -252,21 +302,21 @@ export default function PreventiveRegisterPage() {
 
       {/* ── New Report Modal ─────────────────────────────────── */}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-lg p-6 z-10 max-h-[92vh] overflow-y-auto"
-            role="dialog"
+            className="relative w-[calc(100%-1rem)] max-w-lg rounded-2xl bg-[var(--card-bg)] p-4 shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto sm:p-6"
+            role="dialog" aria-modal="true" aria-labelledby="preventive-register-title"
           >
-            <button onClick={() => setOpen(false)} className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)]">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close crime report form" className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={18} />
             </button>
             <div className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 rounded-xl bg-orange-100 flex items-center justify-center">
                 <UserX size={16} className="text-orange-600" />
               </div>
-              <h3 className="text-base font-bold text-[var(--navy)]">File Crime Report</h3>
+              <h3 id="preventive-register-title" className="text-base font-bold text-[var(--navy)]">File Crime Report</h3>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -338,14 +388,14 @@ export default function PreventiveRegisterPage() {
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:gap-3">
                 <button type="button" onClick={() => setOpen(false)}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-[var(--border)] text-[var(--slate)] text-sm font-semibold hover:bg-[var(--surface2)] transition-colors"
+                  className="flex-1 min-h-11 px-4 rounded-xl border border-[var(--border)] text-[var(--slate)] text-sm font-semibold hover:bg-[var(--surface2)] transition-colors"
                   disabled={submitting}>
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--green)] hover:bg-[var(--green-dark)] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60">
+                  className="flex-1 min-h-11 px-4 rounded-xl bg-[var(--green)] hover:bg-[var(--green-dark)] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60">
                   {submitting ? (
                     <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -362,12 +412,12 @@ export default function PreventiveRegisterPage() {
 
       {/* ── View detail modal ────────────────────────────────── */}
       {viewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setViewItem(null)} />
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-sm p-5 z-10 max-h-[90vh] overflow-y-auto"
-            role="dialog">
-            <button onClick={() => setViewItem(null)} className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
+            className="relative w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-[var(--card-bg)] p-4 shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto sm:p-5"
+            role="dialog" aria-modal="true" aria-labelledby="registered-report-title">
+            <button type="button" onClick={() => setViewItem(null)} aria-label="Close report details" className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={16} />
             </button>
             <div className="flex items-center gap-2 mb-3">
@@ -378,7 +428,7 @@ export default function PreventiveRegisterPage() {
                 <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full">URGENT</span>
               )}
             </div>
-            <h4 className="font-bold text-[var(--navy)]">{viewItem.crimeType}</h4>
+            <h4 id="registered-report-title" className="font-bold text-[var(--navy)]">{viewItem.crimeType}</h4>
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
             <div className="space-y-2">
               {[

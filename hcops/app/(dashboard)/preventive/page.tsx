@@ -46,7 +46,7 @@ export default function PreventiveDashboard() {
       {/* KPI Cards */}
       <div>
         <h3 className="text-sm font-bold text-[var(--navy)] mb-4 uppercase tracking-wide px-1">📊 <LocalizedText text="Key Metrics" /></h3>
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerParent className="preventive-kpis grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Criminal Records", value: records.length, trend: "neutral" as const, trendValue: "In database", icon: Users, color: "blue" as const },
             { label: "Convicted", value: records.filter(c => c.status === "CONVICTED").length, trend: "neutral" as const, trendValue: "In database", icon: AlertTriangle, color: "green" as const },

@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Send, Eye, X, RefreshCw, ChevronDown } from "lucide-react";
+import { Send, Eye, X, RefreshCw, ChevronDown, Search } from "lucide-react";
 import ScrollReveal, { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi, casesApi, employeeApi } from "@/lib/api-client";
@@ -48,6 +48,8 @@ export default function PreventiveForwardPage() {
   const [detectives,  setDetectives]  = useState<Detective[]>([]);
   const [forwards,    setForwards]    = useState<Forward[]>([]);
   const [loading,     setLoading]     = useState(true);
+  const [search,      setSearch]      = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [modalOpen,   setModalOpen]   = useState(false);
   const [form,        setForm]        = useState<FormState>({ reportId: "", detectiveId: "", priority: "MEDIUM", notes: "" });
   const [errors,      setErrors]      = useState<Errors>({});
@@ -157,6 +159,12 @@ export default function PreventiveForwardPage() {
     return d.fullName ?? `${d.firstName ?? ""} ${d.lastName ?? ""}`.trim();
   }
 
+  const filteredForwards = forwards.filter((forward) => {
+    const query = search.trim().toLowerCase();
+    return (!query || `${forward.title} ${forward.caseNumber}`.toLowerCase().includes(query)) &&
+      (statusFilter === "All" || forward.status === statusFilter);
+  });
+
   return (
     <>
       <div className="space-y-5">
@@ -180,7 +188,7 @@ export default function PreventiveForwardPage() {
         </ScrollReveal>
 
         {/* Summary */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="preventive-kpis grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { label: "Reports Available",  value: reports.length },
             { label: "Cases Created",      value: forwards.length },
@@ -195,16 +203,52 @@ export default function PreventiveForwardPage() {
 
         {/* Cases created from reports (forwarded) */}
         <div>
-          <h3 className="text-sm font-bold text-[var(--slate)] uppercase tracking-widest mb-3">Cases Created (Forwarded)</h3>
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="text-sm font-bold text-[var(--slate)] uppercase tracking-widest">Cases Created (Forwarded)</h3>
+            <p className="text-xs text-[var(--muted)]" aria-live="polite">
+              Showing {Math.min(filteredForwards.length, 10)} of {filteredForwards.length} matching cases
+            </p>
+          </div>
+          <div className="card mb-3 flex flex-col gap-2 p-3 sm:flex-row">
+            <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--input-bg)] px-3">
+              <Search size={14} className="shrink-0 text-[var(--muted)]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search title or case number…"
+                aria-label="Search forwarded cases"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--navy)] outline-none placeholder:text-[var(--muted)]"
+              />
+              {search && (
+                <button type="button" onClick={() => setSearch("")} aria-label="Clear forwarded case search">
+                  <X size={14} className="text-[var(--muted)]" />
+                </button>
+              )}
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              aria-label="Filter forwarded cases by status"
+              className="input min-h-10 text-sm sm:w-auto"
+            >
+              <option value="All">All statuses</option>
+              {Object.keys(STATUS_COLORS).map((status) => (
+                <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+              ))}
+            </select>
+          </div>
           {loading ? (
             <div className="card p-10 text-center text-[var(--muted)] text-sm">Loading…</div>
-          ) : forwards.length === 0 ? (
-            <div className="card p-10 text-center text-[var(--muted)] text-sm">No reports forwarded yet.</div>
+          ) : filteredForwards.length === 0 ? (
+            <div className="card p-10 text-center text-[var(--muted)] text-sm">
+              {forwards.length === 0 ? "No reports forwarded yet." : "No forwarded cases match your filters."}
+            </div>
           ) : (
             <StaggerParent className="space-y-3">
-              {forwards.slice(0, 10).map(fwd => (
+              {filteredForwards.slice(0, 10).map(fwd => (
                 <StaggerChild key={fwd.id}>
-                  <motion.div whileHover={{ x: 3 }} className="card p-5">
+                  <motion.div whileHover={{ x: 2 }} className="card p-4 sm:p-5">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2">
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-[var(--navy)]">{fwd.title}</h4>
@@ -233,21 +277,22 @@ export default function PreventiveForwardPage() {
 
       {/* Forward modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-[440px] z-10 max-h-[90dvh] overflow-y-auto border border-[var(--border)]"
-            role="dialog">
+            className="relative w-[calc(100%-1rem)] max-w-[440px] rounded-2xl bg-[var(--card-bg)] shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto border border-[var(--border)]"
+            role="dialog" aria-modal="true" aria-labelledby="preventive-forward-title">
             <div className="h-[3px] bg-gradient-to-r from-[#2563EB] to-[#1D4ED8]" />
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center">
                   <Send size={14} className="text-blue-600" />
                 </div>
-                <h3 className="text-sm font-bold text-[var(--navy)]">Forward Crime Report</h3>
+                <h3 id="preventive-forward-title" className="text-sm font-bold text-[var(--navy)]">Forward Crime Report</h3>
               </div>
-              <motion.button whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
+              <motion.button type="button" whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
                 onClick={() => setModalOpen(false)}
+                aria-label="Close forward report form"
                 className="w-7 h-7 rounded-lg text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--border)] flex items-center justify-center transition-colors">
                 <X size={15} />
               </motion.button>
@@ -342,13 +387,13 @@ export default function PreventiveForwardPage() {
                   placeholder="Additional instructions for the detective…" />
               </div>
 
-              <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
+              <div className="flex flex-col gap-2 pt-2 border-t border-[var(--border)] sm:flex-row">
                 <button type="button" onClick={() => setModalOpen(false)}
-                  className="flex-1 px-4 h-9 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
+                  className="flex-1 min-h-11 px-4 rounded-xl border border-[var(--border)] text-sm font-semibold text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
                   Cancel
                 </button>
                 <button type="submit" disabled={submitting || reports.length === 0}
-                  className="flex-1 btn-primary h-9 disabled:opacity-50">
+                  className="flex-1 btn-primary min-h-11 justify-center disabled:opacity-50">
                   {submitting
                     ? <span className="flex items-center gap-2"><span className="btn-spinner" />Forwarding…</span>
                     : <><Send size={14} /> Forward</>}
@@ -361,15 +406,15 @@ export default function PreventiveForwardPage() {
 
       {/* Case detail modal */}
       {viewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setViewItem(null)} />
           <motion.div initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-sm p-5 z-10 max-h-[90dvh] overflow-y-auto"
-            role="dialog">
-            <button onClick={() => setViewItem(null)} className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
+            className="relative w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-[var(--card-bg)] p-4 shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto sm:p-5"
+            role="dialog" aria-modal="true" aria-labelledby="preventive-forward-case-title">
+            <button type="button" onClick={() => setViewItem(null)} aria-label="Close case details" className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={16} />
             </button>
-            <h4 className="font-bold text-[var(--navy)] pr-6">{viewItem.title}</h4>
+            <h4 id="preventive-forward-case-title" className="font-bold text-[var(--navy)] pr-6">{viewItem.title}</h4>
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
             <div className="space-y-2">
               {[

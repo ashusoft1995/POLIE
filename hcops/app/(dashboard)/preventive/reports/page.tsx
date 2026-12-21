@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { FileText, Download, TrendingUp, AlertTriangle, RefreshCw, Eye, X } from "lucide-react";
+import { FileText, Download, TrendingUp, AlertTriangle, RefreshCw, Eye, X, Search } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi } from "@/lib/api-client";
@@ -35,6 +35,8 @@ type Report = {
 export default function PreventiveReportsPage() {
   const [reports, setReports]   = useState<Report[]>([]);
   const [loading, setLoading]   = useState(true);
+  const [search, setSearch]     = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [viewItem, setViewItem] = useState<Report | null>(null);
   const [toasts, setToasts]     = useState<ToastMessage[]>([]);
 
@@ -76,6 +78,17 @@ export default function PreventiveReportsPage() {
     pending: reports.filter(r => r.status === "PENDING").length,
     urgent:  reports.filter(r => r.isUrgent).length,
   };
+  const filteredReports = reports.filter((report) => {
+    const query = search.trim().toLowerCase();
+    return (!query || [
+      report.caseNumber,
+      report.citizenNumber ?? "",
+      report.crimeType,
+      report.incidentLocation,
+      report.description,
+    ].some((value) => value.toLowerCase().includes(query))) &&
+      (statusFilter === "All" || report.status === statusFilter);
+  });
 
   return (
     <>
@@ -92,7 +105,7 @@ export default function PreventiveReportsPage() {
           </motion.button>
         </div>
 
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StaggerParent className="preventive-kpis grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { label: "Total Reports",    value: counts.total,   icon: FileText },
             { label: "Pending Review",   value: counts.pending, icon: AlertTriangle },
@@ -112,18 +125,53 @@ export default function PreventiveReportsPage() {
           ))}
         </StaggerParent>
 
+        <div className="card flex flex-col gap-2 p-3 sm:flex-row">
+          <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--input-bg)] px-3">
+            <Search size={14} className="shrink-0 text-[var(--muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search reference, citizen ID, type, or location…"
+              aria-label="Search crime reports"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--navy)] outline-none placeholder:text-[var(--muted)]"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear crime report search">
+                <X size={14} className="text-[var(--muted)]" />
+              </button>
+            )}
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            aria-label="Filter crime reports by status"
+            className="input min-h-10 text-sm sm:w-auto"
+          >
+            <option value="All">All statuses</option>
+            {Object.keys(STATUS_COLORS).map((status) => (
+              <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+        </div>
+        <p className="px-1 text-xs text-[var(--muted)]" aria-live="polite">
+          Showing {filteredReports.length} of {reports.length} reports
+        </p>
+
         {loading ? (
           <div className="card p-12 text-center text-[var(--muted)] text-sm">Loading reports…</div>
-        ) : reports.length === 0 ? (
+        ) : filteredReports.length === 0 ? (
           <div className="card p-12 text-center">
             <FileText size={32} className="mx-auto mb-2 text-[var(--muted)]" />
-            <p className="text-sm text-[var(--slate)]">No crime reports submitted yet.</p>
+            <p className="text-sm text-[var(--slate)]">
+              {reports.length === 0 ? "No crime reports submitted yet." : "No reports match your filters."}
+            </p>
           </div>
         ) : (
           <StaggerParent className="space-y-3">
-            {reports.map(rep => (
+            {filteredReports.map(rep => (
               <StaggerChild key={rep.id}>
-                <motion.div whileHover={{ x: 3 }} className="card p-5">
+                <motion.div whileHover={{ x: 2 }} className="card p-4 sm:p-5">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
@@ -154,13 +202,13 @@ export default function PreventiveReportsPage() {
                       <motion.button
                         whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                         onClick={() => setViewItem(rep)}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
+                        className="flex min-h-10 items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
                         <Eye size={13} /> View
                       </motion.button>
                       <motion.button
                         whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                         onClick={() => handleDownload(rep)}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
+                        className="flex min-h-10 items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
                         <Download size={13} /> Download
                       </motion.button>
                     </div>
@@ -174,12 +222,12 @@ export default function PreventiveReportsPage() {
 
       {/* Detail modal */}
       {viewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setViewItem(null)} />
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto"
-            role="dialog">
-            <button onClick={() => setViewItem(null)} className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)]">
+            className="relative w-[calc(100%-1rem)] max-w-md rounded-2xl bg-[var(--card-bg)] p-4 shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto sm:p-6"
+            role="dialog" aria-modal="true" aria-labelledby="preventive-report-title">
+            <button type="button" onClick={() => setViewItem(null)} aria-label="Close crime report details" className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={18} />
             </button>
             <div className="flex items-center gap-2 mb-2">
@@ -190,7 +238,7 @@ export default function PreventiveReportsPage() {
                 <span className="text-[10px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full">URGENT</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-[var(--navy)]">{viewItem.crimeType}</h3>
+            <h3 id="preventive-report-title" className="text-base font-bold text-[var(--navy)]">{viewItem.crimeType}</h3>
             <p className="text-xs font-mono text-[var(--green)] mt-0.5 mb-4">{viewItem.caseNumber}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mb-3">
               {[

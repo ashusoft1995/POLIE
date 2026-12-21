@@ -79,13 +79,15 @@ function CriminalsInner() {
   }, [searchParams, reports]);
 
   const filtered = reports.filter(r => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return (
       (!q ||
         r.citizenNumber?.toLowerCase().includes(q) ||
         r.caseNumber?.toLowerCase().includes(q) ||
         r.crimeType?.toLowerCase().includes(q) ||
-        r.incidentLocation?.toLowerCase().includes(q)) &&
+        r.incidentLocation?.toLowerCase().includes(q) ||
+        r.description?.toLowerCase().includes(q) ||
+        r.suspectDescription?.toLowerCase().includes(q)) &&
       (statusFilter === "All" || r.status === statusFilter)
     );
   });
@@ -115,7 +117,7 @@ function CriminalsInner() {
         </ScrollReveal>
 
         {/* KPIs */}
-        <StaggerParent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StaggerParent className="preventive-kpis grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { label: "Total Records",   value: reports.length,                                                             icon: FileText      },
             { label: "Pending Review",  value: reports.filter(r => r.status === "PENDING").length,                        icon: AlertTriangle },
@@ -139,11 +141,12 @@ function CriminalsInner() {
         <div className="card p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[180px]">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input type="search" placeholder="Search by name, ref, type, location…"
+            <input type="search" placeholder="Search by citizen ID, reference, type, or location…"
+              aria-label="Search criminal records"
               value={search} onChange={e => setSearch(e.target.value)}
               className="input pl-9 w-full text-sm" />
           </div>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input text-sm w-auto">
+          <select aria-label="Filter criminal records by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input text-sm w-auto">
             <option value="All">All Statuses</option>
             <option value="PENDING">Pending</option>
             <option value="UNDER_REVIEW">Under Review</option>
@@ -153,6 +156,9 @@ function CriminalsInner() {
             <option value="REJECTED">Rejected</option>
           </select>
         </div>
+        <p className="px-1 text-xs text-[var(--muted)]" aria-live="polite">
+          Showing {filtered.length} of {reports.length} reports
+        </p>
 
         {/* Cards grid */}
         {loading ? (
@@ -161,7 +167,7 @@ function CriminalsInner() {
           <StaggerParent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map(r => (
               <StaggerChild key={r.id}>
-                <motion.div whileHover={{ y: -5, boxShadow: "0 16px 32px -8px rgba(0,0,0,0.15)" }} className="card p-5">
+                <motion.div whileHover={{ y: -3, boxShadow: "0 12px 24px -8px rgba(0,0,0,0.12)" }} className="card p-4 sm:p-5">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-xl bg-[var(--surface2)] flex items-center justify-center">
@@ -217,12 +223,12 @@ function CriminalsInner() {
 
       {/* Detail modal */}
       {viewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setViewItem(null)} />
           <motion.div initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-[var(--card-bg)] rounded-2xl shadow-2xl w-full max-w-sm p-5 z-10 max-h-[90vh] overflow-y-auto"
-            role="dialog">
-            <button onClick={() => setViewItem(null)} className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
+            className="relative w-[calc(100%-1rem)] max-w-sm rounded-2xl bg-[var(--card-bg)] p-4 shadow-2xl z-10 max-h-[calc(100dvh-2rem)] overflow-y-auto sm:p-5"
+            role="dialog" aria-modal="true" aria-labelledby="preventive-record-title">
+            <button type="button" onClick={() => setViewItem(null)} aria-label="Close criminal record details" className="absolute top-3 right-3 text-[var(--muted)] hover:text-[var(--navy)]">
               <X size={16} />
             </button>
             <div className="flex items-center gap-3 mb-4">
@@ -230,7 +236,7 @@ function CriminalsInner() {
                 <UserX size={22} className="text-[var(--slate)]" />
               </div>
               <div>
-                <p className="font-bold text-[var(--navy)]">Citizen ID: {viewItem.citizenNumber ?? "Unlinked"}</p>
+                <p id="preventive-record-title" className="font-bold text-[var(--navy)]">Citizen ID: {viewItem.citizenNumber ?? "Unlinked"}</p>
                 <p className="text-xs text-[var(--muted)] font-mono">{viewItem.caseNumber}</p>
                 <span className={`badge ${STATUS_COLORS[viewItem.status] ?? "badge-gray"} text-[11px] mt-1`}>
                   {viewItem.status?.replace(/_/g, " ")}
@@ -244,9 +250,9 @@ function CriminalsInner() {
                 ["Incident Date",viewItem.incidentDate?.split("T")[0] ?? "—"],
                 ["Reported On",  viewItem.submittedAt?.split("T")[0] ?? "—"],
               ].map(([l, v]) => (
-                <div key={l} className="flex justify-between bg-[var(--surface2)] rounded-xl px-3 py-2">
+                <div key={l} className="flex flex-wrap justify-between gap-x-3 gap-y-1 bg-[var(--surface2)] rounded-xl px-3 py-2">
                   <span className="text-[var(--muted)] text-xs">{l}</span>
-                  <span className="font-semibold text-[var(--navy)] text-xs">{v}</span>
+                  <span className="max-w-full break-words text-right font-semibold text-[var(--navy)] text-xs">{v}</span>
                 </div>
               ))}
               <div className="bg-[var(--surface2)] rounded-xl px-3 py-2">
