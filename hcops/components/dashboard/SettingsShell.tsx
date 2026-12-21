@@ -17,6 +17,7 @@ interface NotifLabel { key: string; label: string; sub: string }
 
 interface Props {
   notifLabels?: NotifLabel[];
+  adminControls?: boolean;
 }
 
 function SettingSection({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
@@ -33,7 +34,7 @@ function SettingSection({ title, icon: Icon, children }: { title: string; icon: 
   );
 }
 
-function Toggle({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: () => void }) {
+function Toggle({ label, sub, checked, onChange, adminControls }: { label: string; sub?: string; checked: boolean; onChange: () => void; adminControls?: boolean }) {
   const { lang } = useTheme();
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[var(--border)] last:border-0">
@@ -41,9 +42,11 @@ function Toggle({ label, sub, checked, onChange }: { label: string; sub?: string
         <p className="text-sm font-medium text-[var(--navy)]">{localizeUiLabel(label, lang)}</p>
         {sub && <p className="text-xs text-[var(--muted)] mt-0.5">{localizeUiLabel(sub, lang)}</p>}
       </div>
-      <button role="switch" aria-checked={checked} onClick={onChange}
-        className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${checked ? "bg-[var(--green)]" : "bg-[var(--border)]"}`}>
-        <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${checked ? "translate-x-6" : "translate-x-1"}`} />
+      <button type="button" role="switch" aria-label={localizeUiLabel(label, lang)} aria-checked={checked} onClick={onChange}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)] ${adminControls ? "h-11 w-11" : "h-6 w-11"}`}>
+        <span className={`relative h-6 w-11 rounded-full transition-colors duration-200 ${checked ? "bg-[var(--green)]" : "bg-[var(--border)]"}`}>
+          <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${checked ? "translate-x-6" : "translate-x-1"}`} />
+        </span>
       </button>
     </div>
   );
@@ -56,7 +59,7 @@ const DEFAULT_NOTIFS: NotifLabel[] = [
   { key: "system", label: "System Alerts", sub: "Maintenance and security notices" },
 ];
 
-export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
+export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS, adminControls = false }: Props) {
   const { dark, toggleDark, lang, setLang } = useTheme();
   const label = (text: string) => localizeUiLabel(text, lang);
   const [notifs, setNotifs] = useState<Record<string, boolean>>(
@@ -107,15 +110,15 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
 
         {/* Appearance */}
         <SettingSection title={label("Appearance")} icon={dark ? Moon : Sun}>
-          <Toggle label={label("Dark Mode")} sub={label("Switch between light and dark interface")} checked={dark} onChange={toggleDark} />
+          <Toggle label={label("Dark Mode")} sub={label("Switch between light and dark interface")} checked={dark} onChange={toggleDark} adminControls={adminControls} />
         </SettingSection>
 
         {/* Language */}
         <SettingSection title={label("Language")} icon={Globe}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {languages.map(l => (
-              <button key={l.code} onClick={() => setLang(l.code as Lang)}
-                className={`flex flex-col items-center gap-1 p-3 rounded-2xl border-2 transition-all ${lang === l.code ? "border-[var(--green)] bg-[var(--green-light)]" : "border-[var(--border)] hover:border-[var(--green)]"}`}>
+              <button key={l.code} type="button" aria-pressed={lang === l.code} onClick={() => setLang(l.code as Lang)}
+                className={`flex flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)] ${adminControls ? "min-h-16" : ""} ${lang === l.code ? "border-[var(--green)] bg-[var(--green-light)]" : "border-[var(--border)] hover:border-[var(--green)]"}`}>
                 <span className="text-base font-bold text-[var(--navy)]">{l.native}</span>
                 <span className="text-xs text-[var(--slate)]">{l.label}</span>
                 {lang === l.code && <span className="badge badge-green text-[10px] mt-0.5">{label("Active")}</span>}
@@ -129,6 +132,7 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
           {notifLabels.map(n => (
             <Toggle key={n.key} label={n.label} sub={n.sub}
               checked={notifs[n.key] ?? true}
+              adminControls={adminControls}
               onChange={() => setNotifs(s => ({ ...s, [n.key]: !s[n.key] }))} />
           ))}
         </SettingSection>
@@ -140,15 +144,16 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS }: Props) {
               <p className="text-sm font-medium text-[var(--navy)]">{label("Change Password")}</p>
               <p className="text-xs text-[var(--muted)] mt-0.5">{label("Update your account password. Use a strong, unique password.")}</p>
             </div>
-            <button onClick={() => setPwOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--charcoal)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors shrink-0">
+            <button type="button" onClick={() => setPwOpen(true)}
+              className={`flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 text-sm font-medium text-[var(--charcoal)] transition-colors hover:border-[var(--green)] hover:text-[var(--green)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)] shrink-0 ${adminControls ? "min-h-11" : "py-2"}`}>
               <KeyRound size={14} /> {label("Change")}
             </button>
           </div>
         </SettingSection>
 
         <div className="flex justify-end">
-          <button onClick={saveSettings} disabled={saving} className="btn-primary">
+          <button onClick={saveSettings} disabled={saving} aria-busy={saving}
+            className={`btn-primary ${adminControls ? "min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)]" : ""}`}>
             <Save size={14} /> {label(saving ? "Saving…" : "Save Settings")}
           </button>
         </div>

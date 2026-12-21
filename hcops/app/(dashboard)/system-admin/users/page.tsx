@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Users, UserPlus, Search, Shield, Lock, Mail, Eye, EyeOff, X, RefreshCw, CheckCircle2, AlertCircle, FileText } from "lucide-react";
+import { Users, UserPlus, Search, Shield, Lock, Mail, Eye, EyeOff, X, RefreshCw, CheckCircle2, Pencil } from "lucide-react";
 import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
@@ -174,11 +174,14 @@ export default function SystemAdminUsersPage() {
   }
 
   const filtered = users.filter((u) => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return (
       (!q ||
         u.fullName?.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q)) &&
+        u.email?.toLowerCase().includes(q) ||
+        u.badge?.toLowerCase().includes(q) ||
+        u.badgeNumber?.toLowerCase().includes(q) ||
+        u.rank?.toLowerCase().includes(q)) &&
       (roleFilter === "All" || u.role === roleFilter)
     );
   });
@@ -203,9 +206,11 @@ export default function SystemAdminUsersPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={fetchUsers}
-              className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"
+              disabled={loading}
+              aria-label="Refresh user accounts"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--slate)] transition-colors hover:bg-[var(--surface2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)] disabled:opacity-50"
             >
-              <RefreshCw size={15} />
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -243,21 +248,23 @@ export default function SystemAdminUsersPage() {
           ))}
         </StaggerParent>
 
-        <div className="card p-4 flex flex-wrap gap-3">
+        <div className="card flex flex-col gap-3 p-4 sm:flex-row">
           <div className="relative flex-1 min-w-[180px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="search"
-              placeholder="Search users…"
+              aria-label="Search users by name, email, badge, or rank"
+              placeholder="Search name, email, badge, or rank…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="input pl-9 w-full text-sm"
+              className="input min-h-11 w-full pl-9 text-sm"
             />
           </div>
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             className="input text-sm"
+            aria-label="Filter users by role"
           >
             <option value="All">All Roles</option>
             {ROLES.map((r) => (
@@ -268,9 +275,17 @@ export default function SystemAdminUsersPage() {
           </select>
         </div>
 
+        <p className="px-1 text-xs text-[var(--slate)]" aria-live="polite">
+          {loading
+            ? "Loading accounts…"
+            : `Showing ${filtered.length} of ${users.length} account${users.length === 1 ? "" : "s"}`}
+          {roleFilter !== "All" && ` · ${roleFilter.replace(/_/g, " ")}`}
+          {search.trim() && ` · Search: “${search.trim()}”`}
+        </p>
+
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="responsive-data-table w-full text-sm">
               <thead>
                 <tr className="bg-[var(--surface2)] border-b border-[var(--border)]">
                   {["Name", "Email", "Role", "Badge", "Rank", "Status", "Actions"].map((h) => (
@@ -290,55 +305,65 @@ export default function SystemAdminUsersPage() {
                       Loading users…
                     </td>
                   </tr>
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-sm text-[var(--muted)]">
+                      {users.length === 0 ? "No user accounts found." : "No accounts match your search or role filter."}
+                    </td>
+                  </tr>
                 ) : (
                   filtered.map((u) => (
-                    <tr key={u.id} className="hover:bg-[var(--surface2)] transition-colors">
-                      <td className="px-4 py-3 font-semibold text-[var(--navy)]">
+                    <tr key={u.id} className="responsive-data-row hover:bg-[var(--surface2)] transition-colors">
+                      <td data-label="Name" className="px-4 py-3 font-semibold text-[var(--navy)]">
                         {u.fullName}
                       </td>
-                      <td className="px-4 py-3 text-[var(--charcoal)]">
+                      <td data-label="Email" className="px-4 py-3 text-[var(--charcoal)]">
                         <span className="flex items-center gap-1">
                           <Mail size={12} className="text-[var(--muted)]" />
                           {u.email}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Role" className="px-4 py-3">
                         <span className="badge badge-blue text-[11px]">{u.role}</span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
+                      <td data-label="Badge" className="px-4 py-3 font-mono text-xs text-[var(--slate)]">
                         {u.badge || u.badgeNumber || "—"}
                       </td>
-                      <td className="px-4 py-3 text-[var(--charcoal)]">
+                      <td data-label="Rank" className="px-4 py-3 text-[var(--charcoal)]">
                         {u.rank || "—"}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <span className={`badge ${!u.accountActivated ? "badge-yellow" : u.enabled !== false ? "badge-green" : "badge-yellow"} text-[11px]`}>
                           {!u.accountActivated ? "Activation pending" : u.enabled !== false ? "Active" : "Inactive"}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1">
+                      <td data-label="Actions" className="px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-end gap-1 sm:justify-start">
                           <button
                             onClick={() => setEditUser({ ...u })}
-                            title="Edit"
-                            className="p-1.5 rounded-lg text-[var(--slate)] hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                            aria-label={`Edit ${u.fullName}`}
+                            title="Edit account"
+                            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--slate)] transition-colors hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                           >
-                            <Shield size={14} />
+                            <Pencil size={14} /><span>Edit</span>
                           </button>
                           <button
                             onClick={() => handleOpenResetModal(u)}
-                            title="Reset Password"
-                            className="p-1.5 rounded-lg text-[var(--slate)] hover:text-red-600 hover:bg-red-50 transition-colors"
+                            aria-label={`Reset password for ${u.fullName}`}
+                            title="Reset password"
+                            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--slate)] transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                           >
-                            <Lock size={14} />
+                            <Lock size={14} /><span>Reset</span>
                           </button>
                           <button
                             onClick={() => void handleToggleStatus(u)}
                             disabled={!u.accountActivated}
+                            aria-label={!u.accountActivated ? `Account status for ${u.fullName}: activation pending` : `${u.enabled === false ? "Enable" : "Disable"} account for ${u.fullName}`}
                             title={!u.accountActivated ? "Waiting for officer activation" : u.enabled === false ? "Enable account" : "Disable account"}
-                            className="p-1.5 rounded-lg text-[var(--slate)] hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--slate)] transition-colors hover:bg-amber-50 hover:text-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {u.enabled === false ? <CheckCircle2 size={14} /> : <X size={14} />}
+                            <span>{!u.accountActivated ? "Pending" : u.enabled === false ? "Enable" : "Disable"}</span>
                           </button>
                         </div>
                       </td>

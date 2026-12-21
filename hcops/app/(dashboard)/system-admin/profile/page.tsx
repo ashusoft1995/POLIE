@@ -16,6 +16,7 @@ export default function SystemAdminProfilePage() {
       }}
       badgeVariant="yellow"
       storageKey="hcops_profile_sysadmin"
+      adminControls
     />
   );
 }

@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Shield, Users, Lock, Settings, Plus, X } from "lucide-react";
+import { Shield, Users, Lock, Settings, Plus, Search } from "lucide-react";
 import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
@@ -31,6 +31,7 @@ export default function SystemAdminRolesPage() {
   const [addOpen, setAddOpen]   = useState(false);
   const [newName, setNewName]   = useState("");
   const [nameErr, setNameErr]   = useState("");
+  const [search, setSearch]   = useState("");
   const [toasts, setToasts]     = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -47,6 +48,11 @@ export default function SystemAdminRolesPage() {
 
   const totalUsers = roles.reduce((s,r) => s+r.users, 0);
   const totalPerms = roles.reduce((s,r) => s+r.permissions.length, 0);
+  const filteredRoles = roles.filter(role => {
+    const query = search.trim().toLowerCase();
+    return !query || role.name.toLowerCase().includes(query)
+      || role.permissions.some(permission => permission.toLowerCase().includes(query));
+  });
 
   return (
     <>
@@ -56,7 +62,7 @@ export default function SystemAdminRolesPage() {
             <h2 className="text-xl font-bold text-[var(--navy)]">Roles & Access Control</h2>
             <p className="text-sm text-[var(--slate)] mt-0.5">System roles and their permissions.</p>
           </div>
-          <motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}} onClick={() => { setNewName(""); setNameErr(""); setAddOpen(true); }} className="btn-primary">
+          <motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}} onClick={() => { setNewName(""); setNameErr(""); setAddOpen(true); }} className="btn-primary min-h-11">
             <Plus size={15}/> Add Role
           </motion.button>
         </div>
@@ -79,8 +85,26 @@ export default function SystemAdminRolesPage() {
           ))}
         </StaggerParent>
 
+        <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              aria-label="Search roles and permissions"
+              placeholder="Search role or permission…"
+              className="input min-h-11 w-full pl-9 text-sm"
+            />
+          </div>
+          <p className="px-1 text-xs text-[var(--slate)] sm:text-right" aria-live="polite">
+            Showing {filteredRoles.length} of {roles.length} roles
+            {search.trim() && ` · Search: “${search.trim()}”`}
+          </p>
+        </div>
+
         <StaggerParent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {roles.map(role => {
+          {filteredRoles.map(role => {
             const style = ROLE_STYLE[role.name] ?? { ring:"ring-slate-200", bg:"bg-slate-50", text:"text-slate-700" };
             return (
               <StaggerChild key={role.id}>
@@ -96,7 +120,9 @@ export default function SystemAdminRolesPage() {
                       </div>
                     </div>
                     <button onClick={() => setViewRole(role)}
-                      className="p-1.5 rounded-lg text-[var(--slate)] hover:text-[var(--green)] hover:bg-[var(--green-light)] transition-colors">
+                      aria-label={`View permissions for ${role.name}`}
+                      title={`View permissions for ${role.name}`}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--slate)] transition-colors hover:bg-[var(--green-light)] hover:text-[var(--green)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)]">
                       <Settings size={15}/>
                     </button>
                   </div>
@@ -113,6 +139,11 @@ export default function SystemAdminRolesPage() {
             );
           })}
         </StaggerParent>
+        {filteredRoles.length === 0 && (
+          <div className="card p-8 text-center text-sm text-[var(--muted)]">
+            No roles or permissions match your search.
+          </div>
+        )}
       </div>
 
       {/* View/Edit role */}
@@ -143,10 +174,11 @@ export default function SystemAdminRolesPage() {
       <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add New Role" size="xs" accent="blue">
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Role Name <span className="text-red-500">*</span></label>
-            <input type="text" value={newName} onChange={e => { setNewName(e.target.value); setNameErr(""); }}
+            <label htmlFor="new-role-name" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Role Name <span className="text-red-500">*</span></label>
+            <input id="new-role-name" type="text" value={newName} onChange={e => { setNewName(e.target.value); setNameErr(""); }}
+              aria-invalid={Boolean(nameErr)} aria-describedby={nameErr ? "new-role-name-error" : undefined}
               placeholder="e.g. Court Liaison" className={`input text-sm w-full ${nameErr?"border-red-400":""}`}/>
-            {nameErr && <p className="text-[11px] text-red-500 mt-0.5">{nameErr}</p>}
+            {nameErr && <p id="new-role-name-error" className="text-[11px] text-red-500 mt-0.5">{nameErr}</p>}
           </div>
           <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
             <button onClick={() => setAddOpen(false)} className="flex-1 px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">Cancel</button>

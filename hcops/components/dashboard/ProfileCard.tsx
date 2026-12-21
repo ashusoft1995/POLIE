@@ -40,9 +40,10 @@ interface Props {
   initial: ProfileData;
   badgeVariant?: "green" | "blue" | "yellow";
   storageKey?: string; // unique key per role to store avatar in localStorage
+  adminControls?: boolean;
 }
 
-export default function ProfileCard({ initial, badgeVariant = "green", storageKey = "hcops_profile_avatar" }: Props) {
+export default function ProfileCard({ initial, badgeVariant = "green", storageKey = "hcops_profile_avatar", adminControls = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const rootSegment = pathname.split("/").filter(Boolean)[0];
@@ -206,7 +207,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
             <button
               type="button"
               onClick={() => router.push(backHref)}
-              className="p-2 rounded-xl border border-[var(--border)] transition-colors hover:bg-[var(--surface)]"
+              className={`inline-flex items-center justify-center rounded-xl border border-[var(--border)] transition-colors hover:bg-[var(--surface)] ${adminControls ? "min-h-11 min-w-11" : "p-2"}`}
               style={{ backgroundColor: "var(--surface2)", color: "var(--slate)" }}
               aria-label="Back to dashboard"
               title="Back to dashboard"
@@ -218,7 +219,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
               <p className="text-sm mt-0.5" style={{ color: "var(--slate)" }}>Your account information.</p>
             </div>
           </div>
-          <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={openEdit} className="btn-primary">
+          <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={openEdit}
+            className={`btn-primary ${adminControls ? "min-h-11" : ""}`}>
             <Edit3 size={14} /> Edit Profile
           </motion.button>
         </div>
@@ -237,8 +239,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
                 }
               </div>
               {/* Camera on main card */}
-              <button type="button" onClick={() => fileRefMain.current?.click()} aria-label="Change photo"
-                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full text-white flex items-center justify-center shadow border-2 transition-colors"
+              <button type="button" onClick={() => fileRefMain.current?.click()} aria-label="Change profile photo"
+                className={`absolute -bottom-2 -right-2 rounded-full text-white flex items-center justify-center shadow border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--green)] ${adminControls ? "w-11 h-11" : "w-7 h-7"}`}
                 style={{ backgroundColor: "var(--green)", borderColor: "var(--card-bg)" }}>
                 <Camera size={12} />
               </button>
@@ -253,8 +255,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
                 <span className="badge badge-blue">Active</span>
               </div>
               {avatar && (
-                <button onClick={() => void removePhoto()}
-                  className="text-[10px] mt-2 text-red-400 hover:underline">Remove photo</button>
+                <button type="button" onClick={() => void removePhoto()} aria-label="Remove profile photo"
+                  className={`mt-2 text-[10px] text-red-400 hover:underline ${adminControls ? "min-h-11 px-2" : ""}`}>Remove photo</button>
               )}
             </div>
           </div>
@@ -338,8 +340,8 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
               value={draft.location} onChange={e => set("location", (e.target as HTMLInputElement).value)}
               error={errors.location} className="sm:col-span-2" />
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Bio</label>
-              <textarea rows={2} value={draft.bio} onChange={e => set("bio", e.target.value)}
+              <label htmlFor="profile-bio" className="text-[11px] font-semibold uppercase tracking-wide block mb-1" style={{ color: "var(--slate)" }}>Bio</label>
+              <textarea id="profile-bio" rows={2} value={draft.bio} onChange={e => set("bio", e.target.value)}
                 className="input h-auto px-3 py-2 resize-none text-sm w-full" placeholder="Short bio…" />
             </div>
           </div>
