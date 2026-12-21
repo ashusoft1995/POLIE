@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu, Bell, Search, LogOut, ChevronDown,
   Sun, Moon, Languages, UserCircle,
-  X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck,
+  X, Settings, FileText, Calendar, Scale, AlertTriangle, UserCheck, RefreshCw,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
@@ -356,6 +356,17 @@ export default function DashboardHeader({
               </div>
             )}
           </div>
+
+          {/* Refresh all data on the current dashboard page */}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            aria-label={localizeUiLabel("Refresh data", lang)}
+            title={localizeUiLabel("Refresh data", lang)}
+            className="shrink-0 rounded-xl p-2 text-[var(--slate)] transition-colors hover:bg-[var(--surface2)]"
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
 
           {/* Dark toggle */}
           <button onClick={toggleDark} aria-label={localizeUiLabel(dark ? "Light mode" : "Dark mode", lang)}

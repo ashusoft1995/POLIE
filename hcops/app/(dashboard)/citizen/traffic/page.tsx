@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, FileText, ArrowLeft, Plus } from "lucide-react";
+import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { Form, FormGroup, FormInput, LocationInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
@@ -14,6 +14,7 @@ import { trafficApi } from "@/lib/api-client";
 import { refreshCitizenSubmissions, toSubmissionStatuses, useCitizenSubmissions } from "@/lib/citizen-submissions";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
+import SubmissionConfirmationModal from "@/components/ui/SubmissionConfirmationModal";
 
 const initialValues = {
   reporterName: "",
@@ -161,32 +162,8 @@ export default function TrafficPage() {
     await submit(values);
   }
 
-  if (submitted) {
-    return (
-      <div className="max-w-lg mx-auto pt-6 space-y-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 border-2 border-green-300 text-center"
-        >
-          <CheckCircle2 size={40} className="mx-auto text-green-600 mb-3" />
-          <h2 className="text-xl font-bold text-[var(--slate)] mb-1">Report Submitted</h2>
-          <p className="text-sm text-[var(--slate)] mb-4">Your traffic report has been received.</p>
-          <div className="p-3 bg-[var(--surface2)] rounded-xl mb-2">
-            <p className="text-xs text-[var(--muted)] uppercase tracking-wide mb-1">Reference Number</p>
-            <p className="text-2xl font-extrabold text-[var(--slate)] font-mono">{caseNumber}</p>
-          </div>
-          <p className="mb-4 text-xs text-[var(--muted)]">Use this reference number on the Track Report page.</p>
-          <div className="flex gap-2">
-            <Link href="/citizen/track" className="flex-1 btn-secondary text-sm text-center">Track Report</Link>
-            <button onClick={() => { setSubmitted(false); resetForm(); setShowForm(true); }} className="flex-1 btn-primary text-sm">New Report</button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
-
   return (
+    <>
     <div className="max-w-5xl mx-auto pb-8 space-y-8">
       <div className="flex items-center justify-between gap-3">
         <Link href="/citizen" className="inline-flex items-center gap-1 text-xs text-[var(--slate)] hover:text-[var(--green)] transition-colors">
@@ -280,5 +257,15 @@ export default function TrafficPage() {
         <div className="hidden" />
       )}
     </div>
+    <SubmissionConfirmationModal
+      isOpen={submitted}
+      title="Traffic Report Submitted"
+      message="Your traffic report has been received."
+      reference={caseNumber}
+      onClose={() => setSubmitted(false)}
+      onNew={() => { setSubmitted(false); resetForm(); setShowForm(true); }}
+      newLabel="New Report"
+    />
+    </>
   );
 }

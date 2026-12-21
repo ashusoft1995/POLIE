@@ -633,7 +633,6 @@ const englishTranslationKeys = Object.fromEntries(
 const amharicUiLabels: Record<string, string> = {
   'Scan current location': 'የአሁኑን ቦታ ይቃኙ',
   'Scanning location…': 'ቦታውን በመቃኘት ላይ…',
-  'Your browser will ask permission. GPS coordinates are sent to OpenStreetMap for the address and included in your report. Use this only if the incident happened where you are now.': 'አሳሹ ፈቃድ ይጠይቃል። አድራሻውን ለማግኘት የGPS መጋጠሚያዎች ወደ OpenStreetMap ይላካሉ እና በሪፖርትዎ ውስጥ ይካተታሉ። ይህንን የሚጠቀሙት ክስተቱ አሁን ባሉበት ቦታ ከተፈጠረ ብቻ ነው።',
   'This device does not support location.': 'ይህ መሣሪያ የቦታ አገልግሎትን አይደግፍም።',
   'Location access was denied. Allow location access and try again.': 'የቦታ መዳረሻ ተከልክሏል። የቦታ ፈቃድ ይስጡና እንደገና ይሞክሩ።',
   'Location scan timed out. Try again.': 'የቦታ ቅኝቱ ጊዜ አልቋል። እንደገና ይሞክሩ።',
@@ -707,6 +706,7 @@ const amharicUiLabels: Record<string, string> = {
   'Next Step:': 'ቀጣይ እርምጃ፡',
   Previous: 'ያለፈ',
   'No matching pages': 'ተዛማጅ ገጾች አልተገኙም',
+  'Refresh data': 'ውሂብን ያድሱ',
   'Total Reports': 'ጠቅላላ ሪፖርቶች',
   'Cases Opened This Year': 'በዚህ ዓመት የተከፈቱ ጉዳዮች',
   'Cases Closed This Month': 'በዚህ ወር የተዘጉ ጉዳዮች',

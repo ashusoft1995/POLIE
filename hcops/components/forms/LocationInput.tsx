@@ -139,7 +139,6 @@ export default function LocationInput({
         {localizeUiLabel(loading ? "Scanning location…" : "Scan current location", lang)}
       </button>
       <p className="text-xs text-[var(--muted)]">
-        {localizeUiLabel("Your browser will ask permission. GPS coordinates are sent to OpenStreetMap for the address and included in your report. Use this only if the incident happened where you are now.", lang)}{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"

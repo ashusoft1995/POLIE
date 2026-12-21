@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Shield, CheckCircle2, Clock, AlertTriangle,
@@ -7,7 +7,7 @@ import {
   ArrowLeft, ArrowRight, ClipboardCheck, LockKeyhole, Scale,
 } from "lucide-react";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { citizenReportsApi, type CitizenReportStatus } from "@/lib/api-client";
 
 const STATUS_CFG: Record<string, { badge: string; icon: typeof CheckCircle2; label: string; color: string; bg: string }> = {
@@ -35,7 +35,7 @@ function ResultModal({ result, data, refNum, onClose }: {
   return (
     <AnimatePresence>
       <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        onClick={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
         style={{ backgroundColor: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)" }}>
         <motion.div key="pn" initial={{ opacity: 0, scale: 0.93, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }} transition={{ type: "spring", stiffness: 340, damping: 28 }}
@@ -116,6 +116,7 @@ function ResultModal({ result, data, refNum, onClose }: {
 }
 
 export default function TrackReportPage() {
+  const router = useRouter();
   const [ref, setRef] = useState("");
   const [result, setResult] = useState<null | "found" | "not-found">(null);
   const [data, setData] = useState<CitizenReportStatus | null>(null);
@@ -125,6 +126,19 @@ export default function TrackReportPage() {
   const addToast = useCallback((type: ToastMessage["type"], msg: string) =>
     setToasts(t => [...t, { id: `${Date.now()}-${Math.random()}`, type, message: msg }]), []);
   const removeToast = useCallback((id: string) => setToasts(t => t.filter(x => x.id !== id)), []);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") router.replace("/citizen");
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [router]);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -156,11 +170,27 @@ export default function TrackReportPage() {
 
   return (
     <>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="track-report-title"
+        onClick={() => router.replace("/citizen")}
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-2 backdrop-blur-sm sm:p-4"
+      >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="relative max-h-[calc(100dvh-1rem)] w-full max-w-6xl overflow-y-auto rounded-2xl bg-[var(--page-bg)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-5"
+      >
       <div className="mx-auto max-w-6xl space-y-5 pb-8 md:space-y-7">
         <div>
-          <Link href="/citizen" className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--surface)]" style={{ color: "var(--slate)" }}>
-            <ArrowLeft size={13} /> Back to Services
-          </Link>
+          <button
+            type="button"
+            onClick={() => router.replace("/citizen")}
+            className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--surface)]"
+            style={{ color: "var(--slate)" }}
+          >
+            <ArrowLeft size={13} /> Close
+          </button>
         </div>
 
         <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 to-green-800 px-5 py-4 text-white shadow-lg sm:px-6">
@@ -172,7 +202,7 @@ export default function TrackReportPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                 CITIZEN SERVICES <span className="text-white/40">/</span> CASE UPDATES
               </span>
-              <h1 className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">Track your report</h1>
+              <h1 id="track-report-title" className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">Track your report</h1>
               <p className="mt-1 max-w-xl text-xs leading-5 text-green-100">
                 Get the latest available update on a report you submitted to Hossana Police.
                 Use the reference number from your confirmation.
@@ -278,6 +308,8 @@ export default function TrackReportPage() {
             </div>
           </aside>
         </div>
+      </div>
+      </div>
       </div>
 
       {result && <ResultModal result={result} data={data} refNum={ref} onClose={handleClose} />}

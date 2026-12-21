@@ -53,6 +53,12 @@ export default function DashboardShell({
   }, []);
 
   useEffect(() => {
+    if (!welcomeNotice) return;
+    const timer = window.setTimeout(() => setWelcomeNotice(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [welcomeNotice]);
+
+  useEffect(() => {
     function loadProfileName() {
       let savedName = "";
 
