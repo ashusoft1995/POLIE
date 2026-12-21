@@ -4,6 +4,7 @@ import et.gov.police.dto.MissingPersonRequest;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.MissingPerson;
+import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.MissingPersonRepository;
 import et.gov.police.repository.UserRepository;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -76,31 +78,54 @@ public class MissingPersonService {
                 .orElseThrow(() -> new ResourceNotFoundException("Missing person report not found."));
     }
 
-    public MissingPerson assignOfficer(Long id, Long officerId) {
+    public MissingPerson assignOfficer(Long id, Long officerId, User assignedBy) {
+        if (assignedBy == null || assignedBy.getRole() != Role.POLICE_HEAD || !assignedBy.isEnabled()) {
+            throw new ValidationException("Only an active Police Head can assign a missing-person report.");
+        }
         MissingPerson person = getReportById(id);
         User officer = userRepository.findById(officerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Officer not found."));
-        if (!officer.isEnabled()) {
-            throw new ValidationException("Officer account is disabled.");
+        if (officer.getRole() != Role.DETECTIVE || !officer.isEnabled()) {
+            throw new ValidationException("The selected user is not an active detective.");
         }
         person.setAssignedOfficer(officer);
         person.setAssignedAt(LocalDateTime.now());
         person.setStatus(MissingPerson.ReportStatus.UNDER_INVESTIGATION);
-        return missingPersonRepository.save(person);
+        MissingPerson saved = missingPersonRepository.save(person);
+        notifyReporter(saved, "Missing person report update",
+                "Your report " + saved.getCaseNumber() + " was assigned to Detective "
+                        + officer.getFullName() + " for investigation.");
+        return saved;
     }
 
-    public MissingPerson updateStatus(Long id, MissingPerson.ReportStatus status, String notes) {
+    public MissingPerson updateStatus(
+            Long id, MissingPerson.ReportStatus status, String notes, User updatedBy) {
         if (status == null) {
             throw new ValidationException("A valid report status is required.");
         }
+        if (updatedBy == null || !updatedBy.isEnabled()) {
+            throw new ValidationException("An active Police Head or assigned Detective is required.");
+        }
         MissingPerson person = getReportById(id);
+        if (updatedBy.getRole() == Role.DETECTIVE
+                && (person.getAssignedOfficer() == null
+                || !person.getAssignedOfficer().getId().equals(updatedBy.getId()))) {
+            throw new ValidationException("Only the assigned detective can update this report.");
+        }
+        if (updatedBy.getRole() != Role.POLICE_HEAD && updatedBy.getRole() != Role.DETECTIVE) {
+            throw new ValidationException("Only the Police Head or assigned detective can update this report.");
+        }
+        boolean statusChanged = person.getStatus() != status;
         person.setStatus(status);
         if (notes != null && !notes.isBlank()) {
             person.setInvestigationNotes(notes.trim());
         }
         MissingPerson saved = missingPersonRepository.save(person);
-        notifyReporter(saved, "Missing person report update",
-                "Your report " + saved.getCaseNumber() + " status is " + status.name().replace("_", " ") + ".");
+        if (statusChanged) {
+            notifyReporter(saved, "Missing person report update",
+                    "Your report " + saved.getCaseNumber() + " status is "
+                            + status.name().replace("_", " ") + ".");
+        }
         return saved;
     }
 
@@ -118,9 +143,19 @@ public class MissingPersonService {
     }
 
     @Transactional(readOnly = true)
-    public List<MissingPerson> getOfficerReports(Long officerId) {
+    public List<MissingPerson> getOfficerReports(Long officerId, User requestedBy) {
+        if (requestedBy == null || !requestedBy.isEnabled()
+                || (requestedBy.getRole() != Role.POLICE_HEAD && requestedBy.getRole() != Role.DETECTIVE)) {
+            throw new ValidationException("Only the Police Head or a detective can view assigned reports.");
+        }
+        if (requestedBy.getRole() == Role.DETECTIVE && !Objects.equals(requestedBy.getId(), officerId)) {
+            throw new ValidationException("Detectives can only view reports assigned to themselves.");
+        }
         User officer = userRepository.findById(officerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Officer not found."));
+        if (officer.getRole() != Role.DETECTIVE || !officer.isEnabled()) {
+            throw new ValidationException("The selected user is not an active detective.");
+        }
         return missingPersonRepository.findByAssignedOfficerOrderByReportedAtDesc(officer);
     }
 

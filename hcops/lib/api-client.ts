@@ -277,8 +277,11 @@ export const auditLogApi = {
 export const missingPersonApi = {
   getAll:      ()            => api.get<any[]>("/api/missing-persons"),
   getByStatus: (s: string)   => api.get<any[]>(`/api/missing-persons/status/${s}`),
+  getByOfficer:(id: number)  => api.get<any[]>(`/api/missing-persons/officer/${id}`),
   submit:      (body: Record<string, unknown>) => api.post<{ caseNumber: string }>("/api/missing-persons", body),
-  updateStatus:(id: number, s: string) => api.put<any>(`/api/missing-persons/${id}/status?status=${s}`),
+  assign:      (id: number, officerId: number) => api.post<any>(`/api/missing-persons/${id}/assign/${officerId}`),
+  updateStatus:(id: number, s: string, notes?: string) =>
+    api.put<any>(`/api/missing-persons/${id}/status?status=${s}${notes ? `&notes=${encodeURIComponent(notes)}` : ""}`),
 };
 
 // Nominations

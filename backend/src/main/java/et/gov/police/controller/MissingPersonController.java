@@ -7,6 +7,8 @@ import et.gov.police.model.User;
 import et.gov.police.security.UserDetailsServiceImpl.UserDetailsImpl;
 import et.gov.police.service.CitizenReportSubmitterResolver;
 import et.gov.police.service.MissingPersonService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -67,11 +69,14 @@ public class MissingPersonController {
     }
     
     @PostMapping("/{id}/assign/{officerId}")
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<MissingPerson>> assignOfficer(
             @PathVariable Long id, 
-            @PathVariable Long officerId) {
+            @PathVariable Long officerId,
+            Authentication authentication) {
         try {
-            MissingPerson report = missingPersonService.assignOfficer(id, officerId);
+            User assignedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
+            MissingPerson report = missingPersonService.assignOfficer(id, officerId, assignedBy);
             return ResponseEntity.ok(new ApiResponse<>(true, "Officer assigned successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
@@ -79,13 +84,16 @@ public class MissingPersonController {
     }
     
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'DETECTIVE')")
     public ResponseEntity<ApiResponse<MissingPerson>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,
-            @RequestParam(required = false) String notes) {
+            @RequestParam(required = false) String notes,
+            Authentication authentication) {
         try {
+            User updatedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
             MissingPerson report = missingPersonService.updateStatus(
-                    id, MissingPerson.ReportStatus.valueOf(status.toUpperCase()), notes);
+                    id, MissingPerson.ReportStatus.valueOf(status.toUpperCase()), notes, updatedBy);
             return ResponseEntity.ok(new ApiResponse<>(true, "Status updated successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
@@ -93,8 +101,16 @@ public class MissingPersonController {
     }
     
     @GetMapping("/officer/{officerId}")
-    public ResponseEntity<ApiResponse<List<MissingPerson>>> getOfficerReports(@PathVariable Long officerId) {
-        List<MissingPerson> reports = missingPersonService.getOfficerReports(officerId);
-        return ResponseEntity.ok(new ApiResponse<>(true, "Reports retrieved successfully", reports));
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'DETECTIVE')")
+    public ResponseEntity<ApiResponse<List<MissingPerson>>> getOfficerReports(
+            @PathVariable Long officerId,
+            Authentication authentication) {
+        try {
+            User requestedBy = ((UserDetailsImpl) authentication.getPrincipal()).getUser();
+            List<MissingPerson> reports = missingPersonService.getOfficerReports(officerId, requestedBy);
+            return ResponseEntity.ok(new ApiResponse<>(true, "Reports retrieved successfully", reports));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
+        }
     }
 }

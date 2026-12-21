@@ -1,18 +1,41 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, Plus, Eye, X, AlertTriangle, RefreshCw } from "lucide-react";
+import { Search, Eye, X, AlertTriangle, RefreshCw } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { missingPersonApi } from "@/lib/api-client";
+import { employeeApi, missingPersonApi } from "@/lib/api-client";
+
+interface MissingPersonRecord {
+  id: number;
+  status: string;
+  missingPersonName: string;
+  missingPersonAge?: number;
+  lastSeenLocation?: string;
+  lastSeenDate?: string;
+  physicalDescription?: string;
+  reportedAt?: string;
+  caseNumber?: string;
+  assignedOfficer?: { id: number; fullName?: string; username?: string } | null;
+  circumstances?: string;
+}
+
+interface DetectiveOption {
+  id: number;
+  fullName?: string;
+  username?: string;
+}
+
+const REPORT_STATUSES = ["ACTIVE", "UNDER_INVESTIGATION", "FOUND_SAFE", "FOUND_DECEASED", "CLOSED"];
 
 export default function MissingPersonsPage() {
-  const [persons, setPersons]       = useState<any[]>([]);
+  const [persons, setPersons]       = useState<MissingPersonRecord[]>([]);
+  const [detectives, setDetectives] = useState<DetectiveOption[]>([]);
   const [loading, setLoading]       = useState(true);
   const [loadError, setLoadError]   = useState("");
   const [search, setSearch]         = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [viewPerson, setViewPerson] = useState<any|null>(null);
+  const [viewPerson, setViewPerson] = useState<MissingPersonRecord | null>(null);
   const [toasts, setToasts]         = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -21,21 +44,55 @@ export default function MissingPersonsPage() {
     setToasts(t => t.filter(x => x.id !== id)), []);
 
   const fetchPersons = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await missingPersonApi.getAll();
-      setPersons(data);
+    const [personsResult, detectivesResult] = await Promise.allSettled([
+      missingPersonApi.getAll(),
+      employeeApi.getByRole("DETECTIVE"),
+    ]);
+    if (personsResult.status === "fulfilled") {
+      setPersons(personsResult.value);
       setLoadError("");
-    } catch (error) {
+    } else {
       setPersons([]);
-      setLoadError(error instanceof Error ? error.message : "Could not load missing-person records.");
-    } finally { setLoading(false); }
+      setLoadError(personsResult.reason instanceof Error
+        ? personsResult.reason.message
+        : "Could not load missing-person records.");
+    }
+    if (detectivesResult.status === "fulfilled") {
+      setDetectives(detectivesResult.value);
+    } else {
+      setDetectives([]);
+      addToast("error", "Could not load active detectives for report assignment.");
+    }
+    setLoading(false);
   }, [addToast]);
 
-  useEffect(() => { fetchPersons(); }, [fetchPersons]);
+  useEffect(() => { void Promise.resolve().then(fetchPersons); }, [fetchPersons]);
+
+  async function changeStatus(person: MissingPersonRecord, status: string) {
+    try {
+      const updated = await missingPersonApi.updateStatus(person.id, status);
+      setPersons((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setViewPerson((current) => current?.id === updated.id ? updated : current);
+      addToast("success", `Report status changed to ${status.replace(/_/g, " ")}.`);
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not update report status.");
+    }
+  }
+
+  async function assignDetective(person: MissingPersonRecord, detectiveId: string) {
+    if (!detectiveId) return;
+    try {
+      const updated = await missingPersonApi.assign(person.id, Number(detectiveId));
+      setPersons((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setViewPerson((current) => current?.id === updated.id ? updated : current);
+      addToast("success", "Missing-person report assigned to the detective.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not assign the report.");
+    }
+  }
 
   const filtered = persons.filter(p =>
-    (!search || p.name?.toLowerCase().includes(search.toLowerCase()) || p.lastSeenLocation?.toLowerCase().includes(search.toLowerCase())) &&
+    (!search || p.missingPersonName?.toLowerCase().includes(search.toLowerCase()) || p.lastSeenLocation?.toLowerCase().includes(search.toLowerCase())) &&
     (statusFilter === "All" || p.status === statusFilter)
   );
 
@@ -45,20 +102,19 @@ export default function MissingPersonsPage() {
         {loadError && <p role="alert" className="card p-4 text-sm text-red-600">{loadError}</p>}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[var(--navy)]">Missing & Wanted Persons</h2>
-            <p className="text-sm text-[var(--slate)] mt-0.5">Public posts for missing citizens and wanted criminals.</p>
+            <h2 className="text-xl font-bold text-[var(--navy)]">Missing-Person Reports</h2>
+            <p className="text-sm text-[var(--slate)] mt-0.5">Review reports, assign a detective, and update the status.</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={fetchPersons} className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"><RefreshCw size={15}/></button>
-            <button onClick={() => addToast("info","Submit missing person reports via the Citizen portal.")} className="btn-primary"><Plus size={15}/> New Post</button>
+            <button onClick={() => { setLoading(true); void fetchPersons(); }} className="p-2 rounded-xl border border-[var(--border)] text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors"><RefreshCw size={15}/></button>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           {[
-            { label:"Missing", count:persons.filter(p=>p.status==="MISSING"||p.status==="Missing").length,  cls:"bg-yellow-50 border-yellow-200 text-yellow-700" },
-            { label:"Wanted",  count:persons.filter(p=>p.status==="WANTED"||p.status==="Wanted").length,    cls:"bg-red-50 border-red-200 text-red-600"           },
-            { label:"Found",   count:persons.filter(p=>p.status==="FOUND"||p.status==="Found").length,      cls:"bg-green-50 border-green-200 text-green-700"      },
+            { label:"Active", count:persons.filter(p=>p.status==="ACTIVE").length, cls:"bg-yellow-50 border-yellow-200 text-yellow-700" },
+            { label:"Investigating", count:persons.filter(p=>p.status==="UNDER_INVESTIGATION").length, cls:"bg-blue-50 border-blue-200 text-blue-700" },
+            { label:"Found", count:persons.filter(p=>p.status==="FOUND_SAFE"||p.status==="FOUND_DECEASED").length, cls:"bg-green-50 border-green-200 text-green-700" },
           ].map((s,i) => (
             <motion.div key={s.label} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:i*0.08}}
               className={`card border p-4 ${s.cls}`}>
@@ -76,7 +132,8 @@ export default function MissingPersonsPage() {
             {search && <button onClick={() => setSearch("")}><X size={13} className="text-[var(--muted)]"/></button>}
           </div>
           <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="border border-[var(--border)] rounded-xl px-3 h-10 bg-[var(--card-bg)] text-sm text-[var(--navy)] outline-none">
-            <option value="All">All</option><option value="MISSING">Missing</option><option value="WANTED">Wanted</option><option value="FOUND">Found</option>
+            <option value="All">All statuses</option>
+            {REPORT_STATUSES.map((status) => <option key={status} value={status}>{status.replace(/_/g, " ")}</option>)}
           </select>
         </div>
 
@@ -87,17 +144,42 @@ export default function MissingPersonsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-[var(--surface2)] border border-[var(--border)] flex items-center justify-center shrink-0">
-                      <AlertTriangle size={20} className={p.status==="WANTED"||p.status==="Wanted"?"text-red-500":"text-yellow-600"}/>
+                      <AlertTriangle size={20} className={p.status==="FOUND_DECEASED"?"text-red-500":"text-yellow-600"}/>
                     </div>
-                    <div><p className="font-bold text-[var(--navy)]">{p.name}</p><p className="text-xs text-[var(--slate)]">Age {p.age}</p></div>
+                    <div><p className="font-bold text-[var(--navy)]">{p.missingPersonName}</p><p className="text-xs text-[var(--slate)]">Age {p.missingPersonAge}</p></div>
                   </div>
-                  <StatusBadge label={p.status}/>
+                  <StatusBadge label={p.status?.replace(/_/g, " ")}/>
                 </div>
                 <div className="text-sm text-[var(--charcoal)] space-y-1">
                   <p><span className="text-[var(--muted)] text-xs">Last seen: </span>{p.lastSeenLocation}</p>
                   <p><span className="text-[var(--muted)] text-xs">Date: </span>{(p.lastSeenDate||"").split("T")[0]}</p>
-                  <p className="text-xs text-[var(--slate)] leading-relaxed line-clamp-2">{p.description}</p>
+                  <p className="text-xs text-[var(--slate)] leading-relaxed line-clamp-2">{p.physicalDescription}</p>
                 </div>
+                <label className="text-xs text-[var(--slate)]">
+                  Detective
+                  <select
+                    value={p.assignedOfficer?.id ?? ""}
+                    onChange={(event) => void assignDetective(p, event.target.value)}
+                    className="input mt-1 w-full"
+                  >
+                    <option value="">Assign detective…</option>
+                    {detectives.map((detective) => (
+                      <option key={detective.id} value={detective.id}>{detective.fullName ?? detective.username}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-[var(--slate)]">
+                  Report status
+                  <select
+                    value={p.status}
+                    onChange={(event) => void changeStatus(p, event.target.value)}
+                    className="input mt-1 w-full"
+                  >
+                    {REPORT_STATUSES.map((status) => (
+                      <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+                    ))}
+                  </select>
+                </label>
                 <button onClick={() => setViewPerson(p)} className="flex items-center gap-2 justify-center w-full py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors mt-auto">
                   <Eye size={14}/> View Details
                 </button>
@@ -116,16 +198,17 @@ export default function MissingPersonsPage() {
             <button onClick={() => setViewPerson(null)} className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--navy)]"><X size={18}/></button>
             <div className="flex items-center gap-4 mb-5">
               <div className="w-14 h-14 rounded-2xl bg-[var(--surface2)] border border-[var(--border)] flex items-center justify-center shrink-0">
-                <AlertTriangle size={24} className={viewPerson.status==="WANTED"?"text-red-500":"text-yellow-600"}/>
+                <AlertTriangle size={24} className={viewPerson.status==="FOUND_DECEASED"?"text-red-500":"text-yellow-600"}/>
               </div>
-              <div><h3 className="text-lg font-bold text-[var(--navy)]">{viewPerson.name}</h3>
-                <div className="flex items-center gap-2 mt-1"><span className="text-sm text-[var(--slate)]">Age {viewPerson.age}</span><StatusBadge label={viewPerson.status}/></div></div>
+              <div><h3 className="text-lg font-bold text-[var(--navy)]">{viewPerson.missingPersonName}</h3>
+                <div className="flex items-center gap-2 mt-1"><span className="text-sm text-[var(--slate)]">Age {viewPerson.missingPersonAge}</span><StatusBadge label={viewPerson.status?.replace(/_/g, " ")}/></div></div>
             </div>
             <div className="space-y-3 text-sm">
-              {[["Last Seen",viewPerson.lastSeenLocation],["Date",(viewPerson.lastSeenDate||"").split("T")[0]],["Reported",(viewPerson.reportedAt||viewPerson.postedDate||"").split("T")[0]||"—"]].map(([l,v])=>(
+              {[["Reference",viewPerson.caseNumber],["Last Seen",viewPerson.lastSeenLocation],["Date",(viewPerson.lastSeenDate||"").split("T")[0]],["Reported",(viewPerson.reportedAt||"").split("T")[0]||"—"],["Assigned Detective",viewPerson.assignedOfficer?.fullName ?? "Unassigned"]].map(([l,v])=>(
                 <div key={l} className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">{l}</p><p className="font-semibold text-[var(--navy)]">{String(v)}</p></div>
               ))}
-              <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Description</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.description}</p></div>
+              <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Physical Description</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.physicalDescription}</p></div>
+              {viewPerson.circumstances && <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Circumstances</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.circumstances}</p></div>}
             </div>
           </motion.div>
         </div>
