@@ -167,8 +167,9 @@ public class EmailService {
 
     public void sendOfficerActivationEmail(String toEmail, String fullName, String activationUrl) {
         if (!isMailConfigured()) {
-            log.warn("[DEV MAIL] SMTP not configured — Officer activation link for {} ({}): {}", toEmail, fullName, activationUrl);
-            return;
+            throw new RegistrationEmailException(
+                    "Officer activation email was not sent: configure MAIL_USERNAME and MAIL_PASSWORD, "
+                            + "or BREVO_API_KEY or RESEND_API_KEY, in the backend environment.");
         }
         try {
             deliverEmail(

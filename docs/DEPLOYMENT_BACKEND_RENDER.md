@@ -350,7 +350,15 @@ MAIL_PORT=587
 MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-password
 MAIL_FROM=noreply@policehub.com
+# Alternatively, configure BREVO_API_KEY or RESEND_API_KEY
 ```
+
+Officer approval requires an activation email. Configure either Gmail SMTP
+(`MAIL_USERNAME` and a Google App Password in `MAIL_PASSWORD`) or an email API
+(`BREVO_API_KEY` or `RESEND_API_KEY`) in the backend service environment. Set
+`MAIL_FROM` to a sender address verified by your mail provider. If no provider
+is configured or delivery fails, approval returns an email-delivery error
+instead of reporting success; after fixing the mail settings, retry approval.
 
 ### Generate JWT Secret
 
