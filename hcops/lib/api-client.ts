@@ -120,7 +120,7 @@ async function request<T>(
         : "";
       const message = validationDetails
         ? `${err.message ?? "Validation failed"}: ${validationDetails}`
-        : err.message ?? "Request failed";
+        : err.message ?? err.error ?? `Request failed (${res.status})`;
       const error = new Error(message);
       // Store status code for error handling
       (error as any).status = res.status;

@@ -8,7 +8,7 @@ import {
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { casesApi, evidenceApi, type EvidenceRecord } from "@/lib/api-client";
+import { casesApi, evidenceApi } from "@/lib/api-client";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type Evidence = {
@@ -22,6 +22,19 @@ type Evidence = {
   size: string;
   uploaded: string;
   officer: string;
+};
+type EvidenceApiRecord = {
+  id: number;
+  caseNumber?: string | null;
+  caseId?: number;
+  evidenceNumber?: string | null;
+  type?: string | null;
+  fileName?: string | null;
+  description?: string | null;
+  notes?: string | null;
+  fileSize?: number | null;
+  collectedDate?: string | null;
+  collectedBy?: string | { fullName?: string } | null;
 };
 type CaseOption = { id:number; caseNumber:string };
 
@@ -52,6 +65,25 @@ const TYPE_COLORS: Record<string, string> = {
   Other: "text-slate-600 bg-slate-50",
 };
 
+function mapEvidenceRecord(record: EvidenceApiRecord, fallbackCaseNumber = ""): Evidence {
+  const evidenceNumber = record.evidenceNumber || `EVD-${record.id}`;
+  const officer = typeof record.collectedBy === "string"
+    ? record.collectedBy
+    : record.collectedBy?.fullName;
+  return {
+    id: Number(record.id),
+    caseId: fallbackCaseNumber || record.caseNumber || (record.caseId ? String(record.caseId) : "Unknown"),
+    evidenceNumber,
+    type: TYPE_LABELS[record.type ?? ""] ?? "Other",
+    name: record.fileName || record.description || evidenceNumber,
+    description: record.description || "",
+    notes: record.notes || "",
+    size: `${((record.fileSize ?? 0) / 1024 / 1024).toFixed(2)} MB`,
+    uploaded: record.collectedDate ? new Date(record.collectedDate).toLocaleDateString() : "",
+    officer: officer || "Unknown",
+  };
+}
+
 export default function EvidencePage() {
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [cases, setCases] = useState<CaseOption[]>([]);
@@ -80,7 +112,6 @@ export default function EvidencePage() {
         evidenceApi.getAll(),
         casesApi.getAll(),
       ]);
-      if (evidenceResult.status === "rejected") throw evidenceResult.reason;
       const caseOptions = caseResult.status === "fulfilled" ? caseResult.value.map((record: any) => ({
         id: Number(record.id),
         caseNumber: String(record.caseNumber ?? record.id),
@@ -89,18 +120,40 @@ export default function EvidencePage() {
         addToast("error", "Could not load cases for new evidence uploads.");
       }
       setCases(caseOptions);
-      setEvidence(evidenceResult.value.map((record: EvidenceRecord) => ({
-        id: Number(record.id),
-        caseId: record.caseNumber,
-        evidenceNumber: record.evidenceNumber,
-        type: TYPE_LABELS[record.type] ?? "Other",
-        name: record.fileName || record.description || record.evidenceNumber,
-        description: record.description || "",
-        notes: record.notes || "",
-        size: `${((record.fileSize ?? 0) / 1024 / 1024).toFixed(2)} MB`,
-        uploaded: record.collectedDate ? new Date(record.collectedDate).toLocaleDateString() : "",
-        officer: record.collectedBy || "Unknown",
-      })));
+
+      let evidenceRecords: EvidenceApiRecord[];
+      if (evidenceResult.status === "fulfilled") {
+        evidenceRecords = evidenceResult.value;
+      } else {
+        if (caseResult.status === "rejected" || caseOptions.length === 0) {
+          throw evidenceResult.reason;
+        }
+        console.warn("Global evidence lookup failed; retrying through case records.", evidenceResult.reason);
+        const caseEvidenceResults = await Promise.allSettled(
+          caseOptions.map(caseOption => evidenceApi.getByCase(caseOption.id)),
+        );
+        const successfulResults = caseEvidenceResults.flatMap((result, index) =>
+          result.status === "fulfilled"
+            ? result.value.map((record: EvidenceApiRecord) => ({
+                record,
+                caseNumber: caseOptions[index].caseNumber,
+              }))
+            : [],
+        );
+        const failedRequests = caseEvidenceResults.filter(result => result.status === "rejected");
+        if (failedRequests.length === caseEvidenceResults.length) {
+          const firstFailure = caseEvidenceResults.find(result => result.status === "rejected");
+          throw firstFailure?.status === "rejected" ? firstFailure.reason : evidenceResult.reason;
+        }
+        if (failedRequests.length > 0) {
+          addToast("error", `Evidence from ${failedRequests.length} case(s) could not be loaded.`);
+        }
+        setEvidence(successfulResults.map(({ record, caseNumber }) => mapEvidenceRecord(record, caseNumber)));
+        setLoadError("");
+        return;
+      }
+
+      setEvidence(evidenceRecords.map(record => mapEvidenceRecord(record)));
       setLoadError("");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Could not load evidence from the server.");
