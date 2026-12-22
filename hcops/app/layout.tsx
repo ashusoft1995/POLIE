@@ -42,8 +42,13 @@ export default function RootLayout({
   modal: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=localStorage.getItem("hcops_dark");document.documentElement.classList.toggle("dark",d!=="0")}catch(e){document.documentElement.classList.add("dark")}})();`,
+          }}
+        />
         {/* Favicon — Hossana Police logo */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="shortcut icon" href="/favicon.svg" />

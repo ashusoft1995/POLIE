@@ -30,7 +30,7 @@ public class UserPreferencesService {
     public UserPreferencesResponse getFor(User user) {
         return preferencesRepository.findByUserId(user.getId())
                 .map(this::toResponse)
-                .orElseGet(() -> new UserPreferencesResponse("en", false, Map.of()));
+                .orElseGet(() -> new UserPreferencesResponse("en", true, Map.of()));
     }
 
     public UserPreferencesResponse updateFor(User user, UserPreferencesRequest request) {

@@ -20,7 +20,7 @@ public class UserPreferences {
     private String language = "en";
 
     @Column(name = "dark_mode", nullable = false)
-    private boolean darkMode;
+    private boolean darkMode = true;
 
     @Column(name = "notification_settings", nullable = false, columnDefinition = "TEXT")
     private String notificationSettings = "{}";

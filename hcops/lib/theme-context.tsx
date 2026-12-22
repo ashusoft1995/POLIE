@@ -22,14 +22,20 @@ function isLang(value: unknown): value is Lang {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [dark, setDark] = useState(false);
-  const [lang, setLangState] = useState<Lang>("en");
+  const [dark, setDark] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("hcops_dark") !== "0";
+  });
+  const [lang, setLangState] = useState<Lang>(() => {
+    if (typeof window === "undefined") return "en";
+    const savedLang = localStorage.getItem("hcops_lang");
+    return isLang(savedLang) ? savedLang : "en";
+  });
   const langTouchedRef = useRef(false);
 
   useEffect(() => {
     const savedLang = localStorage.getItem("hcops_lang");
     if (isLang(savedLang)) {
-      setLangState(savedLang);
       void i18n.changeLanguage(savedLang);
     } else {
       void i18n.changeLanguage("en");
@@ -45,6 +51,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           localStorage.setItem("hcops_lang", preferences.language);
           void i18n.changeLanguage(preferences.language);
         }
+        setDark(preferences.darkMode);
+        localStorage.setItem("hcops_dark", preferences.darkMode ? "1" : "0");
       }).catch(error => {
         console.error("Could not load saved appearance preferences.", error);
       });
