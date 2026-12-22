@@ -17,7 +17,7 @@ public class EmployeeRequest {
     private String fullName;
 
     @NotBlank(message = "National ID is required")
-    @Size(min = 5, max = 50, message = "National ID must be between 5 and 50 characters")
+    @Pattern(regexp = "^\\d{16}$", message = "Digital ID must be exactly 16 digits")
     private String nationalId;
 
     @NotNull(message = "Date of birth is required")

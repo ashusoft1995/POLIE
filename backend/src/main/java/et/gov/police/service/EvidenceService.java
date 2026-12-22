@@ -1,6 +1,7 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.EvidenceRequest;
+import et.gov.police.dto.EvidenceRecordResponse;
 import et.gov.police.exception.ResourceNotFoundException;
 import et.gov.police.exception.ValidationException;
 import et.gov.police.model.Case;
@@ -87,6 +88,13 @@ public class EvidenceService {
         evidence.setFileData(fileData);
         evidence.setCustody(Evidence.ChainOfCustody.COLLECTED);
         return evidenceRepository.save(evidence);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EvidenceRecordResponse> getAllEvidence() {
+        return evidenceRepository.findAllByOrderByCollectedDateDesc().stream()
+                .map(EvidenceRecordResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

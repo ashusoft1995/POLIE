@@ -2,6 +2,7 @@ package et.gov.police.controller;
 
 import et.gov.police.dto.ApiResponse;
 import et.gov.police.dto.EvidenceRequest;
+import et.gov.police.dto.EvidenceRecordResponse;
 import et.gov.police.model.Evidence;
 import et.gov.police.model.User;
 import et.gov.police.security.UserDetailsServiceImpl;
@@ -24,6 +25,12 @@ public class EvidenceController {
     
     public EvidenceController(EvidenceService evidenceService) {
         this.evidenceService = evidenceService;
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<EvidenceRecordResponse>>> getAllEvidence() {
+        return ResponseEntity.ok(new ApiResponse<>(
+                true, "Evidence retrieved successfully", evidenceService.getAllEvidence()));
     }
     
     @PostMapping

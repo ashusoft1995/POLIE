@@ -108,8 +108,21 @@ async function request<T>(
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: res.statusText }));
+      const validationDetails = Array.isArray(err.details)
+        ? err.details
+            .map((detail: { field?: unknown; message?: unknown }) =>
+              typeof detail.message === "string"
+                ? `${typeof detail.field === "string" ? `${detail.field}: ` : ""}${detail.message}`
+                : null
+            )
+            .filter((message: string | null): message is string => message !== null)
+            .join("; ")
+        : "";
+      const message = validationDetails
+        ? `${err.message ?? "Validation failed"}: ${validationDetails}`
+        : err.message ?? "Request failed";
+      const error = new Error(message);
       // Store status code for error handling
-      const error = new Error(err.message ?? "Request failed");
       (error as any).status = res.status;
       throw error;
     }
@@ -241,6 +254,7 @@ export const payrollApi = {
 
 // Evidence
 export const evidenceApi = {
+  getAll:     ()             => api.get<EvidenceRecord[]>("/api/evidence"),
   getByCase: (caseId: number) => api.get<any[]>(`/api/evidence/case/${caseId}`),
   add:       (body: any)      => api.post<any>("/api/evidence", body),
   delete:    (id: number)     => api.del<void>(`/api/evidence/${id}`),
@@ -258,6 +272,21 @@ export const evidenceApi = {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 };
+
+export interface EvidenceRecord {
+  id: number;
+  evidenceNumber: string;
+  caseId: number;
+  caseNumber: string;
+  type: string;
+  description: string;
+  fileName: string | null;
+  contentType: string | null;
+  fileSize: number | null;
+  collectedDate: string;
+  collectedBy: string;
+  notes: string | null;
+}
 
 export interface AuditLogRecord {
   id: number;

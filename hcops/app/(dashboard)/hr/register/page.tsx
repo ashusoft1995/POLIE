@@ -11,9 +11,10 @@ import {
   validateName,
   validateEthiopianPhone,
   validateEmail,
-  validateMinLength,
+  validateDigitalId,
   validateRequired,
   validateBadge,
+  validateMinLength,
 } from "@/lib/formValidators";
 import { employeeRecordApi, type EmployeeRecord } from "@/lib/api-client";
 
@@ -36,7 +37,7 @@ type FormData = typeof emptyForm;
 const validationRules = {
   fullName: [validateRequired, validateName],
   dob: [validateRequired],
-  idNumber: [validateRequired, validateMinLength(5)],
+  idNumber: [validateRequired, validateDigitalId],
   gender: [],
   phone: [validateRequired, validateEthiopianPhone],
   email: [validateRequired, validateEmail],
@@ -295,10 +296,12 @@ export default function HRRegisterPage() {
                 />
                 <FormInput
                   id="idNumber"
-                  label="National ID"
-                  placeholder="Min 5 chars"
+                  label="Digital ID"
+                  placeholder="Enter 16 digits"
                   type="text"
                   required
+                  inputMode="numeric"
+                  maxLength={16}
                   value={form.idNumber}
                   onChange={(e) => setFieldValue("idNumber", e.target.value)}
                   onBlur={() => setFieldTouched("idNumber")}

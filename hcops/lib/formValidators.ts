@@ -42,6 +42,11 @@ export const validateMinLength = (min: number) => (value: string): string | null
   return null;
 };
 
+export const validateDigitalId = (value: string): string | null => {
+  if (!value) return null;
+  return /^\d{16}$/.test(value) ? null : "Digital ID must be exactly 16 digits";
+};
+
 export const validateMaxLength = (max: number) => (value: string): string | null => {
   if (!value) return null;
   if (value.length > max) return `Maximum ${max} characters allowed`;

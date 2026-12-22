@@ -33,7 +33,15 @@ export default function StaffApprovalsPage() {
     let active = true;
     employeeRecordApi.getAll()
       .then((allRecords) => {
-        if (active) setRecords(allRecords.filter((record) => record.employmentStatus === "PENDING_APPROVAL"));
+        if (!active) return;
+        const pending = allRecords.filter((record) => record.employmentStatus === "PENDING_APPROVAL");
+        setRecords(pending);
+        const openId = new URLSearchParams(window.location.search).get("open");
+        if (openId && pending.some((record) => String(record.id) === openId)) {
+          window.setTimeout(() => {
+            document.getElementById(`staff-record-${openId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 0);
+        }
       })
       .catch((error: unknown) => {
         if (active) addToast("error", error instanceof Error ? error.message : "Could not load staff records.");
@@ -113,13 +121,14 @@ export default function StaffApprovalsPage() {
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {records.map((record) => (
-                <article key={record.id} className="space-y-3 p-4 sm:p-5">
+                <article id={`staff-record-${record.id}`} key={record.id} className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-semibold text-[var(--navy)]">{record.fullName}</h3>
                       <p className="mt-1 text-sm text-[var(--slate)]">
                         {record.badgeNumber} · {record.rank} · {record.department}
                       </p>
+                      <p className="mt-1 text-xs text-[var(--muted)]">Digital ID: {record.nationalId}</p>
                       <p className="mt-1 text-xs text-[var(--muted)]">
                         Joining date: {record.joiningDate || "Not provided"} · Submitted {record.createdAt?.split("T")[0]}
                       </p>

@@ -8,18 +8,48 @@ import {
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
-import { casesApi, evidenceApi } from "@/lib/api-client";
+import { casesApi, evidenceApi, type EvidenceRecord } from "@/lib/api-client";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
-type Evidence = { id:number; caseId:string; type:string; name:string; size:string; uploaded:string; officer:string; };
+type Evidence = {
+  id: number;
+  caseId: string;
+  evidenceNumber: string;
+  type: string;
+  name: string;
+  description: string;
+  notes: string;
+  size: string;
+  uploaded: string;
+  officer: string;
+};
 type CaseOption = { id:number; caseNumber:string };
 
-const TYPE_ICONS: Record<string, typeof FileText> = { Photo:ImageIcon, Video:Video, Document:FileText, Audio:Paperclip };
+const TYPE_LABELS: Record<string, string> = {
+  PHOTOGRAPH: "Photo",
+  VIDEO: "Video",
+  AUDIO: "Audio",
+  DOCUMENT: "Document",
+  PHYSICAL: "Physical",
+  DIGITAL: "Digital",
+  FORENSIC: "Forensic",
+  WITNESS_STATEMENT: "Witness Statement",
+  OTHER: "Other",
+};
+const TYPE_ICONS: Record<string, typeof FileText> = {
+  Photo:ImageIcon, Video, Document:FileText, Audio:Paperclip,
+  Physical:FolderOpen, Digital:Paperclip, Forensic:FileText, "Witness Statement":FileText, Other:FileText,
+};
 const TYPE_COLORS: Record<string, string> = {
   Photo:    "text-blue-600 bg-blue-50",
   Video:    "text-purple-600 bg-purple-50",
   Document: "text-green-600 bg-green-50",
   Audio:    "text-pink-600 bg-pink-50",
+  Physical: "text-amber-700 bg-amber-50",
+  Digital: "text-cyan-700 bg-cyan-50",
+  Forensic: "text-indigo-700 bg-indigo-50",
+  "Witness Statement": "text-violet-700 bg-violet-50",
+  Other: "text-slate-600 bg-slate-50",
 };
 
 export default function EvidencePage() {
@@ -46,42 +76,47 @@ export default function EvidencePage() {
   const loadEvidence = useCallback(async () => {
     setLoading(true);
     try {
-      const caseRecords = await casesApi.getAll();
-      const caseOptions = caseRecords.map((record: any) => ({
+      const [evidenceResult, caseResult] = await Promise.allSettled([
+        evidenceApi.getAll(),
+        casesApi.getAll(),
+      ]);
+      if (evidenceResult.status === "rejected") throw evidenceResult.reason;
+      const caseOptions = caseResult.status === "fulfilled" ? caseResult.value.map((record: any) => ({
         id: Number(record.id),
         caseNumber: String(record.caseNumber ?? record.id),
-      }));
-      const evidenceLists = await Promise.all(
-        caseOptions.map(async (caseOption) => ({
-          caseOption,
-          records: await evidenceApi.getByCase(caseOption.id),
-        })),
-      );
+      })) : [];
+      if (caseResult.status === "rejected") {
+        addToast("error", "Could not load cases for new evidence uploads.");
+      }
       setCases(caseOptions);
-      setEvidence(evidenceLists.flatMap(({ caseOption, records }) => records.map((record: any) => ({
+      setEvidence(evidenceResult.value.map((record: EvidenceRecord) => ({
         id: Number(record.id),
-        caseId: caseOption.caseNumber,
-        type: record.type === "PHOTOGRAPH" ? "Photo"
-          : record.type === "VIDEO" ? "Video"
-          : record.type === "AUDIO" ? "Audio" : "Document",
-        name: record.fileName || record.description,
+        caseId: record.caseNumber,
+        evidenceNumber: record.evidenceNumber,
+        type: TYPE_LABELS[record.type] ?? "Other",
+        name: record.fileName || record.description || record.evidenceNumber,
+        description: record.description || "",
+        notes: record.notes || "",
         size: `${((record.fileSize ?? 0) / 1024 / 1024).toFixed(2)} MB`,
         uploaded: record.collectedDate ? new Date(record.collectedDate).toLocaleDateString() : "",
-        officer: record.collectedBy?.fullName ?? "Unknown",
-      }))));
+        officer: record.collectedBy || "Unknown",
+      })));
       setLoadError("");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Could not load evidence from the server.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [addToast]);
 
   useEffect(() => { void loadEvidence(); }, [loadEvidence]);
 
   const filtered = evidence.filter(e => {
-    const q = search.toLowerCase();
-    return (!q || e.name.toLowerCase().includes(q) || e.caseId.toLowerCase().includes(q)) &&
+    const q = search.trim().toLocaleLowerCase();
+    const searchable = [e.name, e.evidenceNumber, e.caseId, e.type, e.description, e.notes, e.officer]
+      .join(" ")
+      .toLocaleLowerCase();
+    return (!q || searchable.includes(q)) &&
            (filterType === "All" || e.type === filterType);
   });
 
@@ -188,12 +223,20 @@ export default function EvidencePage() {
                 onChange={e=>setSearch(e.target.value)} className="input pl-9 w-full text-sm"/>
             </div>
             <select value={filterType} onChange={e=>setFilterType(e.target.value)} className="input text-sm">
-              <option value="All">All Types</option><option>Photo</option><option>Video</option><option>Document</option><option>Audio</option>
+              <option value="All">All Types</option>
+              {Object.values(TYPE_LABELS).map(type => <option key={type}>{type}</option>)}
             </select>
           </div>
         </div>
 
         <StaggerParent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {!loading && !loadError && evidence.length > 0 && filtered.length === 0 && (
+            <div className="col-span-full rounded-xl border border-dashed border-[var(--border)] p-8 text-center">
+              <Search size={24} className="mx-auto mb-2 text-[var(--muted)]" />
+              <p className="text-sm font-semibold text-[var(--navy)]">No matching evidence</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">Try searching by evidence number, case, type, filename, officer, or description.</p>
+            </div>
+          )}
           {filtered.map(ev => {
             const Icon = TYPE_ICONS[ev.type]||FileText;
             const colorClass = TYPE_COLORS[ev.type]||"text-slate-600 bg-slate-50";
@@ -205,7 +248,8 @@ export default function EvidencePage() {
                     <span className="badge badge-gray text-[10px]">{ev.type}</span>
                   </div>
                   <h3 className="text-sm font-bold text-[var(--navy)] mb-1 truncate group-hover:text-[var(--green)] transition-colors">{ev.name}</h3>
-                  <p className="text-xs text-[var(--slate)] mb-3">Case: <span className="font-mono font-semibold">{ev.caseId}</span></p>
+                  <p className="text-xs text-[var(--slate)] mb-1">Case: <span className="font-mono font-semibold">{ev.caseId}</span></p>
+                  <p className="mb-3 truncate text-[11px] text-[var(--muted)]">{ev.evidenceNumber}</p>
                   <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-4">
                     <span>{ev.size}</span>
                     <span className="flex items-center gap-1"><Calendar size={11}/>{ev.uploaded}</span>
@@ -232,7 +276,7 @@ export default function EvidencePage() {
             );
           })}
           {loading && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">Loading evidence…</div>}
-          {!loading && !loadError && filtered.length===0 && <div className="col-span-3 text-center py-16 text-[var(--muted)] text-sm">No evidence files match your filters.</div>}
+          {!loading && !loadError && evidence.length === 0 && <div className="col-span-full text-center py-16 text-[var(--muted)] text-sm">No evidence files have been uploaded yet.</div>}
         </StaggerParent>
       </div>
 
@@ -249,7 +293,7 @@ export default function EvidencePage() {
             <h3 className="font-bold text-[var(--navy)] mb-1">{viewItem.name}</h3>
             <p className="text-xs text-[var(--muted)] mb-4">Case: {viewItem.caseId}</p>
             <div className="space-y-2">
-              {[["Type",viewItem.type],["Size",viewItem.size],["Uploaded",viewItem.uploaded],["Officer",viewItem.officer]].map(([l,v])=>(
+              {[["Evidence #",viewItem.evidenceNumber],["Type",viewItem.type],["Size",viewItem.size],["Uploaded",viewItem.uploaded],["Officer",viewItem.officer],["Description",viewItem.description],["Notes",viewItem.notes || "—"]].map(([l,v])=>(
                 <div key={l} className="flex justify-between bg-[var(--surface2)] rounded-xl px-3 py-2">
                   <span className="text-[var(--muted)] text-xs">{l}</span>
                   <span className="font-semibold text-[var(--navy)] text-xs">{v}</span>

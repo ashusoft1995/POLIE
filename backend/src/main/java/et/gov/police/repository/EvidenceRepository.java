@@ -9,6 +9,8 @@ import java.util.Optional;
 
 @Repository
 public interface EvidenceRepository extends JpaRepository<Evidence, Long> {
+
+    List<Evidence> findAllByOrderByCollectedDateDesc();
     
     Optional<Evidence> findByEvidenceNumber(String evidenceNumber);
     

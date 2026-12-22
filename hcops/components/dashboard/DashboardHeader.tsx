@@ -283,7 +283,9 @@ export default function DashboardHeader({
               href: `/police-head/staff-approvals?open=${s.id}`,
             });
           });
-      } catch { }
+      } catch (error) {
+        console.error("Could not load pending staff approval notifications.", error);
+      }
     }
     if (canSeeCrimeReports) {
       try {
