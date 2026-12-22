@@ -5,6 +5,7 @@ import { Search, Eye, X, AlertTriangle, RefreshCw } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { employeeApi, missingPersonApi } from "@/lib/api-client";
+import CitizenEvidenceGallery, { type CitizenEvidenceImage } from "@/components/forms/CitizenEvidenceGallery";
 
 interface MissingPersonRecord {
   id: number;
@@ -18,6 +19,7 @@ interface MissingPersonRecord {
   caseNumber?: string;
   assignedOfficer?: { id: number; fullName?: string; username?: string } | null;
   circumstances?: string;
+  evidenceImages?: CitizenEvidenceImage[];
 }
 
 interface DetectiveOption {
@@ -209,6 +211,7 @@ export default function MissingPersonsPage() {
               ))}
               <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Physical Description</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.physicalDescription}</p></div>
               {viewPerson.circumstances && <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Circumstances</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.circumstances}</p></div>}
+              <CitizenEvidenceGallery images={viewPerson.evidenceImages} />
             </div>
           </motion.div>
         </div>

@@ -5,6 +5,7 @@ import { Car, TrendingUp, Download, FileText, RefreshCw, AlertTriangle } from "l
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { employeeApi, trafficApi } from "@/lib/api-client";
+import CitizenEvidenceGallery, { type CitizenEvidenceImage } from "@/components/forms/CitizenEvidenceGallery";
 
 type TrafficReport = {
   id: number;
@@ -20,6 +21,7 @@ type TrafficReport = {
   description?: string;
   officerNotes?: string;
   assignedOfficer?: { id: number; fullName?: string; username?: string } | null;
+  evidenceImages?: CitizenEvidenceImage[];
 };
 
 type TrafficOfficer = {
@@ -213,6 +215,7 @@ export default function TrafficReportsPage() {
                         </p>
                         <p className="text-xs text-[var(--muted)] mt-0.5 font-mono break-all">{rep.reportNumber}</p>
                         {rep.description && <p className="mt-1 text-xs text-[var(--slate)] line-clamp-3">{rep.description}</p>}
+                        <div className="mt-2"><CitizenEvidenceGallery images={rep.evidenceImages} /></div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 flex-wrap justify-start sm:justify-end">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Camera, ImagePlus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, ImagePlus, Trash2, X } from "lucide-react";
 import NextImage from "next/image";
 
 export interface EvidenceImageUpload {
@@ -79,12 +79,51 @@ async function prepareImage(file: File): Promise<EvidenceImageUpload> {
 
 export default function EvidenceImagePicker({ images, onChange }: Props) {
   const deviceInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
 
-  async function addFiles(files: FileList | null) {
-    if (!files?.length) return;
+  useEffect(() => {
+    if (!cameraOpen) return;
+
+    let active = true;
+    async function openCamera() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Live camera capture is not supported by this browser. Use a secure connection or choose a photo from your device.");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" } },
+        });
+        if (!active) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      } catch (cause) {
+        if (active) {
+          setCameraError(cause instanceof Error
+            ? cause.message
+            : "Could not access the camera. Check camera permissions and try again.");
+        }
+      }
+    }
+
+    void openCamera();
+    return () => {
+      active = false;
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    };
+  }, [cameraOpen]);
+
+  async function addFiles(files: File[]) {
+    if (!files.length) return;
     setError("");
 
     if (images.length + files.length > MAX_IMAGES) {
@@ -94,7 +133,7 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
 
     setProcessing(true);
     try {
-      const prepared = await Promise.all(Array.from(files, prepareImage));
+      const prepared = await Promise.all(files.map(prepareImage));
       const nextImages = [...images, ...prepared];
       const totalBytes = nextImages.reduce((total, image) => {
         const base64 = image.dataUrl.split(",", 2)[1] ?? "";
@@ -113,6 +152,31 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
     }
   }
 
+  async function capturePhoto() {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      setCameraError("The camera is still starting. Please try again in a moment.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setCameraError("Image capture is unavailable in this browser.");
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const photo = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (!photo) {
+      setCameraError("Could not capture the photo. Please try again.");
+      return;
+    }
+    const file = new File([photo], `evidence-${Date.now()}.jpg`, { type: "image/jpeg" });
+    await addFiles([file]);
+    setCameraOpen(false);
+  }
+
   return (
     <section className="space-y-2 rounded-xl border border-[var(--border)] p-3">
       <div>
@@ -127,18 +191,7 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
         multiple
         className="sr-only"
         onChange={event => {
-          void addFiles(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
-      <input
-        ref={cameraInput}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="sr-only"
-        onChange={event => {
-          void addFiles(event.currentTarget.files);
+          void addFiles(Array.from(event.currentTarget.files ?? []));
           event.currentTarget.value = "";
         }}
       />
@@ -149,7 +202,7 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
           <ImagePlus size={14} /> Choose from device
         </button>
         <button type="button" className="btn-secondary px-3 py-2 text-xs" disabled={processing || images.length >= MAX_IMAGES}
-          onClick={() => cameraInput.current?.click()}>
+          onClick={() => { setCameraError(""); setCameraOpen(true); }}>
           <Camera size={14} /> Take photo
         </button>
         {processing && <span role="status" className="self-center text-xs text-[var(--muted)]">Preparing image…</span>}
@@ -171,6 +224,27 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
             </li>
           ))}
         </ul>
+      )}
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Take an evidence photo">
+          <div className="w-full max-w-xl rounded-2xl bg-[var(--card-bg)] p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-[var(--navy)]">Take an evidence photo</h4>
+              <button type="button" onClick={() => setCameraOpen(false)} aria-label="Close camera" className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--surface2)]">
+                <X size={18} />
+              </button>
+            </div>
+            <video ref={videoRef} autoPlay playsInline muted className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
+            {cameraError && <p role="alert" className="mt-2 text-xs text-red-600">{cameraError}</p>}
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" onClick={() => setCameraOpen(false)} className="btn-secondary px-3 py-2 text-xs">Cancel</button>
+              <button type="button" onClick={() => void capturePhoto()} disabled={processing || Boolean(cameraError)} className="btn-primary px-3 py-2 text-xs">
+                <Camera size={14} /> Capture photo
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Save } from "lucide-react";
 import { missingPersonApi } from "@/lib/api-client";
+import CitizenEvidenceGallery, { type CitizenEvidenceImage } from "@/components/forms/CitizenEvidenceGallery";
 
 const REPORT_STATUSES = ["ACTIVE", "UNDER_INVESTIGATION", "FOUND_SAFE", "FOUND_DECEASED", "CLOSED"];
 
@@ -15,6 +16,7 @@ interface MissingPersonReport {
   lastSeenLocation?: string;
   physicalDescription?: string;
   circumstances?: string;
+  evidenceImages?: CitizenEvidenceImage[];
 }
 
 export default function DetectiveMissingPersonsPage() {
@@ -102,6 +104,7 @@ export default function DetectiveMissingPersonsPage() {
                   </p>
                   <p className="mt-2 text-sm text-[var(--charcoal)]">{report.physicalDescription}</p>
                   {report.circumstances && <p className="mt-2 text-sm text-[var(--slate)]">{report.circumstances}</p>}
+                  <div className="mt-3"><CitizenEvidenceGallery images={report.evidenceImages} /></div>
                 </div>
                 <span className="badge badge-blue">{report.status.replace(/_/g, " ")}</span>
               </div>

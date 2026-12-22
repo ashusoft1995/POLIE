@@ -5,6 +5,7 @@ import { FileText, Download, TrendingUp, AlertTriangle, RefreshCw, Eye, X, Searc
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi } from "@/lib/api-client";
+import CitizenEvidenceGallery, { type CitizenEvidenceImage } from "@/components/forms/CitizenEvidenceGallery";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING:        "badge-yellow",
@@ -30,6 +31,7 @@ type Report = {
   submittedAt: string;
   isUrgent: boolean;
   officerNotes?: string;
+  evidenceImages?: CitizenEvidenceImage[];
 };
 
 export default function PreventiveReportsPage() {
@@ -263,6 +265,7 @@ export default function PreventiveReportsPage() {
                 <p className="text-xs text-[var(--charcoal)] leading-relaxed">{viewItem.suspectDescription}</p>
               </div>
             )}
+            <CitizenEvidenceGallery images={viewItem.evidenceImages} />
           </motion.div>
         </div>
       )}

@@ -8,6 +8,7 @@ import {
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi, casesApi, employeeApi } from "@/lib/api-client";
+import CitizenEvidenceGallery, { type CitizenEvidenceImage } from "@/components/forms/CitizenEvidenceGallery";
 
 const PAGE_SIZE = 8;
 
@@ -36,6 +37,7 @@ type Report = {
   isUrgent: boolean;
   officerNotes?: string;
   assignedOfficer?: { id: number; fullName: string };
+  evidenceImages?: CitizenEvidenceImage[];
 };
 
 export default function PoliceHeadCrimeReportsPage() {
@@ -62,7 +64,11 @@ export default function PoliceHeadCrimeReportsPage() {
     setLoading(true);
     try {
       const data = await crimeReportApi.getAll();
-      setReports(data as Report[]);
+      const reportData = data as Report[];
+      setReports(reportData);
+      const openId = new URLSearchParams(window.location.search).get("open");
+      const requestedReport = reportData.find((item) => String(item.id) === openId);
+      if (requestedReport) setViewReport(requestedReport);
     } catch {
       addToast("error", "Failed to load crime reports.");
     } finally {
@@ -427,6 +433,8 @@ export default function PoliceHeadCrimeReportsPage() {
                   <p className="text-xs text-[var(--charcoal)] leading-relaxed">{viewReport.suspectDescription}</p>
                 </div>
               )}
+
+              <CitizenEvidenceGallery images={viewReport.evidenceImages} />
 
               {viewReport.officerNotes && (
                 <div className="bg-[var(--surface2)] rounded-xl p-3">

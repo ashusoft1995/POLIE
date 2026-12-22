@@ -251,7 +251,7 @@ export default function DashboardHeader({
       try {
         const reports = await crimeReportApi.getByStatus("PENDING");
         reports.slice(0, 3).forEach((r: any) => {
-          items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports` : role === "PREVENTIVE" ? `/preventive/reports` : `/detective` });
+          items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${r.id}` : role === "PREVENTIVE" ? `/preventive/reports` : `/detective` });
         });
       } catch { }
     }
