@@ -32,6 +32,14 @@ interface MissingPersonNotificationReport {
   reportedAt: string;
 }
 
+interface CaseAssignmentNotificationRecord {
+  id: number;
+  caseNumber: string;
+  title: string;
+  assignedAt?: string | null;
+  createdAt: string;
+}
+
 const colorDot: Record<string, string> = {
   green: "bg-[var(--green)]",
   yellow: "bg-[var(--yellow)]",
@@ -214,8 +222,11 @@ export default function DashboardHeader({
     }
 
     let role = "";
+    let userId: number | null = null;
     try {
-      role = String(JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}").role ?? "").toUpperCase();
+      const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
+      role = String(user.role ?? "").toUpperCase();
+      userId = user.id ? Number(user.id) : null;
     } catch (error) {
       console.error("Failed to parse dashboard user session.", error);
     }
@@ -226,6 +237,33 @@ export default function DashboardHeader({
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
     const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
+
+    if (role === "DETECTIVE" && userId) {
+      try {
+        const assignedCases = await casesApi.getByDetective(userId) as CaseAssignmentNotificationRecord[];
+        assignedCases
+          .sort((a, b) =>
+            new Date(b.assignedAt ?? b.createdAt).getTime() -
+            new Date(a.assignedAt ?? a.createdAt).getTime()
+          )
+          .slice(0, 3)
+          .forEach((caseItem) => {
+            const assignedAt = caseItem.assignedAt ?? caseItem.createdAt;
+            items.push({
+              id: `case-assigned-${caseItem.id}-${assignedAt}`,
+              title: "New Case Assigned",
+              body: `Case ${caseItem.caseNumber} "${caseItem.title}" has been assigned to you.`,
+              time: timeAgo(assignedAt),
+              read: false,
+              color: "blue",
+              icon: FileText,
+              href: `/detective/cases?open=${caseItem.id}`,
+            });
+          });
+      } catch (error) {
+        console.error("Could not load detective case assignment notifications.", error);
+      }
+    }
 
     if (canSeeStaffApprovals) {
       try {

@@ -29,6 +29,11 @@ const PRIORITY_COLORS: Record<string, string> = {
   Low: "text-green-600",
 };
 
+interface DetectiveCaseRecord {
+  id: number;
+  status: string;
+}
+
 export default function DetectiveCasesPage() {
   const [cases, setCases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,8 +50,14 @@ export default function DetectiveCasesPage() {
     setLoading(true);
     try {
       const user = JSON.parse(sessionStorage.getItem("hcops_user") || "{}");
-      const data = user.id ? await casesApi.getByDetective(user.id) : await casesApi.getAll();
+      const data = (user.id ? await casesApi.getByDetective(user.id) : await casesApi.getAll()) as DetectiveCaseRecord[];
       setCases(data);
+      const openId = new URLSearchParams(window.location.search).get("open");
+      const requestedCase = data.find((item) => String(item.id) === openId);
+      if (requestedCase) {
+        setViewCase(requestedCase);
+        setStatusDraft(requestedCase.status);
+      }
       setLoadError("");
     } catch (error) {
       setCases([]);

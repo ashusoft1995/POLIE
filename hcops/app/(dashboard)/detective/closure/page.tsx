@@ -10,6 +10,14 @@ import { casesApi } from "@/lib/api-client";
 
 type ReqForm = { caseId: string; summary: string; finalFindings: string };
 type ReqErrors = Partial<Record<keyof ReqForm, string>>;
+type DetectiveCaseRecord = {
+  id: number;
+  caseNumber: string;
+  title: string;
+  caseType: string;
+  priority: string;
+  status: string;
+};
 
 function validateReq(f: ReqForm): ReqErrors {
   const e: ReqErrors = {};
@@ -20,13 +28,14 @@ function validateReq(f: ReqForm): ReqErrors {
 }
 
 export default function DetectiveClosurePage() {
-  const [cases, setCases]         = useState<any[]>([]);
-  const [pendingClosure, setPendingClosure] = useState<any[]>([]);
+  const [cases, setCases]         = useState<DetectiveCaseRecord[]>([]);
+  const [pendingClosure, setPendingClosure] = useState<DetectiveCaseRecord[]>([]);
   const [loading, setLoading]     = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm]           = useState<ReqForm>({ caseId: "", summary: "", finalFindings: "" });
   const [errors, setErrors]       = useState<ReqErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
   const [toasts, setToasts]       = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -47,20 +56,21 @@ export default function DetectiveClosurePage() {
         return;
       }
       
-      // Load active cases for this detective (to pick one for closure)
-      const all = user.id
-        ? await casesApi.getByDetective(user.id)
-        : await casesApi.getAll();
-      const active = all.filter((c: any) =>
+      if (!user.id) {
+        throw new Error("Could not identify your detective account. Please sign in again.");
+      }
+
+      const all = await casesApi.getByDetective(Number(user.id)) as DetectiveCaseRecord[];
+      const active = all.filter((c) =>
         !["PENDING_CLOSURE_REVIEW", "PENDING_COURT", "CLOSED_SOLVED", "CLOSED_UNSOLVED", "SUSPENDED"].includes(c.status)
       );
       setCases(active);
       // Cases already flagged for closure review
-      const pending = all.filter((c: any) => c.status === "PENDING_CLOSURE_REVIEW");
+      const pending = all.filter((c) => c.status === "PENDING_CLOSURE_REVIEW");
       setPendingClosure(pending);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error loading cases:", err);
-      addToast("error", "Could not load cases from server.");
+      addToast("error", err instanceof Error ? err.message : "Could not load your assigned cases from the server.");
     } finally {
       setLoading(false);
     }
@@ -70,12 +80,14 @@ export default function DetectiveClosurePage() {
 
   function set(field: keyof ReqForm, value: string) {
     setForm(f => ({ ...f, [field]: value }));
+    setFormError("");
     if (errors[field]) setErrors(e => { const c = { ...e }; delete c[field]; return c; });
   }
 
   function openModal() {
     setForm({ caseId: "", summary: "", finalFindings: "" });
     setErrors({});
+    setFormError("");
     setModalOpen(true);
   }
 
@@ -84,16 +96,22 @@ export default function DetectiveClosurePage() {
     const errs = validateReq(form);
     if (Object.keys(errs).length) { setErrors(errs); addToast("error", "Please fix the highlighted fields."); return; }
     setSubmitting(true);
+    setFormError("");
     try {
-      await casesApi.requestClosure(Number(form.caseId), {
+      const result = await casesApi.requestClosure(Number(form.caseId), {
         summary: form.summary,
         finalFindings: form.finalFindings,
       });
+      if (result?.status !== "PENDING_CLOSURE_REVIEW") {
+        throw new Error("The server did not confirm that the case is awaiting closure review. Refresh your cases and try again.");
+      }
       addToast("success", "Closure request submitted. Awaiting Police Head approval.");
       setModalOpen(false);
       await fetchData();
-    } catch (err: any) {
-      addToast("error", err?.message ?? "Submission failed.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Submission failed. Please try again.";
+      setFormError(message);
+      addToast("error", message);
     } finally {
       setSubmitting(false);
     }
@@ -215,6 +233,7 @@ export default function DetectiveClosurePage() {
             placeholder="State your final findings and why the case should be closed (min 20 chars)…"
             value={form.finalFindings} onChange={e => set("finalFindings", (e.target as HTMLTextAreaElement).value)}
             error={errors.finalFindings} />
+          {formError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{formError}</p>}
           <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
             <button type="button" onClick={() => setModalOpen(false)}
               className="flex-1 px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">
