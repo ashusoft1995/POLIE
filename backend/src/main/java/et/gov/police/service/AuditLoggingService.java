@@ -265,7 +265,7 @@ public class AuditLoggingService {
                         0,
                         limit,
                         org.springframework.data.domain.Sort.by(
-                                org.springframework.data.domain.Sort.Direction.DESC, "timestamp")).getContent());
+                                org.springframework.data.domain.Sort.Direction.DESC, "timestamp")).getContent()));
         Set<Long> visibleIds = new HashSet<>();
         visibleLogs.forEach(log -> visibleIds.add(log.getId()));
         for (Long actionId : java.util.stream.Stream.of(latestActiveId, firstRedoId)
