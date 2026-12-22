@@ -10,7 +10,7 @@ import {
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, missingPersonApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
+import { crimeReportApi, missingPersonApi, trafficApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
 import type { CitizenReportStatus } from "@/lib/api-client";
 import type { NavItem } from "@/components/dashboard/Sidebar";
 
@@ -30,6 +30,17 @@ interface MissingPersonNotificationReport {
   status: string;
   missingPersonName: string;
   reportedAt: string;
+}
+
+interface TrafficReportNotificationRecord {
+  id: number;
+  reportNumber: string;
+  status: string;
+  incidentType: string;
+  location: string;
+  submittedAt: string;
+  injuredCount?: number;
+  fatalitiesCount?: number;
 }
 
 interface CaseAssignmentNotificationRecord {
@@ -234,6 +245,7 @@ export default function DashboardHeader({
     const canSeeStaffApprovals = role === "POLICE_HEAD";
     const canSeeCrimeReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
     const canSeeMissingReports = role === "POLICE_HEAD" || role === "DETECTIVE";
+    const canSeeTrafficReports = role === "POLICE_HEAD" || role === "TRAFFIC";
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
     const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
@@ -293,7 +305,33 @@ export default function DashboardHeader({
         reports.slice(0, 3).forEach((r: any) => {
           items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${r.id}` : role === "PREVENTIVE" ? `/preventive/reports` : `/detective` });
         });
-      } catch { }
+      } catch (error) {
+        console.error("Could not load crime report notifications.", error);
+      }
+    }
+    if (canSeeTrafficReports) {
+      try {
+        const reports = await trafficApi.getByStatus("PENDING") as TrafficReportNotificationRecord[];
+        reports.slice(0, 3).forEach((report) => {
+          const incident = report.incidentType?.replace(/_/g, " ") || "Traffic incident";
+          const impact = [
+            report.fatalitiesCount ? `${report.fatalitiesCount} fatalities` : "",
+            report.injuredCount ? `${report.injuredCount} injured` : "",
+          ].filter(Boolean).join(", ");
+          items.push({
+            id: `traffic-${report.id}`,
+            title: "New Traffic Report",
+            body: `${report.reportNumber}: ${incident} at ${report.location}${impact ? ` (${impact})` : ""}.`,
+            time: timeAgo(report.submittedAt),
+            read: false,
+            color: report.fatalitiesCount ? "pink" : "yellow",
+            icon: AlertTriangle,
+            href: "/traffic/reports",
+          });
+        });
+      } catch (error) {
+        console.error("Could not load traffic report notifications.", error);
+      }
     }
     if (canSeeMissingReports) {
       try {
@@ -326,7 +364,9 @@ export default function DashboardHeader({
         leaves.slice(0, 2).forEach((l: any) => {
           items.push({ id: `lr-${l.id}`, title: "Leave Request", body: `${l.employee?.fullName ?? "An officer"} requested ${(l.leaveType ?? "").toLowerCase()} leave (${l.numberOfDays} days).`, time: timeAgo(l.requestedAt), read: false, color: "yellow", icon: Calendar, href: `/hr/leave?open=${l.id}` });
         });
-      } catch { }
+      } catch (error) {
+        console.error("Could not load leave request notifications.", error);
+      }
     }
     if (canSeeCourtReferrals) {
       try {
@@ -334,7 +374,9 @@ export default function DashboardHeader({
         (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL").slice(0, 2).forEach((r: any) => {
           items.push({ id: `ref-${r.id}`, title: "Court Referral Pending", body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`, time: timeAgo(r.submittedAt), read: false, color: "blue", icon: Scale, href: role === "POLICE_HEAD" ? `/police-head/referrals?open=${r.id}` : "/detective/referrals" });
         });
-      } catch { }
+      } catch (error) {
+        console.error("Could not load court referral notifications.", error);
+      }
     }
     if (canSeeClosureReviews) {
       try {
@@ -342,11 +384,13 @@ export default function DashboardHeader({
         cc.slice(0, 2).forEach((c: any) => {
           items.push({ id: `cs-${c.id}`, title: "Closure Request", body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`, time: timeAgo(c.createdAt), read: false, color: "green", icon: AlertTriangle, href: role === "POLICE_HEAD" ? `/police-head/closure-review?open=${c.id}` : "/detective/closure" });
         });
-      } catch { }
+      } catch (error) {
+        console.error("Could not load closure review notifications.", error);
+      }
     }
 
     const seen = new Set<string>();
-    const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 8);
+    const unique = items.filter(n => { if (seen.has(n.id)) return false; seen.add(n.id); return true; }).slice(0, 20);
     const seenIds = readSeenNotificationIds();
     if (notifOpenRef.current) {
       unique.forEach(n => seenIds.add(n.id));
