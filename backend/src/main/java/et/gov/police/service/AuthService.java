@@ -74,7 +74,7 @@ public class AuthService {
             auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("Invalid username/email or password.");
         }
-        if (!user.isAccountActivated() || !user.isEnabled() || user.isAccountLocked()) {
+        if (!user.isAccountActivated() || !user.isEnabled() || user.isArchived() || user.isAccountLocked()) {
             auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("This account is disabled or locked.");
         }

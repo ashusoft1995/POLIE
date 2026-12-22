@@ -40,4 +40,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> findAllByRole(et.gov.police.model.Role role, Pageable pageable);
 
     long countByRole(et.gov.police.model.Role role);
+
+    long countByRoleAndEnabledTrueAndArchivedFalse(et.gov.police.model.Role role);
+
+    long countByRoleAndArchivedFalse(et.gov.police.model.Role role);
 }

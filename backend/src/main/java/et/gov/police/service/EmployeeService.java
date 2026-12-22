@@ -7,21 +7,28 @@ import et.gov.police.model.Role;
 import et.gov.police.model.User;
 import et.gov.police.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @Transactional
 public class EmployeeService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLoggingService auditLoggingService;
 
-    public EmployeeService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public EmployeeService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AuditLoggingService auditLoggingService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLoggingService = auditLoggingService;
     }
 
     public User registerEmployee(EmployeeRegistrationRequest request) {
@@ -42,13 +49,16 @@ public class EmployeeService {
         user.setBadge(request.getBadge());
         user.setRank(request.getRank());
         user.setEnabled(true);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        auditLoggingService.recordAccountChange(
+                "ACCOUNT_CREATED", saved.getId(), null, auditLoggingService.accountSnapshot(saved));
+        return saved;
     }
 
     @Transactional(readOnly = true)
     public List<User> getAllEmployees() {
         return userRepository.findAll().stream()
-                .filter(user -> user.getRole() != Role.CITIZEN)
+                .filter(user -> user.getRole() != Role.CITIZEN && !user.isArchived())
                 .toList();
     }
 
@@ -56,6 +66,7 @@ public class EmployeeService {
     public User getEmployeeById(Long id) {
         return userRepository.findById(id)
                 .filter(user -> user.getRole() != Role.CITIZEN)
+                .filter(user -> !user.isArchived())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
     }
 
@@ -65,12 +76,19 @@ public class EmployeeService {
             return List.of();
         }
         return userRepository.findByRole(role).stream()
-                .filter(User::isEnabled)
+                .filter(user -> user.isEnabled() && !user.isArchived())
                 .toList();
     }
 
     public User updateEmployee(Long id, EmployeeRegistrationRequest request) {
         User user = getEmployeeById(id);
+        Map<String, Object> before = auditLoggingService.accountSnapshot(user);
+        if (user.getRole() == Role.SYSTEM_ADMIN && user.isEnabled()
+                && request.getRole() != null && !request.getRole().isBlank()
+                && parseRole(request.getRole()) != Role.SYSTEM_ADMIN
+                && userRepository.countByRoleAndEnabledTrueAndArchivedFalse(Role.SYSTEM_ADMIN) <= 1) {
+            throw new ValidationException("The last active system administrator cannot be demoted.");
+        }
         if (request.getEmail() != null && !request.getEmail().isBlank()
                 && !request.getEmail().equalsIgnoreCase(user.getEmail())
                 && userRepository.existsByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT))) {
@@ -104,7 +122,12 @@ public class EmployeeService {
             validatePassword(request.getPassword());
             user.setPassword(passwordEncoder.encode(request.getPassword()));
         }
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        Map<String, Object> after = auditLoggingService.accountSnapshot(saved);
+        if (!before.equals(after)) {
+            auditLoggingService.recordAccountChange("ACCOUNT_UPDATED", saved.getId(), before, after);
+        }
+        return saved;
     }
 
     public void toggleEmployeeStatus(Long id) {
@@ -112,19 +135,44 @@ public class EmployeeService {
         if (!user.isAccountActivated()) {
             throw new ValidationException("An officer account cannot be enabled or disabled before activation.");
         }
+        if (user.getRole() == Role.SYSTEM_ADMIN && user.isEnabled()
+                && userRepository.countByRoleAndEnabledTrueAndArchivedFalse(Role.SYSTEM_ADMIN) <= 1) {
+            throw new ValidationException("The last active system administrator cannot be disabled.");
+        }
+        Map<String, Object> before = auditLoggingService.accountSnapshot(user);
         user.setEnabled(!user.isEnabled());
-        userRepository.save(user);
+        User saved = userRepository.save(user);
+        auditLoggingService.recordAccountChange(
+                "ACCOUNT_STATUS", saved.getId(), before, auditLoggingService.accountSnapshot(saved));
     }
 
     public void deleteEmployee(Long id) {
         User user = getEmployeeById(id);
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ValidationException("An authenticated System Admin is required to archive accounts.");
+        }
+        if (user.getUsername().equalsIgnoreCase(authentication.getName())) {
+            throw new ValidationException("You cannot archive your own account.");
+        }
+        if (user.getRole() == Role.SYSTEM_ADMIN && user.isEnabled()
+                && userRepository.countByRoleAndEnabledTrueAndArchivedFalse(Role.SYSTEM_ADMIN) <= 1) {
+            throw new ValidationException("The last active system administrator cannot be archived.");
+        }
+        Map<String, Object> before = auditLoggingService.accountSnapshot(user);
+        user.setArchived(true);
         user.setEnabled(false);
-        userRepository.save(user);
+        User saved = userRepository.save(user);
+        auditLoggingService.recordAccountChange(
+                "ACCOUNT_ARCHIVED", saved.getId(), before, auditLoggingService.accountSnapshot(saved));
     }
 
     @Transactional(readOnly = true)
     public Long countAll() {
-        return userRepository.count();
+        return java.util.Arrays.stream(Role.values())
+                .filter(role -> role != Role.CITIZEN)
+                .mapToLong(userRepository::countByRoleAndArchivedFalse)
+                .sum();
     }
 
     private void validateRegistration(EmployeeRegistrationRequest request) {

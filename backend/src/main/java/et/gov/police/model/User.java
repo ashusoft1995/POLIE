@@ -78,6 +78,9 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean archived = false;
+
     @Column(nullable = false, columnDefinition = "boolean not null default true")
     private boolean accountActivated = true;
 
@@ -177,6 +180,7 @@ public class User {
     public String        getBadge()               { return badge; }
     public String        getRank()                { return rank; }
     public boolean       isEnabled()              { return enabled; }
+    public boolean       isArchived()             { return archived; }
     public boolean       isAccountActivated()     { return accountActivated; }
     public boolean       isAccountLocked()        { return accountLocked; }
     public String        getActivationTokenHash() { return activationTokenHash; }
@@ -207,6 +211,7 @@ public class User {
     public void setBadge(String v)                    { this.badge = v; }
     public void setRank(String v)                     { this.rank = v; }
     public void setEnabled(boolean v)                 { this.enabled = v; }
+    public void setArchived(boolean v)                { this.archived = v; }
     public void setAccountActivated(boolean v)        { this.accountActivated = v; }
     public void setAccountLocked(boolean v)           { this.accountLocked = v; }
     public void setActivationTokenHash(String v)      { this.activationTokenHash = v; }

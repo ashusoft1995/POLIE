@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, Undo2, Redo2 } from "lucide-react";
 import { auditLogApi, type AuditLogRecord } from "@/lib/api-client";
 
 type StatusFilter = "ALL" | "SUCCESS" | "FAILED";
@@ -12,6 +12,8 @@ export default function ActivityLogsPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -26,6 +28,22 @@ export default function ActivityLogsPage() {
       setLoading(false);
     }
   }, []);
+
+  async function runAccountHistoryAction(log: AuditLogRecord, action: "undo" | "redo") {
+    const key = `${action}-${log.id}`;
+    setBusyAction(key);
+    setActionMessage("");
+    try {
+      if (action === "undo") await auditLogApi.undo(log.id);
+      else await auditLogApi.redo(log.id);
+      setActionMessage(`Account change ${action === "undo" ? "undone" : "redone"}.`);
+      await loadLogs();
+    } catch (actionError) {
+      setActionMessage(actionError instanceof Error ? actionError.message : `Could not ${action} this account change.`);
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -55,7 +73,7 @@ export default function ActivityLogsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold text-[var(--navy)]">Activity Logs</h2>
-          <p className="mt-0.5 text-sm text-[var(--slate)]">Recent recorded system and account activity.</p>
+          <p className="mt-0.5 text-sm text-[var(--slate)]">Recent system activity. Undo and redo are available for supported account changes.</p>
         </div>
         <button
           onClick={() => void loadLogs()}
@@ -68,6 +86,7 @@ export default function ActivityLogsPage() {
       </div>
 
       {error && <p role="alert" className="card p-4 text-sm text-red-600">{error}</p>}
+      {actionMessage && <p role="status" className="card p-4 text-sm text-[var(--slate)]">{actionMessage}</p>}
 
       <div className="card flex flex-col gap-3 p-4 sm:flex-row">
         <div className="flex min-h-11 min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--input-bg)] px-3">
@@ -118,6 +137,7 @@ export default function ActivityLogsPage() {
                   <th className="px-4 py-3 font-semibold">Action</th>
                   <th className="px-4 py-3 font-semibold">Record</th>
                   <th className="px-4 py-3 font-semibold">Result</th>
+                  <th className="px-4 py-3 font-semibold">Undo / Redo</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -140,6 +160,37 @@ export default function ActivityLogsPage() {
                       }`}>
                         {log.success ? "Success" : "Failed"}
                       </span>
+                    </td>
+                    <td data-label="Undo / Redo" className="px-4 py-3">
+                      <div className="flex items-center gap-1">
+                        {log.canUndo && (
+                          <button
+                            type="button"
+                            onClick={() => void runAccountHistoryAction(log, "undo")}
+                            disabled={busyAction !== null}
+                            aria-label={`Undo ${log.action.replaceAll("_", " ").toLowerCase()} for ${log.entityId}`}
+                            title="Undo account change"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--border)] px-2 text-xs text-[var(--slate)] hover:text-[var(--green)] disabled:opacity-50"
+                          >
+                            <Undo2 size={14} /> Undo
+                          </button>
+                        )}
+                        {log.canRedo && (
+                          <button
+                            type="button"
+                            onClick={() => void runAccountHistoryAction(log, "redo")}
+                            disabled={busyAction !== null}
+                            aria-label={`Redo ${log.action.replaceAll("_", " ").toLowerCase()} for ${log.entityId}`}
+                            title="Redo account change"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--border)] px-2 text-xs text-[var(--slate)] hover:text-[var(--green)] disabled:opacity-50"
+                          >
+                            <Redo2 size={14} /> Redo
+                          </button>
+                        )}
+                        {!log.canUndo && !log.canRedo && log.action.startsWith("ACCOUNT_") && (
+                          <span className="text-xs text-[var(--muted)]">Unavailable</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

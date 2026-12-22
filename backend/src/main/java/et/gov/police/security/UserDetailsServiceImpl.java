@@ -53,7 +53,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         
         @Override
         public boolean isEnabled() {
-            return user.isEnabled();
+            return user.isEnabled() && !user.isArchived();
         }
         
         @Override

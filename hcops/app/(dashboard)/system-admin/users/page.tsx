@@ -1,19 +1,19 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Users, UserPlus, Search, Shield, Lock, Mail, Eye, EyeOff, X, RefreshCw, CheckCircle2, Pencil } from "lucide-react";
+import { Users, UserPlus, Search, Shield, Lock, Mail, Eye, EyeOff, X, RefreshCw, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import { StaggerParent, StaggerChild, CountUp } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
 import { Form, FormGroup, FormInput, FormSelect, FormButton } from "@/components/forms";
 import { useFormValidation } from "@/lib/hooks/useFormValidation";
 import { useToast } from "@/lib/hooks/useToast";
 import ToastContainer from "@/components/ui/toast";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import {
   validateName,
   validateEmail,
   validateMinLength,
   validateRequired,
-  validateBadge,
 } from "@/lib/formValidators";
 import { employeeApi } from "@/lib/api-client";
 
@@ -47,6 +47,7 @@ export default function SystemAdminUsersPage() {
   const [editUser, setEditUser] = useState<any | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUser, setResetUser] = useState<any | null>(null);
+  const [toArchiveUser, setToArchiveUser] = useState<any | null>(null);
   const [showPw, setShowPw] = useState(false);
 
   const { values: addForm, setFieldValue: setAddFieldValue, errors: addErrors, touched: addTouched, setFieldTouched: setAddFieldTouched } =
@@ -158,6 +159,21 @@ export default function SystemAdminUsersPage() {
       addToast(`Account ${user.enabled === false ? "enabled" : "disabled"} successfully.`, "success");
     } catch (error) {
       addToast(error instanceof Error ? error.message : "Could not change this account status.", "error");
+    }
+  }
+
+  async function handleArchiveUser() {
+    if (!toArchiveUser) return;
+    setSubmitting(true);
+    try {
+      await employeeApi.delete(toArchiveUser.id);
+      setUsers((current) => current.filter((user) => user.id !== toArchiveUser.id));
+      addToast(`Account for ${toArchiveUser.fullName} archived. Restore it from Activity Logs if needed.`, "success");
+      setToArchiveUser(null);
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Could not archive this account.", "error");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -365,6 +381,14 @@ export default function SystemAdminUsersPage() {
                             {u.enabled === false ? <CheckCircle2 size={14} /> : <X size={14} />}
                             <span>{!u.accountActivated ? "Pending" : u.enabled === false ? "Enable" : "Disable"}</span>
                           </button>
+                          <button
+                            onClick={() => setToArchiveUser(u)}
+                            aria-label={`Archive account for ${u.fullName}`}
+                            title="Archive account"
+                            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          >
+                            <Trash2 size={14} /><span>Delete</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -536,7 +560,7 @@ export default function SystemAdminUsersPage() {
                 </select>
               </div>
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                Role changes take effect on the user's next login.
+                Role changes take effect on the user&apos;s next login.
               </div>
 
               <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
@@ -621,6 +645,15 @@ export default function SystemAdminUsersPage() {
             </div>
         </Form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(toArchiveUser)}
+        title={`Archive ${toArchiveUser?.fullName ?? "this account"}?`}
+        message="This removes the officer from active account lists and blocks sign-in. The account is retained so a System Admin can undo this action from Activity Logs."
+        confirmLabel={submitting ? "Archiving…" : "Archive account"}
+        onConfirm={() => void handleArchiveUser()}
+        onCancel={() => { if (!submitting) setToArchiveUser(null); }}
+      />
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </>

@@ -51,6 +51,7 @@ public class EmployeeRecordService {
     public List<EmployeeRecordResponse> getAllRecords() {
         return employeeRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream()
+                .filter(record -> record.getUser() == null || !record.getUser().isArchived())
                 .map(EmployeeRecordResponse::from)
                 .toList();
     }

@@ -296,10 +296,14 @@ export interface AuditLogRecord {
   username: string;
   success: boolean;
   timestamp: string;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export const auditLogApi = {
   getRecent: () => api.get<AuditLogRecord[]>("/api/audit-logs"),
+  undo: (id: number) => api.post<void>(`/api/audit-logs/${id}/undo`),
+  redo: (id: number) => api.post<void>(`/api/audit-logs/${id}/redo`),
 };
 
 // Missing persons

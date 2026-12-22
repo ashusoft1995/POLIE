@@ -1,11 +1,18 @@
 package et.gov.police.service;
 
 import et.gov.police.dto.AuditLogResponse;
+import et.gov.police.exception.ResourceNotFoundException;
+import et.gov.police.exception.ValidationException;
+import et.gov.police.model.Role;
+import et.gov.police.model.User;
+import et.gov.police.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDateTime;
 import java.util.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +34,56 @@ public class AuditLoggingService {
     @Autowired
     private HttpServletRequest request;
 
+    @Autowired
+    private UserRepository userRepository;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public Map<String, Object> accountSnapshot(User user) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("username", user.getUsername());
+        snapshot.put("email", user.getEmail());
+        snapshot.put("fullName", user.getFullName());
+        snapshot.put("role", user.getRole().name());
+        snapshot.put("badge", user.getBadge());
+        snapshot.put("rank", user.getRank());
+        snapshot.put("enabled", user.isEnabled());
+        snapshot.put("accountActivated", user.isAccountActivated());
+        snapshot.put("archived", user.isArchived());
+        return snapshot;
+    }
+
+    @Transactional
+    public void recordAccountChange(
+            String action, Long userId, Map<String, Object> before, Map<String, Object> after) {
+        if (!action.startsWith("ACCOUNT_") || userId == null || after == null) {
+            throw new IllegalArgumentException("A valid reversible account change is required.");
+        }
+
+        auditLogRepository.findByEntityTypeAndActionStartingWithOrderByIdDesc("USER", "ACCOUNT_")
+                .stream()
+                .filter(log -> log.isUndone() && log.isRedoAvailable())
+                .forEach(log -> {
+                    log.setRedoAvailable(false);
+                    auditLogRepository.save(log);
+                });
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("before", before);
+        details.put("after", after);
+
+        AuditLog log = new AuditLog();
+        log.setAction(action);
+        log.setEntityType("USER");
+        log.setEntityId(String.valueOf(userId));
+        log.setUsername(getCurrentUsername());
+        log.setIpAddress(getClientIpAddress());
+        log.setDetails(writeJson(details));
+        log.setSuccess(true);
+        log.setTimestamp(LocalDateTime.now());
+        log.setUserAgent(request.getHeader("User-Agent"));
+        auditLogRepository.save(log);
+    }
 
     /**
      * Log an action
@@ -190,13 +246,38 @@ public class AuditLoggingService {
             org.springframework.data.domain.PageRequest.of(0, limit));
     }
 
+    @Transactional(readOnly = true)
     public List<AuditLogResponse> getRecentAuditLogs(int limit) {
-        return auditLogRepository.findAll(org.springframework.data.domain.PageRequest.of(
+        List<AuditLog> accountChanges = auditLogRepository
+                .findByEntityTypeAndActionStartingWithOrderByIdDesc("USER", "ACCOUNT_");
+        Long latestActiveId = accountChanges.stream()
+                .filter(log -> !log.isUndone())
+                .map(AuditLog::getId)
+                .findFirst()
+                .orElse(null);
+        Long firstRedoId = accountChanges.stream()
+                .filter(log -> log.isUndone() && log.isRedoAvailable())
+                .map(AuditLog::getId)
+                .reduce((first, next) -> next)
+                .orElse(null);
+
+        List<AuditLog> visibleLogs = new ArrayList<>(auditLogRepository.findAll(org.springframework.data.domain.PageRequest.of(
                         0,
                         limit,
                         org.springframework.data.domain.Sort.by(
-                                org.springframework.data.domain.Sort.Direction.DESC, "timestamp")))
-                .stream()
+                                org.springframework.data.domain.Sort.Direction.DESC, "timestamp")).getContent());
+        Set<Long> visibleIds = new HashSet<>();
+        visibleLogs.forEach(log -> visibleIds.add(log.getId()));
+        for (Long actionId : java.util.stream.Stream.of(latestActiveId, firstRedoId)
+                .filter(Objects::nonNull)
+                .toList()) {
+            if (!visibleIds.contains(actionId)) {
+                auditLogRepository.findById(actionId).ifPresent(visibleLogs::add);
+            }
+        }
+
+        return visibleLogs.stream()
+                .sorted(Comparator.comparing(AuditLog::getTimestamp).reversed())
                 .map(log -> new AuditLogResponse(
                         log.getId(),
                         log.getAction(),
@@ -204,8 +285,151 @@ public class AuditLoggingService {
                         log.getEntityId(),
                         log.getUsername(),
                         log.isSuccess(),
-                        log.getTimestamp()))
+                        log.getTimestamp(),
+                        log.getAction().startsWith("ACCOUNT_")
+                                && !log.isUndone()
+                                && log.getId().equals(latestActiveId),
+                        log.getAction().startsWith("ACCOUNT_")
+                                && log.isUndone()
+                                && log.isRedoAvailable()
+                                && log.getId().equals(firstRedoId)))
                 .toList();
+    }
+
+    @Transactional
+    public void undoAccountChange(Long auditId) {
+        AuditLog log = getReversibleAccountLog(auditId);
+        if (log.isUndone() || !isLatestActiveChange(log)) {
+            throw new ValidationException("Only the latest active account change can be undone.");
+        }
+        JsonNode details = readJson(log.getDetails());
+        JsonNode before = details.get("before");
+        JsonNode after = details.get("after");
+        User user = getAccountForChange(log);
+        if (!matchesSnapshot(user, after)) {
+            throw new ValidationException("This account changed since the activity was recorded; undo was cancelled.");
+        }
+        if (before == null || before.isNull()) {
+            user.setArchived(true);
+            user.setEnabled(false);
+        } else {
+            applySnapshot(user, before);
+        }
+        userRepository.save(user);
+        log.setUndone(true);
+        log.setRedoAvailable(true);
+        auditLogRepository.save(log);
+        recordAccountHistoryEvent("UNDO_ACCOUNT_CHANGE", log.getEntityId(), auditId);
+    }
+
+    @Transactional
+    public void redoAccountChange(Long auditId) {
+        AuditLog log = getReversibleAccountLog(auditId);
+        if (!log.isUndone() || !log.isRedoAvailable() || !isFirstRedoChange(log)) {
+            throw new ValidationException("Only the next available undone account change can be redone.");
+        }
+        JsonNode details = readJson(log.getDetails());
+        JsonNode before = details.get("before");
+        JsonNode after = details.get("after");
+        User user = getAccountForChange(log);
+        if (before == null || before.isNull()) {
+            if (!user.isArchived()) {
+                throw new ValidationException("This account changed since the activity was recorded; redo was cancelled.");
+            }
+        } else if (!matchesSnapshot(user, before)) {
+            throw new ValidationException("This account changed since the activity was recorded; redo was cancelled.");
+        }
+        applySnapshot(user, after);
+        userRepository.save(user);
+        log.setUndone(false);
+        log.setRedoAvailable(true);
+        auditLogRepository.save(log);
+        recordAccountHistoryEvent("REDO_ACCOUNT_CHANGE", log.getEntityId(), auditId);
+    }
+
+    private void recordAccountHistoryEvent(String action, String userId, Long auditId) {
+        AuditLog event = new AuditLog();
+        event.setAction(action);
+        event.setEntityType("USER");
+        event.setEntityId(userId);
+        event.setUsername(getCurrentUsername());
+        event.setIpAddress(getClientIpAddress());
+        event.setDetails(writeJson(Map.of("activityId", auditId)));
+        event.setSuccess(true);
+        event.setTimestamp(LocalDateTime.now());
+        event.setUserAgent(request.getHeader("User-Agent"));
+        auditLogRepository.save(event);
+    }
+
+    private AuditLog getReversibleAccountLog(Long auditId) {
+        AuditLog log = auditLogRepository.findById(auditId)
+                .orElseThrow(() -> new ResourceNotFoundException("Activity record not found."));
+        if (!"USER".equals(log.getEntityType()) || !log.getAction().startsWith("ACCOUNT_")) {
+            throw new ValidationException("This activity does not support undo or redo.");
+        }
+        return log;
+    }
+
+    private User getAccountForChange(AuditLog log) {
+        try {
+            return userRepository.findById(Long.valueOf(log.getEntityId()))
+                    .orElseThrow(() -> new ResourceNotFoundException("Account for this activity was not found."));
+        } catch (NumberFormatException e) {
+            throw new ValidationException("This activity has an invalid account reference.");
+        }
+    }
+
+    private boolean isLatestActiveChange(AuditLog target) {
+        return auditLogRepository.findByEntityTypeAndActionStartingWithOrderByIdDesc("USER", "ACCOUNT_")
+                .stream()
+                .filter(log -> !log.isUndone())
+                .map(AuditLog::getId)
+                .findFirst()
+                .filter(target.getId()::equals)
+                .isPresent();
+    }
+
+    private boolean isFirstRedoChange(AuditLog target) {
+        return auditLogRepository.findByEntityTypeAndActionStartingWithOrderByIdDesc("USER", "ACCOUNT_")
+                .stream()
+                .filter(log -> log.isUndone() && log.isRedoAvailable())
+                .map(AuditLog::getId)
+                .reduce((first, next) -> next)
+                .filter(target.getId()::equals)
+                .isPresent();
+    }
+
+    private boolean matchesSnapshot(User user, JsonNode expected) {
+        return expected != null && !expected.isNull()
+                && objectMapper.valueToTree(accountSnapshot(user)).equals(expected);
+    }
+
+    private void applySnapshot(User user, JsonNode snapshot) {
+        user.setUsername(snapshot.path("username").asText());
+        user.setEmail(snapshot.path("email").asText());
+        user.setFullName(snapshot.path("fullName").asText(null));
+        user.setRole(Role.valueOf(snapshot.path("role").asText()));
+        user.setBadge(snapshot.path("badge").asText(null));
+        user.setRank(snapshot.path("rank").asText(null));
+        user.setEnabled(snapshot.path("enabled").asBoolean());
+        user.setAccountActivated(snapshot.path("accountActivated").asBoolean());
+        user.setArchived(snapshot.path("archived").asBoolean());
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not save reversible account activity.", e);
+        }
+    }
+
+    private JsonNode readJson(String value) {
+        try {
+            return objectMapper.readTree(value);
+        } catch (Exception e) {
+            throw new ValidationException("This activity does not contain valid undo data.");
+        }
     }
 
     /**
@@ -306,6 +530,12 @@ class AuditLog {
     @jakarta.persistence.Column(nullable = false)
     private boolean success;
 
+    @jakarta.persistence.Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean undone;
+
+    @jakarta.persistence.Column(nullable = false, columnDefinition = "boolean not null default true")
+    private boolean redoAvailable = true;
+
     @jakarta.persistence.Column(nullable = false)
     private LocalDateTime timestamp;
 
@@ -336,6 +566,12 @@ class AuditLog {
     public boolean isSuccess() { return success; }
     public void setSuccess(boolean success) { this.success = success; }
 
+    public boolean isUndone() { return undone; }
+    public void setUndone(boolean undone) { this.undone = undone; }
+
+    public boolean isRedoAvailable() { return redoAvailable; }
+    public void setRedoAvailable(boolean redoAvailable) { this.redoAvailable = redoAvailable; }
+
     public LocalDateTime getTimestamp() { return timestamp; }
     public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
 
@@ -348,6 +584,8 @@ class AuditLog {
  */
 
 interface AuditLogRepository extends org.springframework.data.jpa.repository.JpaRepository<AuditLog, Long> {
+    List<AuditLog> findByEntityTypeAndActionStartingWithOrderByIdDesc(String entityType, String actionPrefix);
+
     List<AuditLog> findByUsernameOrderByTimestampDesc(String username, 
         org.springframework.data.domain.Pageable pageable);
 

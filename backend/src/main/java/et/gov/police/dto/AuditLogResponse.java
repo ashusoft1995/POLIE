@@ -9,5 +9,7 @@ public record AuditLogResponse(
         String entityId,
         String username,
         boolean success,
-        LocalDateTime timestamp) {
+        LocalDateTime timestamp,
+        boolean canUndo,
+        boolean canRedo) {
 }

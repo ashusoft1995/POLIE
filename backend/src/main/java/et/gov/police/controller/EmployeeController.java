@@ -88,7 +88,7 @@ public class EmployeeController {
     public ResponseEntity<ApiResponse<String>> deleteEmployee(@PathVariable Long id) {
         try {
             employeeService.deleteEmployee(id);
-            return ResponseEntity.ok(new ApiResponse<>(true, "Employee deleted successfully", null));
+            return ResponseEntity.ok(new ApiResponse<>(true, "Employee archived successfully", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));
         }
