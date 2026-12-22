@@ -32,19 +32,21 @@ A comprehensive police management system built with Spring Boot and Next.js for 
 - **Language**: Java 21
 - **Database**: PostgreSQL
 - **Security**: Spring Security + JWT
-- **ORM**: JPA/Hibernate
+- **ORM**: Spring Data JPA/Hibernate
 
 ### Frontend
-- **Framework**: Next.js 14
+- **Framework**: Next.js 16 and React 19
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
-- **UI Components**: Shadcn UI
+- **UI Components**: Shared project components, Radix UI primitives, Lucide icons
+
+See the [current system guide](docs/SYSTEM_GUIDE.md) for verified routes, database tables and creation behavior, API/security flows, hosting configuration, integrations, and feature walkthroughs. Older architecture and deployment guides may describe historical plans.
 
 ## 📦 Installation
 
 ### Prerequisites
 - Java 21
-- Node.js 18+
+- Node.js 20.9+
 - PostgreSQL 14+
 - Maven 3.9+
 
@@ -78,66 +80,42 @@ spring.datasource.username=your_username
 spring.datasource.password=your_password
 ```
 
-## 🔐 Default Login Credentials
+## 🔐 Authentication
 
-| Role | Username | Password |
-|------|----------|----------|
-| Police Head | head | head123 |
-| Detective | detective | detective123 |
-| Traffic Officer | traffic | traffic123 |
-| HR Manager | hr | hr123 |
-| System Admin | admin | admin123 |
+The backend uses JWT bearer authentication, BCrypt password hashes and role-based authorization. Demo staff accounts are seeded by the backend for development only; the seeder currently resets their known passwords at each startup. Disable or replace it before deploying with real accounts. See the [security section of the system guide](docs/SYSTEM_GUIDE.md#7-authentication-and-security-behavior).
 
-**⚠️ Change these passwords in production!**
+## 📊 Database
 
-## 📊 Database Schema
-
-### Main Tables
-- `users` - System users and officers
-- `crime_reports` - Citizen crime reports
-- `traffic_reports` - Traffic incident reports
-- `missing_persons` - Missing person reports
-- `nominations` - Officer nominations
-- `cases` - Investigation cases
-- `evidences` - Case evidence items
-- `leave_requests` - Employee leave requests
-- `payrolls` - Payroll records
+The backend connects to PostgreSQL using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. Hibernate currently updates entity-backed tables at startup (`ddl-auto=update`); there are no checked-in Flyway/Liquibase migrations. See the [database guide](docs/SYSTEM_GUIDE.md#6-database-and-table-creation) before creating or changing a production schema.
 
 ## 🔗 API Endpoints
 
-### Public Endpoints (No Authentication)
+### Authentication endpoints (public)
 ```
-POST /api/crime-reports
-POST /api/traffic-reports
-POST /api/missing-persons
-POST /api/nominations
+POST /api/auth/login
+POST /api/auth/register
+POST /api/auth/register/verify
+POST /api/auth/forgot-password
+POST /api/auth/reset-password
 ```
 
-### Protected Endpoints (JWT Required)
+Report submissions and staff APIs require authentication; authorized citizens and staff roles may submit reports. Read/manage routes are protected by role-based rules.
+
+### Protected API groups (JWT required)
 ```
-# Employee Management
-GET    /api/employees
-POST   /api/employees
-PUT    /api/employees/{id}
-
-# Case Management
-GET    /api/cases
-POST   /api/cases
-PUT    /api/cases/{id}/status
-
-# Evidence
-POST   /api/evidence
-GET    /api/evidence/case/{caseId}
-
-# Leave Requests
-POST   /api/leave-requests
-GET    /api/leave-requests
-POST   /api/leave-requests/{id}/approve
-
-# Payroll
-POST   /api/payroll
-GET    /api/payroll
-PUT    /api/payroll/{id}/status
+/api/crime-reports
+/api/traffic-reports
+/api/missing-persons
+/api/nominations
+/api/cases
+/api/evidence
+/api/employees
+/api/employee-records
+/api/leave-requests
+/api/payroll
+/api/court-referrals
+/api/profile
+/api/preferences
 ```
 
 ## 🚀 Deployment
@@ -160,12 +138,19 @@ npm start
 
 ### Backend (.env)
 ```
-DATABASE_URL=postgresql://localhost:5432/hossana_police
-JWT_SECRET=your-secret-key
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/hossana_police
+SPRING_DATASOURCE_USERNAME=your_username
+SPRING_DATASOURCE_PASSWORD=your_local_password
+SPRING_PROFILES_ACTIVE=production
+JWT_SECRET=use-a-long-random-secret
+FRONTEND_URL=http://localhost:3000
 MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
 MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-password
 ```
+
+Use a local-only secret for development. Do not commit real `.env` files.
 
 ### Frontend (.env.local)
 ```

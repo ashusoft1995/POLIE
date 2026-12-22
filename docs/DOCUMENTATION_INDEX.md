@@ -1,8 +1,10 @@
 # HCOPS Police Hub - Complete Documentation Index
 
-**Last Updated:** November 29, 2026  
+> **Start with [`SYSTEM_GUIDE.md`](SYSTEM_GUIDE.md) for the current, code-verified architecture, routes, database behavior, authentication/security, workflows, integrations and hosting.** This index and several linked historical documents contain outdated feature counts, route examples and deployment assumptions; verify details against the current source before applying them.
+
+**Last Updated:** December 22, 2026
 **Total Documentation Files:** 10+  
-**Status:** 100% Frontend Complete | 60% Backend Complete
+**Status:** Historical index; see `SYSTEM_GUIDE.md` for current implementation details
 
 ---
 
