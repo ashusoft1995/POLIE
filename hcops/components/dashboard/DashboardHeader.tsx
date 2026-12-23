@@ -10,7 +10,7 @@ import {
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, missingPersonApi, trafficApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
+import { crimeReportApi, missingPersonApi, trafficApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi, nominationApi } from "@/lib/api-client";
 import type { CitizenReportStatus } from "@/lib/api-client";
 import type { NavItem } from "@/components/dashboard/Sidebar";
 
@@ -64,6 +64,15 @@ interface CaseAssignmentNotificationRecord {
   title: string;
   assignedAt?: string | null;
   createdAt: string;
+}
+
+interface NominationNotificationRecord {
+  id: number;
+  nominationNumber: string;
+  officerName: string;
+  status: string;
+  submittedAt: string;
+  reviewedAt?: string | null;
 }
 
 const colorDot: Record<string, string> = {
@@ -264,6 +273,7 @@ export default function DashboardHeader({
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
     const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
+    const canSeeNominations = role === "POLICE_HEAD" || role === "PREVENTIVE";
 
     if (role === "DETECTIVE" && userId) {
       try {
@@ -385,6 +395,32 @@ export default function DashboardHeader({
           });
       } catch (error) {
         console.error("Failed to load missing-person notifications.", error);
+      }
+    }
+    if (canSeeNominations) {
+      try {
+        const nominations = await nominationApi.getAll() as NominationNotificationRecord[];
+        nominations
+          .filter((nomination) => role === "PREVENTIVE"
+            ? nomination.status === "PENDING"
+            : nomination.status === "UNDER_REVIEW")
+          .slice(0, 3)
+          .forEach((nomination) => {
+            items.push({
+              id: `nomination-${nomination.id}-${nomination.status}`,
+              title: role === "PREVENTIVE"
+                ? "New Nomination Awaiting Review"
+                : "Nomination Awaiting Police Head Decision",
+              body: `${nomination.nominationNumber}: ${nomination.officerName}`,
+              time: timeAgo(nomination.reviewedAt ?? nomination.submittedAt),
+              read: false,
+              color: "blue",
+              icon: UserCheck,
+              href: role === "PREVENTIVE" ? "/preventive/nominations" : "/police-head/nominations",
+            });
+          });
+      } catch (error) {
+        console.error("Could not load nomination notifications.", error);
       }
     }
     if (canSeeLeaves) {

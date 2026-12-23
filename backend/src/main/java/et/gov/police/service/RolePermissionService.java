@@ -118,7 +118,7 @@ public class RolePermissionService {
             case DETECTIVE -> Set.of("DASHBOARD", "CASES", "CRIME_REPORTS", "EVIDENCE",
                     "NOMINATIONS", "COURT_REFERRALS", "PROFILE", "PREFERENCES");
             case PREVENTIVE -> Set.of("DASHBOARD", "CRIME_REPORTS", "CRIMINAL_RECORDS",
-                    "MISSING_PERSONS", "PROFILE", "PREFERENCES");
+                    "MISSING_PERSONS", "NOMINATIONS", "PROFILE", "PREFERENCES");
             case TRAFFIC -> Set.of("DASHBOARD", "TRAFFIC_REPORTS", "PROFILE", "PREFERENCES");
             case HR -> Set.of("DASHBOARD", "EMPLOYEES", "LEAVE", "PAYROLL", "PROFILE", "PREFERENCES");
             case SYSTEM_ADMIN -> Set.copyOf(PERMISSIONS.stream()

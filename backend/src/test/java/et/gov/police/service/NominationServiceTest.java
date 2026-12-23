@@ -33,6 +33,7 @@ class NominationServiceTest {
     void policeHeadCanReviewNominationAndNotifyCitizen() {
         User reviewer = user(2L, Role.POLICE_HEAD);
         Nomination nomination = nomination();
+        nomination.setStatus(Nomination.NominationStatus.UNDER_REVIEW);
         when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
         when(nominationRepository.save(nomination)).thenReturn(nomination);
 
@@ -46,6 +47,34 @@ class NominationServiceTest {
         verify(emailService).sendNotificationEmail(
                 "citizen@example.com", "Citizen", "Officer nomination update",
                 "Officer nomination update", "Your nomination NOM-7 status is APPROVED.");
+    }
+
+    @Test
+    void preventiveCanForwardPendingNominationToPoliceHead() {
+        User reviewer = user(4L, Role.PREVENTIVE);
+        Nomination nomination = nomination();
+        when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
+        when(nominationRepository.save(nomination)).thenReturn(nomination);
+
+        Nomination updated = nominationService.updateStatus(
+                7L, Nomination.NominationStatus.UNDER_REVIEW, "Verified service details.", reviewer);
+
+        assertEquals(Nomination.NominationStatus.UNDER_REVIEW, updated.getStatus());
+        assertSame(reviewer, updated.getReviewedBy());
+        verify(nominationRepository).save(nomination);
+        verify(emailService).sendNotificationEmail(
+                "citizen@example.com", "Citizen", "Officer nomination update",
+                "Officer nomination update", "Your nomination NOM-7 status is UNDER REVIEW.");
+    }
+
+    @Test
+    void policeHeadCannotReviewNominationBeforePreventiveForwardsIt() {
+        User reviewer = user(2L, Role.POLICE_HEAD);
+        Nomination nomination = nomination();
+        when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
+
+        assertThrows(ValidationException.class, () -> nominationService.updateStatus(
+                7L, Nomination.NominationStatus.APPROVED, null, reviewer));
     }
 
     @Test

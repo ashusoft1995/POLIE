@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useDateString } from "@/lib/useDateString";
 import {
   FolderOpen, CheckSquare, Users, AlertTriangle,
-  Clock, FileSearch,
+  Clock, FileSearch, Car,
 } from "lucide-react";
 import Link from "next/link";
 import KpiCard from "@/components/dashboard/KpiCard";
@@ -19,7 +19,7 @@ import { useDashboardStats } from "@/lib/useDashboardStats";
 
 export default function PoliceHeadDashboard() {
   const dateStr = useDateString();
-  const stats = useDashboardStats();
+  const stats = useDashboardStats(30_000);
   const [chartsMounted, setChartsMounted] = useState(false);
   const [cases, setCases] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
@@ -159,6 +159,30 @@ export default function PoliceHeadDashboard() {
                 {stats.missingAwaitingAssignment > 0 && (
                   <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                     {stats.missingAwaitingAssignment}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href="/police-head/nominations"
+                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+              >
+                <Users size={15} />
+                Officer Nominations
+                {stats.nominationsAwaitingHead > 0 && (
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {stats.nominationsAwaitingHead}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href="/police-head/traffic-reports"
+                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+              >
+                <Car size={15} />
+                Traffic Reports
+                {stats.pendingTraffic > 0 && (
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {stats.pendingTraffic}
                   </span>
                 )}
               </Link>

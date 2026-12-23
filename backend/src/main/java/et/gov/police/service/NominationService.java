@@ -72,10 +72,31 @@ public class NominationService {
         if (status == null) {
             throw new ValidationException("A valid nomination status is required.");
         }
-        if (reviewer == null || !reviewer.isEnabled() || reviewer.getRole() != Role.POLICE_HEAD) {
-            throw new ValidationException("Only an active Police Head can review nominations.");
+        if (reviewer == null || !reviewer.isEnabled()
+                || (reviewer.getRole() != Role.POLICE_HEAD && reviewer.getRole() != Role.PREVENTIVE)) {
+            throw new ValidationException("Only an active Preventive Officer or Police Head can review nominations.");
         }
         Nomination nomination = getNominationById(id);
+        if (reviewer.getRole() == Role.PREVENTIVE) {
+            if (nomination.getStatus() != Nomination.NominationStatus.PENDING
+                    || (status != Nomination.NominationStatus.UNDER_REVIEW
+                    && status != Nomination.NominationStatus.REJECTED)) {
+                throw new ValidationException(
+                        "Preventive can only forward or reject nominations that are pending review.");
+            }
+        } else if (nomination.getStatus() == Nomination.NominationStatus.UNDER_REVIEW) {
+            if (status != Nomination.NominationStatus.APPROVED
+                    && status != Nomination.NominationStatus.REJECTED) {
+                throw new ValidationException(
+                        "The Police Head can only approve or reject nominations reviewed by Preventive.");
+            }
+        } else if (nomination.getStatus() == Nomination.NominationStatus.APPROVED) {
+            if (status != Nomination.NominationStatus.AWARDED) {
+                throw new ValidationException("Only approved nominations can be awarded.");
+            }
+        } else {
+            throw new ValidationException("This nomination is not awaiting Police Head review.");
+        }
         boolean statusChanged = nomination.getStatus() != status;
         nomination.setStatus(status);
         nomination.setReviewedBy(reviewer);

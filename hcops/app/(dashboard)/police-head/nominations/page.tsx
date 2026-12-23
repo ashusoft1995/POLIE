@@ -73,7 +73,8 @@ export default function PoliceHeadNominationsPage() {
   async function reviewNomination(nomination: Nomination) {
     const status = statusDrafts[nomination.id] ?? nomination.status;
     const notes = reviewNotes[nomination.id] ?? "";
-    if (status === nomination.status && !notes.trim()) return;
+    if ((nomination.status !== "UNDER_REVIEW" && nomination.status !== "APPROVED")
+      || status === nomination.status) return;
 
     setSavingId(nomination.id);
     try {
@@ -99,7 +100,8 @@ export default function PoliceHeadNominationsPage() {
   ));
 
   const counts = {
-    pending: nominations.filter((item) => item.status === "PENDING" || item.status === "UNDER_REVIEW").length,
+    pendingPreventive: nominations.filter((item) => item.status === "PENDING").length,
+    pendingHead: nominations.filter((item) => item.status === "UNDER_REVIEW").length,
     approved: nominations.filter((item) => item.status === "APPROVED" || item.status === "AWARDED").length,
     rejected: nominations.filter((item) => item.status === "REJECTED").length,
   };
@@ -123,9 +125,10 @@ export default function PoliceHeadNominationsPage() {
           </button>
         </div>
 
-        <StaggerParent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StaggerParent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Pending review", value: counts.pending, icon: Clock, color: "text-yellow-600" },
+            { label: "Awaiting Preventive", value: counts.pendingPreventive, icon: Clock, color: "text-yellow-600" },
+            { label: "Awaiting Police Head", value: counts.pendingHead, icon: Clock, color: "text-blue-600" },
             { label: "Approved / Awarded", value: counts.approved, icon: CheckCircle2, color: "text-green-600" },
             { label: "Rejected", value: counts.rejected, icon: XCircle, color: "text-red-600" },
           ].map((item) => (
@@ -203,18 +206,31 @@ export default function PoliceHeadNominationsPage() {
                     </p>
                   )}
 
+                  {nomination.status === "PENDING" && (
+                    <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">
+                      Awaiting Preventive review before a Police Head decision can be recorded.
+                    </p>
+                  )}
                   <div className="grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
                     <label className="text-xs font-semibold text-[var(--slate)]">
                       Decision
                       <select
                         value={statusDrafts[nomination.id] ?? nomination.status}
+                        disabled={nomination.status !== "UNDER_REVIEW" && nomination.status !== "APPROVED"}
                         onChange={(event) => setStatusDrafts((items) => ({
                           ...items,
                           [nomination.id]: event.target.value as NominationStatus,
                         }))}
                         className="input mt-1 w-full"
                       >
-                        {STATUSES.map((status) => (
+                        <option value={nomination.status} disabled>
+                          {nomination.status === "UNDER_REVIEW" ? "Choose a Police Head decision…" : nomination.status.replace(/_/g, " ")}
+                        </option>
+                        {(nomination.status === "UNDER_REVIEW"
+                          ? ["APPROVED", "REJECTED"] as NominationStatus[]
+                          : nomination.status === "APPROVED"
+                            ? ["AWARDED"] as NominationStatus[]
+                            : []).map((status) => (
                           <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
                         ))}
                       </select>
@@ -228,14 +244,15 @@ export default function PoliceHeadNominationsPage() {
                           [nomination.id]: event.target.value,
                         }))}
                         maxLength={1000}
+                        disabled={nomination.status !== "UNDER_REVIEW" && nomination.status !== "APPROVED"}
                         className="input mt-1 w-full"
                       />
                     </label>
                     <button
                       onClick={() => void reviewNomination(nomination)}
                       disabled={savingId === nomination.id
-                        || ((statusDrafts[nomination.id] ?? nomination.status) === nomination.status
-                          && !(reviewNotes[nomination.id] ?? "").trim())}
+                        || (nomination.status !== "UNDER_REVIEW" && nomination.status !== "APPROVED")
+                        || (statusDrafts[nomination.id] ?? nomination.status) === nomination.status}
                       className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       <Save size={14} />

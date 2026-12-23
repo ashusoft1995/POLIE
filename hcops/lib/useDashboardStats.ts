@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import {
   casesApi, crimeReportApi, employeeRecordApi,
-  leaveApi, trafficApi, missingPersonApi,
+  leaveApi, trafficApi, missingPersonApi, nominationApi,
 } from "@/lib/api-client";
 
 export interface DashboardStats {
@@ -14,6 +14,7 @@ export interface DashboardStats {
   pendingReports:    number;
   crimeAwaitingAssignment: number;
   missingAwaitingAssignment: number;
+  nominationsAwaitingHead: number;
   urgentReports:     number;
   totalEmployees:    number;
   activeEmployees:   number;
@@ -28,7 +29,8 @@ export interface DashboardStats {
 
 const DEFAULT: DashboardStats = {
   totalCases:0, openCases:0, pendingCourt:0, pendingClosure:0, closedCases:0,
-  pendingReports:0, crimeAwaitingAssignment:0, missingAwaitingAssignment:0, urgentReports:0,
+  pendingReports:0, crimeAwaitingAssignment:0, missingAwaitingAssignment:0,
+  nominationsAwaitingHead:0, urgentReports:0,
   totalEmployees:0, activeEmployees:0, pendingLeave:0,
   totalTraffic:0, pendingTraffic:0,
   totalMissing:0, activeMissing:0,
@@ -36,20 +38,21 @@ const DEFAULT: DashboardStats = {
   unavailableSources:[],
 };
 
-export function useDashboardStats(): DashboardStats {
+export function useDashboardStats(refreshIntervalMs = 0): DashboardStats {
   const [stats, setStats] = useState<DashboardStats>(DEFAULT);
 
   useEffect(() => {
     let alive = true;
     async function load() {
       const s = { ...DEFAULT, loading: false };
-      const [cases, reports, employees, leaves, traffic, missing] = await Promise.allSettled([
+      const [cases, reports, employees, leaves, traffic, missing, nominations] = await Promise.allSettled([
         casesApi.getAll(),
         crimeReportApi.getAll(),
         employeeRecordApi.getAll(),
         leaveApi.getAll(),
         trafficApi.getAll(),
         missingPersonApi.getAll(),
+        nominationApi.getAll(),
       ]);
 
       if (cases.status === "fulfilled") {
@@ -88,6 +91,9 @@ export function useDashboardStats(): DashboardStats {
         s.activeMissing = m.filter(x => x.status === "ACTIVE").length;
         s.missingAwaitingAssignment = m.filter(x => x.status === "REVIEWED").length;
       }
+      if (nominations.status === "fulfilled") {
+        s.nominationsAwaitingHead = nominations.value.filter(x => x.status === "UNDER_REVIEW").length;
+      }
       s.unavailableSources = [
         cases.status === "rejected" && "cases",
         reports.status === "rejected" && "crime reports",
@@ -95,16 +101,19 @@ export function useDashboardStats(): DashboardStats {
         leaves.status === "rejected" && "leave requests",
         traffic.status === "rejected" && "traffic reports",
         missing.status === "rejected" && "missing-person reports",
+        nominations.status === "rejected" && "nominations",
       ].filter((source): source is string => Boolean(source));
       if (alive) setStats(s);
     }
     void load();
-    const refreshInterval = window.setInterval(() => { void load(); }, 30_000);
+    const refreshInterval = refreshIntervalMs > 0
+      ? window.setInterval(() => { void load(); }, refreshIntervalMs)
+      : undefined;
     return () => {
       alive = false;
-      window.clearInterval(refreshInterval);
+      if (refreshInterval !== undefined) window.clearInterval(refreshInterval);
     };
-  }, []);
+  }, [refreshIntervalMs]);
 
   return stats;
 }
