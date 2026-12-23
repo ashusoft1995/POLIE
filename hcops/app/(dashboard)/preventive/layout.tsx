@@ -1,6 +1,6 @@
 "use client";
 import DashboardShell from "@/components/dashboard/DashboardShell";
-import { LayoutDashboard, Users, UserPlus, FileText, ArrowRight, UserCircle, Settings } from "lucide-react";
+import { LayoutDashboard, Users, UserPlus, FileText, ArrowRight, UserCircle, Settings, UserRoundSearch } from "lucide-react";
 import { useUserName } from "@/lib/useSessionUser";
 
 export default function PreventiveLayout({ children }: { children: React.ReactNode }) {
@@ -10,6 +10,7 @@ export default function PreventiveLayout({ children }: { children: React.ReactNo
     { labelKey:"criminals", label:"Criminal Database",   href:"/preventive/criminals", icon:Users           },
     { labelKey:"register",  label:"File Crime Report",   href:"/preventive/register",  icon:UserPlus        },
     { labelKey:"reports",   label:"Crime Reports",       href:"/preventive/reports",   icon:FileText        },
+    { labelKey:"missingReview", label:"Missing-Person Review", href:"/preventive/missing-persons", icon:UserRoundSearch },
     { labelKey:"forward",   label:"Forward to Detective",href:"/preventive/forward",   icon:ArrowRight      },
     { labelKey:"profile",   label:"My Profile",          href:"/preventive/profile",   icon:UserCircle      },
     { labelKey:"settings",  label:"Settings",            href:"/preventive/settings",  icon:Settings        },
@@ -19,6 +20,7 @@ export default function PreventiveLayout({ children }: { children: React.ReactNo
     "/preventive/criminals": { title:"Criminal Database",   breadcrumb:["Preventive Police","Criminal Database"]   },
     "/preventive/register":  { title:"File Crime Report",   breadcrumb:["Preventive Police","File Crime Report"]   },
     "/preventive/reports":   { title:"Crime Reports",       breadcrumb:["Preventive Police","Crime Reports"]       },
+    "/preventive/missing-persons": { title:"Missing-Person Review", breadcrumb:["Preventive Police","Missing-Person Review"] },
     "/preventive/forward":   { title:"Forward to Detective",breadcrumb:["Preventive Police","Forward to Detective"]},
     "/preventive/profile":   { title:"My Profile",          breadcrumb:["Preventive Police","My Profile"]          },
     "/preventive/settings":  { title:"Settings",            breadcrumb:["Preventive Police","Settings"]            },

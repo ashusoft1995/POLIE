@@ -28,7 +28,7 @@ public class CriminalRecordController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('PREVENTIVE', 'POLICE_HEAD')")
+    @PreAuthorize("hasAnyRole('PREVENTIVE', 'POLICE_HEAD', 'DETECTIVE')")
     public ResponseEntity<ApiResponse<CriminalRecordResponse>> create(
             @RequestBody CriminalRecordRequest request,
             @AuthenticationPrincipal UserDetailsImpl principal) {
@@ -36,7 +36,7 @@ public class CriminalRecordController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PREVENTIVE', 'POLICE_HEAD')")
+    @PreAuthorize("hasAnyRole('PREVENTIVE', 'POLICE_HEAD', 'DETECTIVE')")
     public ResponseEntity<ApiResponse<CriminalRecordResponse>> update(
             @PathVariable Long id,
             @RequestBody CriminalRecordRequest request) {

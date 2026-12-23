@@ -51,6 +51,14 @@ public class CourtReferralService {
         User detective = getActiveUser(detectiveId, Role.DETECTIVE);
         Case caseEntity = caseRepository.findById(request.getCaseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Case not found."));
+        if (caseEntity.getAssignedDetective() == null
+                || !caseEntity.getAssignedDetective().getId().equals(detective.getId())) {
+            throw new ValidationException("Only the detective assigned to this case can request a court referral.");
+        }
+        if (caseEntity.getStatus() != Case.CaseStatus.UNDER_INVESTIGATION
+                && caseEntity.getStatus() != Case.CaseStatus.PENDING_EVIDENCE) {
+            throw new ValidationException("Only cases under investigation can be referred to court.");
+        }
         if (courtReferralRepository.existsByCaseEntity(caseEntity)) {
             throw new ValidationException("A court referral already exists for this case.");
         }
