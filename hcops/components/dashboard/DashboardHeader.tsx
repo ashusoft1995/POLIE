@@ -32,6 +32,7 @@ interface MissingPersonNotificationReport {
   reportedAt: string;
   physicalDescription?: string | null;
   circumstances?: string | null;
+  investigationNotes?: string | null;
   isCritical?: boolean;
 }
 
@@ -56,6 +57,7 @@ interface CrimeReportNotificationRecord {
   submittedAt: string;
   isUrgent?: boolean;
   description?: string;
+  officerNotes?: string;
 }
 
 interface CaseAssignmentNotificationRecord {
@@ -333,8 +335,8 @@ export default function DashboardHeader({
           const summary = `${report.crimeType.replace(/_/g, " ")} at ${report.incidentLocation} (Citizen ID ${report.citizenNumber ?? "Unlinked"}).`;
           items.push({
             id: `cr-${report.id}-${report.status}`,
-            title: pendingAssignment ? "Crime Report Awaiting Assignment" : "New Crime Report",
-            body: `${summary}${report.description ? ` ${report.description}` : ""}`,
+            title: pendingAssignment ? "Crime Report Forwarded by Preventive" : "New Crime Report",
+            body: `${summary}${report.officerNotes ? ` Preventive notes: ${report.officerNotes}` : report.description ? ` ${report.description}` : ""}`,
             time: timeAgo(report.submittedAt),
             read: false,
             color: report.isUrgent ? "pink" : "yellow",
@@ -384,8 +386,8 @@ export default function DashboardHeader({
           .forEach((report) => {
             items.push({
               id: `missing-${report.id}-${report.status}`,
-              title: role === "POLICE_HEAD" ? "Missing-Person Report Awaiting Assignment" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
-              body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.${report.isCritical ? " Critical report." : ""}${report.physicalDescription ? ` ${report.physicalDescription}` : ""}${report.circumstances ? ` ${report.circumstances}` : ""}`,
+              title: role === "POLICE_HEAD" ? "Missing-Person Report Forwarded by Preventive" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
+              body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.${report.isCritical ? " Critical report." : ""}${report.investigationNotes ? ` Preventive notes: ${report.investigationNotes}` : report.physicalDescription ? ` ${report.physicalDescription}` : ""}${report.circumstances ? ` ${report.circumstances}` : ""}`,
               time: timeAgo(report.reportedAt),
               read: false,
               color: report.isCritical ? "pink" : "yellow",
@@ -410,7 +412,7 @@ export default function DashboardHeader({
               id: `nomination-${nomination.id}-${nomination.status}`,
               title: role === "PREVENTIVE"
                 ? "New Nomination Awaiting Review"
-                : "Nomination Awaiting Police Head Decision",
+                : "Nomination Forwarded by Preventive",
               body: `${nomination.nominationNumber}: ${nomination.officerName}`,
               time: timeAgo(nomination.reviewedAt ?? nomination.submittedAt),
               read: false,
@@ -469,8 +471,13 @@ export default function DashboardHeader({
 
   useEffect(() => {
     fetchNotifications();
-    const iv = setInterval(fetchNotifications, 60_000);
-    return () => clearInterval(iv);
+    const iv = setInterval(fetchNotifications, 15_000);
+    const refreshOnFocus = () => { void fetchNotifications(); };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener("focus", refreshOnFocus);
+    };
   }, [fetchNotifications]);
 
   const initials = userName.split(" ").map(w => w[0]).slice(0, 2).join("");
