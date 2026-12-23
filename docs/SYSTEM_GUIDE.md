@@ -167,6 +167,8 @@ CREATE DATABASE hossana_police;
 
 Set the three datasource environment variables to that database, then start the backend. In the checked-in configuration, Hibernate uses `spring.jpa.hibernate.ddl-auto=update` (also the default in the production profile unless overridden). On startup it compares the JPA entities to the connected database and creates/updates entity-backed tables. The repo currently has **no checked-in Flyway/Liquibase migration scripts**; do not follow older docs that instruct `mvn flyway:migrate` unless migrations are added separately.
 
+The backend also repairs legacy PostgreSQL status constraints for cases and missing-person reports at startup. After deploying those backend changes, restart the backend and confirm its logs report that the missing-person status constraint supports all report statuses. If a running deployment cannot be restarted, run `backend/src/main/resources/sql/repair_missing_persons_status_check.sql` once against the configured PostgreSQL database; otherwise the Preventive `REVIEWED` action will continue to fail against the old check constraint.
+
 `update` is convenient for local development, but it is not a reviewed migration process and may not safely evolve/rename production columns. For production, back up the database, plan versioned migrations, and change the schema policy after a migration workflow exists. Never set `ddl-auto=create` or `create-drop` against important data.
 
 ### Entity tables

@@ -86,7 +86,7 @@ The backend uses JWT bearer authentication, BCrypt password hashes and role-base
 
 ## 📊 Database
 
-The backend connects to PostgreSQL using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. Hibernate currently updates entity-backed tables at startup (`ddl-auto=update`); there are no checked-in Flyway/Liquibase migrations. See the [database guide](docs/SYSTEM_GUIDE.md#6-database-and-table-creation) before creating or changing a production schema.
+The backend connects to PostgreSQL using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. Hibernate currently updates entity-backed tables at startup (`ddl-auto=update`); there are no checked-in Flyway/Liquibase migrations. The backend also repairs legacy case and missing-person status constraints on startup. See the [database guide](docs/SYSTEM_GUIDE.md#6-database-and-table-creation) before creating or changing a production schema.
 
 ## 🔗 API Endpoints
 
