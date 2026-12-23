@@ -21,14 +21,27 @@ export interface LoginData {
   };
 }
 
-export async function loginApi(payload: LoginPayload): Promise<{ success: boolean; message: string; data?: LoginData }> {
+export async function loginApi(payload: LoginPayload): Promise<{
+  success: boolean;
+  message: string;
+  data?: LoginData;
+  status: number;
+  retryAfterSeconds?: number;
+}> {
   const res = await fetch(`${BASE_URL}/api/auth/login`, {
     method:  "POST",
     headers: { "Content-Type": "application/json" },
     body:    JSON.stringify(payload),
     signal:  AbortSignal.timeout(30000),
   });
-  return res.json();
+  const result = await res.json();
+  return {
+    ...result,
+    status: res.status,
+    ...(res.status === 429 && res.headers.get("Retry-After")
+      ? { retryAfterSeconds: Number(res.headers.get("Retry-After")) }
+      : {}),
+  };
 }
 
 export async function registerCitizenApi(payload: {

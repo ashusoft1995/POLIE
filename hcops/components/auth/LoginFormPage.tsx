@@ -752,7 +752,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         router.replace(roleDashboardMap[user.role] ?? "/");
         return;
       }
-      setError("Incorrect username or password.");
+      setError(res.status === 429
+        ? `Too many sign-in attempts. Try again in ${res.retryAfterSeconds ?? 900} seconds.`
+        : "Incorrect username or password.");
     } catch (loginError) {
       setError(
         loginError instanceof Error && loginError.name === "TimeoutError"
@@ -812,9 +814,9 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         data-login-card
-        className={`relative w-[min(100%,360px)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain max-w-[360px] rounded-2xl sm:rounded-3xl ${mode === "signup"
-          ? "px-4 py-3 sm:px-5 sm:py-4"
-          : "px-5 py-5 sm:px-7 sm:py-6"
+        className={`relative ${mode === "signup" ? "w-[min(100%,600px)] max-w-[600px]" : "w-[min(100%,480px)] max-w-[480px]"} max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl ${mode === "signup"
+          ? "px-5 py-4 sm:px-8 sm:py-6"
+          : "px-6 py-6 sm:px-10 sm:py-8"
           }`}
         style={{
           maxHeight: `calc(100dvh - ${asModal ? "1rem" : "1.5rem"})`,
