@@ -24,7 +24,7 @@ interface Nomination {
   reviewedAt?: string;
 }
 
-const STATUSES: NominationStatus[] = ["PENDING", "UNDER_REVIEW", "APPROVED", "AWARDED", "REJECTED"];
+const STATUSES: NominationStatus[] = ["UNDER_REVIEW", "APPROVED", "AWARDED", "REJECTED"];
 const STATUS_COLORS: Record<NominationStatus, string> = {
   PENDING: "badge-yellow",
   UNDER_REVIEW: "badge-blue",
@@ -55,8 +55,9 @@ export default function PoliceHeadNominationsPage() {
     setLoading(true);
     try {
       const data = await nominationApi.getAll() as Nomination[];
-      setNominations(data);
-      setStatusDrafts(Object.fromEntries(data.map((nomination) => [nomination.id, nomination.status])));
+      const reviewedNominations = data.filter((nomination) => nomination.status !== "PENDING");
+      setNominations(reviewedNominations);
+      setStatusDrafts(Object.fromEntries(reviewedNominations.map((nomination) => [nomination.id, nomination.status])));
       setLoadError("");
     } catch (error) {
       setNominations([]);
@@ -100,7 +101,6 @@ export default function PoliceHeadNominationsPage() {
   ));
 
   const counts = {
-    pendingPreventive: nominations.filter((item) => item.status === "PENDING").length,
     pendingHead: nominations.filter((item) => item.status === "UNDER_REVIEW").length,
     approved: nominations.filter((item) => item.status === "APPROVED" || item.status === "AWARDED").length,
     rejected: nominations.filter((item) => item.status === "REJECTED").length,
@@ -125,9 +125,8 @@ export default function PoliceHeadNominationsPage() {
           </button>
         </div>
 
-        <StaggerParent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerParent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
-            { label: "Awaiting Preventive", value: counts.pendingPreventive, icon: Clock, color: "text-yellow-600" },
             { label: "Awaiting Police Head", value: counts.pendingHead, icon: Clock, color: "text-blue-600" },
             { label: "Approved / Awarded", value: counts.approved, icon: CheckCircle2, color: "text-green-600" },
             { label: "Rejected", value: counts.rejected, icon: XCircle, color: "text-red-600" },
@@ -206,11 +205,6 @@ export default function PoliceHeadNominationsPage() {
                     </p>
                   )}
 
-                  {nomination.status === "PENDING" && (
-                    <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">
-                      Awaiting Preventive review before a Police Head decision can be recorded.
-                    </p>
-                  )}
                   <div className="grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
                     <label className="text-xs font-semibold text-[var(--slate)]">
                       Decision

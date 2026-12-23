@@ -64,7 +64,7 @@ export default function PoliceHeadCrimeReportsPage() {
     setLoading(true);
     try {
       const data = await crimeReportApi.getAll();
-      const reportData = data as Report[];
+      const reportData = (data as Report[]).filter((report) => report.status !== "PENDING");
       setReports(reportData);
       const openId = new URLSearchParams(window.location.search).get("open");
       const requestedReport = reportData.find((item) => String(item.id) === openId);
@@ -237,7 +237,6 @@ export default function PoliceHeadCrimeReportsPage() {
             className="input text-sm w-auto"
           >
             <option value="All">All Statuses</option>
-            <option value="PENDING">Pending</option>
             <option value="UNDER_REVIEW">Under Review</option>
             <option value="ASSIGNED">Assigned</option>
             <option value="INVESTIGATING">Investigating</option>

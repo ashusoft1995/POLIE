@@ -56,7 +56,7 @@ export default function MissingPersonsPage() {
       employeeApi.getByRole("DETECTIVE"),
     ]);
     if (personsResult.status === "fulfilled") {
-      setPersons(personsResult.value);
+      setPersons(personsResult.value.filter((person) => person.status !== "ACTIVE"));
       setLoadError("");
     } else {
       setPersons([]);
@@ -119,7 +119,7 @@ export default function MissingPersonsPage() {
 
         <div className="police-head-kpis grid grid-cols-3 gap-3">
           {[
-            { label:"Active", count:persons.filter(p=>p.status==="ACTIVE").length, cls:"bg-yellow-50 border-yellow-200 text-yellow-700" },
+            { label:"Awaiting Assignment", count:persons.filter(p=>p.status==="REVIEWED").length, cls:"bg-yellow-50 border-yellow-200 text-yellow-700" },
             { label:"Investigating", count:persons.filter(p=>p.status==="UNDER_INVESTIGATION").length, cls:"bg-blue-50 border-blue-200 text-blue-700" },
             { label:"Found", count:persons.filter(p=>p.status==="FOUND_SAFE"||p.status==="FOUND_DECEASED").length, cls:"bg-green-50 border-green-200 text-green-700" },
           ].map((s,i) => (

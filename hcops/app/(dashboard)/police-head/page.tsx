@@ -84,7 +84,7 @@ export default function PoliceHeadDashboard() {
     { label: "Total Active Cases", value: stats.openCases, trend: "up" as const, trendValue: "This Week", icon: FolderOpen, color: "blue" as const },
     { label: "Pending Closure", value: stats.pendingClosure, trend: "neutral" as const, trendValue: "Awaiting Review", icon: CheckSquare, color: "yellow" as const },
     { label: "Officers on Duty", value: stats.activeEmployees, trend: "up" as const, trendValue: "From Last Shift", icon: Users, color: "green" as const },
-    { label: "Pending Reports", value: stats.pendingReports, trend: "down" as const, trendValue: "From Yesterday", icon: AlertTriangle, color: "pink" as const },
+    { label: "Preventive Handoffs", value: stats.crimeAwaitingAssignment + stats.missingAwaitingAssignment + stats.nominationsAwaitingHead, trend: "neutral" as const, trendValue: "Ready for Head Review", icon: AlertTriangle, color: "pink" as const },
   ];
 
   const tickColor = "var(--slate)";

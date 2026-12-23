@@ -69,6 +69,18 @@ class MissingPersonServiceTest {
     }
 
     @Test
+    void policeHeadCannotSkipPreventiveReviewForNewReport() {
+        User head = user(1L, Role.POLICE_HEAD);
+        MissingPerson report = report();
+        when(missingPersonRepository.findById(7L)).thenReturn(Optional.of(report));
+
+        assertThrows(ValidationException.class, () -> missingPersonService.updateStatus(
+                7L, MissingPerson.ReportStatus.REVIEWED, null, head));
+        verify(missingPersonRepository, org.mockito.Mockito.never()).save(any());
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
     void assignedDetectiveCanUpdateStatusAndNotifyReporter() {
         User detective = user(2L, Role.DETECTIVE);
         MissingPerson report = report();

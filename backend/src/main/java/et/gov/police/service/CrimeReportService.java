@@ -216,6 +216,9 @@ public class CrimeReportService {
             throw new ValidationException("Only Preventive officers or the Police Head can update this report.");
         }
         CrimeReport report = getReportById(id);
+        if (report.getStatus() == CrimeReport.ReportStatus.PENDING) {
+            throw new ValidationException("Preventive must review the crime report before the Police Head can act.");
+        }
         report.setStatus(status);
         if (notes != null) {
             report.setOfficerNotes(notes);
