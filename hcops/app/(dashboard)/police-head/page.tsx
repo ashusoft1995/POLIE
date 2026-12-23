@@ -143,10 +143,22 @@ export default function PoliceHeadDashboard() {
                 className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
               >
                 <FileSearch size={15} />
-                <LocalizedText text="Crime Reports" />
-                {stats.pendingReports > 0 && (
+                <LocalizedText text="Crime Reports Awaiting Assignment" />
+                {stats.crimeAwaitingAssignment > 0 && (
                   <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                    {stats.pendingReports}
+                    {stats.crimeAwaitingAssignment}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href="/police-head/missing-persons"
+                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+              >
+                <AlertTriangle size={15} />
+                <LocalizedText text="Missing Persons Awaiting Assignment" />
+                {stats.missingAwaitingAssignment > 0 && (
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {stats.missingAwaitingAssignment}
                   </span>
                 )}
               </Link>

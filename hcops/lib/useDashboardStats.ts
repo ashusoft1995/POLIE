@@ -12,6 +12,8 @@ export interface DashboardStats {
   pendingClosure:    number;
   closedCases:       number;
   pendingReports:    number;
+  crimeAwaitingAssignment: number;
+  missingAwaitingAssignment: number;
   urgentReports:     number;
   totalEmployees:    number;
   activeEmployees:   number;
@@ -26,7 +28,7 @@ export interface DashboardStats {
 
 const DEFAULT: DashboardStats = {
   totalCases:0, openCases:0, pendingCourt:0, pendingClosure:0, closedCases:0,
-  pendingReports:0, urgentReports:0,
+  pendingReports:0, crimeAwaitingAssignment:0, missingAwaitingAssignment:0, urgentReports:0,
   totalEmployees:0, activeEmployees:0, pendingLeave:0,
   totalTraffic:0, pendingTraffic:0,
   totalMissing:0, activeMissing:0,
@@ -61,6 +63,7 @@ export function useDashboardStats(): DashboardStats {
       if (reports.status === "fulfilled") {
         const r = reports.value as Record<string, unknown>[];
         s.pendingReports = r.filter(x => x.status === "PENDING").length;
+        s.crimeAwaitingAssignment = r.filter(x => x.status === "UNDER_REVIEW").length;
         s.urgentReports  = r.filter(x => x.isUrgent === true).length;
       }
       if (employees.status === "fulfilled") {
@@ -83,6 +86,7 @@ export function useDashboardStats(): DashboardStats {
         const m = missing.value as Record<string, unknown>[];
         s.totalMissing  = m.length;
         s.activeMissing = m.filter(x => x.status === "ACTIVE").length;
+        s.missingAwaitingAssignment = m.filter(x => x.status === "REVIEWED").length;
       }
       s.unavailableSources = [
         cases.status === "rejected" && "cases",
@@ -94,8 +98,12 @@ export function useDashboardStats(): DashboardStats {
       ].filter((source): source is string => Boolean(source));
       if (alive) setStats(s);
     }
-    load();
-    return () => { alive = false; };
+    void load();
+    const refreshInterval = window.setInterval(() => { void load(); }, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(refreshInterval);
+    };
   }, []);
 
   return stats;
