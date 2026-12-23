@@ -23,6 +23,10 @@ interface Referral {
   recommendedCharges: string;
   witnessDetails?: string;
   evidenceSummary?: string;
+  courtSubmissionReceipt?: string;
+  submittedByOfficerName?: string;
+  submittedByOfficerBadge?: string;
+  courtName?: string;
 }
 
 export default function PoliceHeadReferralsPage() {
@@ -38,6 +42,12 @@ export default function PoliceHeadReferralsPage() {
     approved: true,
     headRemarks: "",
     rejectionReason: "",
+  });
+  const [courtSubmission, setCourtSubmission] = useState({
+    courtSubmissionReceipt: "",
+    submittedByOfficerName: "",
+    submittedByOfficerBadge: "",
+    courtName: "",
   });
 
   const fetchReferrals = useCallback(async () => {
@@ -76,6 +86,32 @@ export default function PoliceHeadReferralsPage() {
       }
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Could not save the referral decision.", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCourtSubmission = async () => {
+    if (!selectedReferral) return;
+    if (Object.values(courtSubmission).some((value) => !value.trim())) {
+      showToast("Enter the court, receipt, and submitting officer details.", "error");
+      return;
+    }
+    setLoading(true);
+    try {
+      await courtReferralApi.submitToCourt(selectedReferral.id, courtSubmission);
+      showToast("Court submission recorded and case updated.", "success");
+      setIsModalOpen(false);
+      setCourtSubmission({
+        courtSubmissionReceipt: "",
+        submittedByOfficerName: "",
+        submittedByOfficerBadge: "",
+        courtName: "",
+      });
+      setFetching(true);
+      await fetchReferrals();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not record court submission.", "error");
     } finally {
       setLoading(false);
     }
@@ -390,6 +426,34 @@ export default function PoliceHeadReferralsPage() {
                   Reject
                 </button>
               </div>
+            )}
+            {selectedReferral.status === "APPROVED" && (
+              <div className="space-y-3 border-t border-gray-200 pt-4 dark:border-gray-700">
+                <h3 className="font-semibold text-gray-900 dark:text-white">Record Court Submission</h3>
+                {([
+                  ["courtName", "Court name"],
+                  ["courtSubmissionReceipt", "Court receipt number"],
+                  ["submittedByOfficerName", "Submitting officer name"],
+                  ["submittedByOfficerBadge", "Submitting officer badge"],
+                ] as const).map(([field, label]) => (
+                  <label key={field} className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    {label}
+                    <input
+                      value={courtSubmission[field]}
+                      onChange={(event) => setCourtSubmission((current) => ({ ...current, [field]: event.target.value }))}
+                      className="input mt-1 w-full"
+                    />
+                  </label>
+                ))}
+                <button type="button" disabled={loading} onClick={() => void handleCourtSubmission()} className="btn-primary w-full disabled:opacity-50">
+                  Record sent to court
+                </button>
+              </div>
+            )}
+            {selectedReferral.status === "SENT_TO_COURT" && (
+              <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
+                Submitted to {selectedReferral.courtName ?? "court"} · Receipt {selectedReferral.courtSubmissionReceipt ?? "recorded"}
+              </p>
             )}
           </div>
         )}

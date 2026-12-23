@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { FileText, Download, TrendingUp, AlertTriangle, RefreshCw, Eye, X, Search } from "lucide-react";
+import { FileText, Download, TrendingUp, AlertTriangle, RefreshCw, Eye, X, Search, CheckCircle2, XCircle } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import ToastContainer, { ToastMessage } from "@/components/ui/toast";
 import { crimeReportApi } from "@/lib/api-client";
@@ -40,6 +40,8 @@ export default function PreventiveReportsPage() {
   const [search, setSearch]     = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewItem, setViewItem] = useState<Report | null>(null);
+  const [reviewNotes, setReviewNotes] = useState("");
+  const [savingId, setSavingId] = useState<number | null>(null);
   const [toasts, setToasts]     = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string) =>
@@ -59,7 +61,24 @@ export default function PreventiveReportsPage() {
     }
   }, [addToast]);
 
-  useEffect(() => { fetchReports(); }, [fetchReports]);
+  useEffect(() => { void Promise.resolve().then(fetchReports); }, [fetchReports]);
+
+  async function reviewReport(report: Report, status: "UNDER_REVIEW" | "REJECTED") {
+    setSavingId(report.id);
+    try {
+      const updated = await crimeReportApi.updateStatus(report.id, status, reviewNotes);
+      setReports((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setViewItem(updated);
+      setReviewNotes("");
+      addToast("success", status === "UNDER_REVIEW"
+        ? "Report reviewed and sent to the Police Head for detective assignment."
+        : "Report rejected.");
+    } catch (error) {
+      addToast("error", error instanceof Error ? error.message : "Could not update report review.");
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   function handleDownload(rep: Report) {
     const rows = [
@@ -213,6 +232,15 @@ export default function PreventiveReportsPage() {
                         className="flex min-h-10 items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--slate)] hover:border-[var(--green)] hover:text-[var(--green)] transition-colors">
                         <Download size={13} /> Download
                       </motion.button>
+                      {rep.status === "PENDING" && (
+                        <button
+                          type="button"
+                          onClick={() => { setViewItem(rep); setReviewNotes(""); }}
+                          className="flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--green)] px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          Review
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -266,6 +294,37 @@ export default function PreventiveReportsPage() {
               </div>
             )}
             <CitizenEvidenceGallery images={viewItem.evidenceImages} />
+            {viewItem.status === "PENDING" && (
+              <div className="mt-3 space-y-2">
+                <label className="block text-xs font-semibold text-[var(--slate)]">
+                  Review notes for the Police Head
+                  <textarea
+                    value={reviewNotes}
+                    onChange={(event) => setReviewNotes(event.target.value)}
+                    className="input mt-1 w-full"
+                    rows={3}
+                  />
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={savingId === viewItem.id}
+                    onClick={() => void reviewReport(viewItem, "UNDER_REVIEW")}
+                    className="btn-primary flex-1 disabled:opacity-50"
+                  >
+                    <CheckCircle2 size={14} /> Send to Police Head
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingId === viewItem.id || !reviewNotes.trim()}
+                    onClick={() => void reviewReport(viewItem, "REJECTED")}
+                    className="flex-1 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-50"
+                  >
+                    <XCircle size={14} /> Reject
+                  </button>
+                </div>
+              </div>
+            )}
           </motion.div>
         </div>
       )}

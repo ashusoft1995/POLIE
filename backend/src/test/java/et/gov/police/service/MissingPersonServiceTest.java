@@ -39,6 +39,7 @@ class MissingPersonServiceTest {
         User detective = user(2L, Role.DETECTIVE);
         detective.setFullName("Detective Example");
         MissingPerson report = report();
+        report.setStatus(MissingPerson.ReportStatus.REVIEWED);
         when(missingPersonRepository.findById(7L)).thenReturn(Optional.of(report));
         when(userRepository.findById(2L)).thenReturn(Optional.of(detective));
         when(missingPersonRepository.save(report)).thenReturn(report);
@@ -51,6 +52,20 @@ class MissingPersonServiceTest {
                 "citizen@example.com", "Citizen", "Missing person report update",
                 "Missing person report update",
                 "Your report MIS-7 was assigned to Detective Detective Example for investigation.");
+    }
+
+    @Test
+    void preventiveCanReviewNewReportBeforePoliceHeadAssignment() {
+        User preventive = user(4L, Role.PREVENTIVE);
+        MissingPerson report = report();
+        when(missingPersonRepository.findById(7L)).thenReturn(Optional.of(report));
+        when(missingPersonRepository.save(report)).thenReturn(report);
+
+        MissingPerson reviewed = missingPersonService.updateStatus(
+                7L, MissingPerson.ReportStatus.REVIEWED, null, preventive);
+
+        assertEquals(MissingPerson.ReportStatus.REVIEWED, reviewed.getStatus());
+        verify(missingPersonRepository).save(report);
     }
 
     @Test

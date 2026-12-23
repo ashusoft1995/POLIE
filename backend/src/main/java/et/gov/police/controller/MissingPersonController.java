@@ -84,7 +84,7 @@ public class MissingPersonController {
     }
     
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'DETECTIVE')")
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'DETECTIVE', 'PREVENTIVE')")
     public ResponseEntity<ApiResponse<MissingPerson>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,

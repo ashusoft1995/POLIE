@@ -90,6 +90,8 @@ public class MissingPerson {
     
     public enum ReportStatus {
         ACTIVE,
+        REVIEWED,
+        REJECTED,
         UNDER_INVESTIGATION,
         FOUND_SAFE,
         FOUND_DECEASED,

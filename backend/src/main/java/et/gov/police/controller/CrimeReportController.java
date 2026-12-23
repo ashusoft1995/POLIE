@@ -92,14 +92,15 @@ public class CrimeReportController {
     }
     
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasRole('POLICE_HEAD')")
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'PREVENTIVE')")
     public ResponseEntity<ApiResponse<CrimeReport>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,
-            @RequestParam(required = false) String notes) {
+            @RequestParam(required = false) String notes,
+            @AuthenticationPrincipal UserDetailsImpl principal) {
         try {
             CrimeReport report = crimeReportService.updateStatus(
-                    id, CrimeReport.ReportStatus.valueOf(status.toUpperCase()), notes);
+                    id, CrimeReport.ReportStatus.valueOf(status.toUpperCase()), notes, principal.getUser());
             return ResponseEntity.ok(new ApiResponse<>(true, "Status updated successfully", report));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, e.getMessage(), null));

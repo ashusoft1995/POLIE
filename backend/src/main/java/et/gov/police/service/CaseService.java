@@ -74,6 +74,9 @@ public class CaseService {
         User detective = getDetective(request.getAssignedDetectiveId());
         User createdBy = userRepository.findById(createdById)
                 .orElseThrow(() -> new ResourceNotFoundException("Creating officer not found"));
+        if (createdBy.getRole() != Role.POLICE_HEAD || !createdBy.isEnabled()) {
+            throw new ValidationException("Only an active Police Head can assign a case to a detective.");
+        }
         Case.CaseType caseType = parseEnum(
                 request.getCaseType(), Case.CaseType.class, "Invalid case type");
         Case.CasePriority priority = request.getPriority() == null || request.getPriority().isBlank()
@@ -102,6 +105,9 @@ public class CaseService {
                 notifyDetective(reassigned, "Case reassigned",
                         "Case " + reassigned.getCaseNumber() + " was reassigned to you.");
                 return reassigned;
+            }
+            if (report.getStatus() != CrimeReport.ReportStatus.UNDER_REVIEW) {
+                throw new ValidationException("Preventive must review the crime report before it can be assigned.");
             }
         }
 

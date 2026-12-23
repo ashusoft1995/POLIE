@@ -50,9 +50,9 @@ class CaseServiceTest {
     @Test
     void createsAndAssignsCaseLinkedToCrimeReport() {
         User detective = user(2L, Role.DETECTIVE);
-        User creator = user(1L, Role.PREVENTIVE);
+        User creator = user(1L, Role.POLICE_HEAD);
         CrimeReport report = new CrimeReport();
-        report.setStatus(CrimeReport.ReportStatus.PENDING);
+        report.setStatus(CrimeReport.ReportStatus.UNDER_REVIEW);
 
         when(userRepository.findById(2L)).thenReturn(Optional.of(detective));
         when(userRepository.findById(1L)).thenReturn(Optional.of(creator));
@@ -74,7 +74,7 @@ class CaseServiceTest {
     @Test
     void reassignsExistingCaseInsteadOfCreatingDuplicate() {
         User detective = user(2L, Role.DETECTIVE);
-        User creator = user(1L, Role.PREVENTIVE);
+        User creator = user(1L, Role.POLICE_HEAD);
         CrimeReport report = new CrimeReport();
         report.setStatus(CrimeReport.ReportStatus.ASSIGNED);
         Case existing = new Case();

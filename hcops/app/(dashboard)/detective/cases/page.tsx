@@ -1,11 +1,11 @@
 ﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, Eye, FileText, Clock, AlertTriangle, CheckCircle2, XCircle, MapPin, RefreshCw, X, FileText as InfoIcon } from "lucide-react";
+import { Search, Eye, FileText, Clock, AlertTriangle, CheckCircle2, XCircle, MapPin, RefreshCw, X } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import { useToast } from "@/lib/hooks/useToast";
 import ToastContainer from "@/components/ui/toast";
-import { casesApi } from "@/lib/api-client";
+import { casesApi, criminalRecordsApi } from "@/lib/api-client";
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "badge-yellow",
@@ -44,6 +44,9 @@ export default function DetectiveCasesPage() {
   const [viewCase, setViewCase] = useState<any | null>(null);
   const [statusDraft, setStatusDraft] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
+  const [suspectName, setSuspectName] = useState("");
+  const [suspectAliases, setSuspectAliases] = useState("");
+  const [savingCriminal, setSavingCriminal] = useState(false);
   const { toasts, addToast, removeToast } = useToast();
 
   const fetchCases = useCallback(async () => {
@@ -68,7 +71,7 @@ export default function DetectiveCasesPage() {
   }, [addToast]);
 
   useEffect(() => {
-    fetchCases();
+    void Promise.resolve().then(fetchCases);
   }, [fetchCases]);
 
   async function saveCaseStatus() {
@@ -83,6 +86,29 @@ export default function DetectiveCasesPage() {
       addToast(error instanceof Error ? error.message : "Could not update case status.", "error");
     } finally {
       setSavingStatus(false);
+    }
+  }
+
+  async function registerCriminal() {
+    if (!viewCase || !suspectName.trim()) return;
+    setSavingCriminal(true);
+    try {
+      await criminalRecordsApi.create({
+        fullName: suspectName.trim(),
+        aliases: suspectAliases.trim() || null,
+        offence: viewCase.caseType || viewCase.crimeType || "OTHER",
+        caseNumber: viewCase.caseNumber,
+        status: "UNDER_INVESTIGATION",
+        lastKnownAddress: viewCase.location || null,
+        notes: `Registered from detective case ${viewCase.caseNumber}.`,
+      });
+      setSuspectName("");
+      setSuspectAliases("");
+      addToast("Suspect registered in the criminal records database.", "success");
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : "Could not register the suspect.", "error");
+    } finally {
+      setSavingCriminal(false);
     }
   }
 
@@ -385,6 +411,28 @@ export default function DetectiveCasesPage() {
                 <p className="text-xs text-[var(--charcoal)] leading-relaxed">
                   {viewCase.description}
                 </p>
+              </div>
+            )}
+
+            {viewCase.status !== "CLOSED_SOLVED" && viewCase.status !== "CLOSED_UNSOLVED" && (
+              <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-4">
+                <h4 className="text-sm font-bold text-[var(--navy)]">Register a person in the criminal database</h4>
+                <label className="block text-xs font-semibold text-[var(--slate)]">
+                  Suspect full name
+                  <input value={suspectName} onChange={(event) => setSuspectName(event.target.value)} className="input mt-1 w-full" />
+                </label>
+                <label className="block text-xs font-semibold text-[var(--slate)]">
+                  Aliases (optional)
+                  <input value={suspectAliases} onChange={(event) => setSuspectAliases(event.target.value)} className="input mt-1 w-full" />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void registerCriminal()}
+                  disabled={savingCriminal || !suspectName.trim()}
+                  className="btn-primary disabled:opacity-50"
+                >
+                  {savingCriminal ? "Registering…" : "Register criminal"}
+                </button>
               </div>
             )}
 

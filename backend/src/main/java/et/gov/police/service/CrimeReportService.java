@@ -143,6 +143,9 @@ public class CrimeReportService {
 
     public CrimeReport approveReport(Long id, String notes) {
         CrimeReport report = getReportById(id);
+        if (report.getStatus() != CrimeReport.ReportStatus.UNDER_REVIEW) {
+            throw new ValidationException("Only reports reviewed by Preventive can be approved for assignment.");
+        }
         report.setStatus(CrimeReport.ReportStatus.UNDER_REVIEW);
         if (notes != null) {
             report.setOfficerNotes(notes);
@@ -155,6 +158,9 @@ public class CrimeReportService {
 
     public CrimeReport rejectReport(Long id, String reason) {
         CrimeReport report = getReportById(id);
+        if (report.getStatus() != CrimeReport.ReportStatus.UNDER_REVIEW) {
+            throw new ValidationException("Only reports reviewed by Preventive can be rejected by the Police Head.");
+        }
         report.setStatus(CrimeReport.ReportStatus.REJECTED);
         report.setOfficerNotes(reason);
         CrimeReport saved = crimeReportRepository.save(report);
@@ -166,6 +172,9 @@ public class CrimeReportService {
 
     public CrimeReport assignOfficer(Long reportId, Long officerId) {
         CrimeReport report = getReportById(reportId);
+        if (report.getStatus() != CrimeReport.ReportStatus.UNDER_REVIEW) {
+            throw new ValidationException("Preventive must review the crime report before it can be assigned.");
+        }
         User officer = userRepository.findById(officerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Officer not found"));
         if (officer.getRole() != et.gov.police.model.Role.DETECTIVE || !officer.isEnabled()) {
@@ -181,7 +190,31 @@ public class CrimeReportService {
         return saved;
     }
 
-    public CrimeReport updateStatus(Long id, CrimeReport.ReportStatus status, String notes) {
+    public CrimeReport updateStatus(Long id, CrimeReport.ReportStatus status, String notes, User updatedBy) {
+        if (updatedBy == null || !updatedBy.isEnabled()) {
+            throw new ValidationException("An active Preventive Officer or Police Head is required.");
+        }
+        if (updatedBy.getRole() == et.gov.police.model.Role.PREVENTIVE) {
+            if (status != CrimeReport.ReportStatus.UNDER_REVIEW
+                    && status != CrimeReport.ReportStatus.REJECTED) {
+                throw new ValidationException("Preventive officers can only review or reject new crime reports.");
+            }
+            CrimeReport report = getReportById(id);
+            if (report.getStatus() != CrimeReport.ReportStatus.PENDING) {
+                throw new ValidationException("Only pending crime reports can be reviewed by Preventive.");
+            }
+            report.setStatus(status);
+            if (notes != null) report.setOfficerNotes(notes.trim());
+            CrimeReport saved = crimeReportRepository.save(report);
+            sendStatusNotification(saved, "Crime report update",
+                    status == CrimeReport.ReportStatus.REJECTED
+                            ? "Your report " + saved.getCaseNumber() + " was rejected."
+                            : "Your report " + saved.getCaseNumber() + " was reviewed and sent to the Police Head.");
+            return saved;
+        }
+        if (updatedBy.getRole() != et.gov.police.model.Role.POLICE_HEAD) {
+            throw new ValidationException("Only Preventive officers or the Police Head can update this report.");
+        }
         CrimeReport report = getReportById(id);
         report.setStatus(status);
         if (notes != null) {

@@ -28,6 +28,7 @@ public class CaseController {
     }
     
     @PostMapping
+    @PreAuthorize("hasRole('POLICE_HEAD')")
     public ResponseEntity<ApiResponse<Case>> createCase(
             @RequestBody CaseRequest request,
             Authentication authentication) {

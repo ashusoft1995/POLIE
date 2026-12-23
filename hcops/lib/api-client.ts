@@ -342,6 +342,8 @@ export const courtReferralApi = {
   getAll:   ()                            => api.get<any[]>("/api/court-referrals"),
   submit:   (body: any)                   => api.post<any>("/api/court-referrals", body),
   approve:  (id: number, body: any)       => api.put<any>(`/api/court-referrals/${id}/approve`, body),
+  submitToCourt: (id: number, body: { courtSubmissionReceipt: string; submittedByOfficerName: string; submittedByOfficerBadge: string; courtName: string }) =>
+    api.put<any>(`/api/court-referrals/${id}/submit-to-court`, body),
 };
 
 // Auth

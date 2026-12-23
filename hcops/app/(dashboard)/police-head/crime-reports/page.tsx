@@ -86,8 +86,10 @@ export default function PoliceHeadCrimeReportsPage() {
   }, []);
 
   useEffect(() => {
-    fetchReports();
-    fetchDetectives();
+    void Promise.resolve().then(() => {
+      fetchReports();
+      fetchDetectives();
+    });
   }, [fetchReports, fetchDetectives]);
 
   const filtered = reports.filter(r => {
@@ -116,29 +118,24 @@ export default function PoliceHeadCrimeReportsPage() {
 
   async function handleAction() {
     if (!actionReport || !actionType) return;
+    if (actionType === "approve" && !selectedDetective) {
+      addToast("error", "Select a detective before assigning this report.");
+      return;
+    }
     setSubmitting(true);
     try {
       if (actionType === "approve") {
-        // 1. Approve the report (status → UNDER_REVIEW)
-        await crimeReportApi.approve(actionReport.id, notes || undefined);
-
-        // 2. Auto-create a case linked to this report if a detective was selected
-        if (selectedDetective) {
-          const caseType = mapCrimeTypeToCase(actionReport.crimeType);
-          await casesApi.create({
-            title:               `Case: ${actionReport.crimeType} — ${actionReport.incidentLocation}`,
-            caseType,
-            description:         actionReport.description,
-            priority:            actionReport.isUrgent ? "HIGH" : "MEDIUM",
-            location:            actionReport.incidentLocation,
-            incidentDate:        actionReport.incidentDate,
-            assignedDetectiveId: Number(selectedDetective),
-            crimeReportId:       actionReport.id,
-          });
-          addToast("success", "Report approved and case created for detective.");
-        } else {
-          addToast("success", "Report approved. Assign a detective to create a case.");
-        }
+        await casesApi.create({
+          title: `Case: ${actionReport.crimeType} — ${actionReport.incidentLocation}`,
+          caseType: mapCrimeTypeToCase(actionReport.crimeType),
+          description: notes.trim() || actionReport.description,
+          priority: actionReport.isUrgent ? "HIGH" : "MEDIUM",
+          location: actionReport.incidentLocation,
+          incidentDate: actionReport.incidentDate,
+          assignedDetectiveId: Number(selectedDetective),
+          crimeReportId: actionReport.id,
+        });
+        addToast("success", "Report approved and assigned to detective.");
       } else {
         await crimeReportApi.reject(actionReport.id, notes || undefined);
         addToast("info", "Report rejected.");
@@ -170,7 +167,7 @@ export default function PoliceHeadCrimeReportsPage() {
 
   const counts = {
     total:      reports.length,
-    pending:    reports.filter(r => r.status === "PENDING").length,
+    pending:    reports.filter(r => r.status === "UNDER_REVIEW").length,
     approved:   reports.filter(r => ["UNDER_REVIEW", "ASSIGNED", "INVESTIGATING", "PENDING_COURT"].includes(r.status)).length,
     rejected:   reports.filter(r => r.status === "REJECTED").length,
   };
@@ -318,7 +315,7 @@ export default function PoliceHeadCrimeReportsPage() {
                         >
                           <Eye size={15} />
                         </button>
-                        {r.status === "PENDING" && (
+                        {r.status === "UNDER_REVIEW" && (
                           <>
                             <button
                               onClick={() => openAction(r, "approve")}
@@ -443,13 +440,13 @@ export default function PoliceHeadCrimeReportsPage() {
                 </div>
               )}
 
-              {viewReport.status === "PENDING" && (
+              {viewReport.status === "UNDER_REVIEW" && (
                 <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--border)]">
                   <button
                     onClick={() => { setViewReport(null); openAction(viewReport, "approve"); }}
                     className="flex-1 btn-primary text-sm"
                   >
-                    <CheckCircle2 size={14} /> Approve
+                    <CheckCircle2 size={14} /> Assign Detective
                   </button>
                   <button
                     onClick={() => { setViewReport(null); openAction(viewReport, "reject"); }}
@@ -502,14 +499,14 @@ export default function PoliceHeadCrimeReportsPage() {
               {actionType === "approve" && (
                 <div className="mb-4">
                   <label className="block text-xs font-semibold text-[var(--charcoal)] mb-1.5">
-                    Assign Detective <span className="text-[var(--muted)] font-normal">(optional — creates case automatically)</span>
+                    Assign Detective <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={selectedDetective}
                     onChange={e => setSelectedDetective(e.target.value ? Number(e.target.value) : "")}
                     className="input text-sm w-full"
                   >
-                    <option value="">No assignment yet</option>
+                    <option value="">Select a detective…</option>
                     {detectives.map((d: any) => (
                       <option key={d.id} value={d.id}>
                         {d.fullName ?? `${d.firstName} ${d.lastName}`} — {d.badgeNumber ?? d.employeeId ?? ""}
@@ -542,7 +539,7 @@ export default function PoliceHeadCrimeReportsPage() {
                 </button>
                 <button
                   onClick={handleAction}
-                  disabled={submitting}
+                  disabled={submitting || (actionType === "approve" && !selectedDetective)}
                   className={`flex-1 py-2 px-4 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 ${
                     actionType === "approve"
                       ? "bg-[var(--green)] hover:bg-[var(--green-dark)]"

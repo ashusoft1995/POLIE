@@ -89,6 +89,9 @@ public class MissingPersonService {
         if (officer.getRole() != Role.DETECTIVE || !officer.isEnabled()) {
             throw new ValidationException("The selected user is not an active detective.");
         }
+        if (person.getStatus() != MissingPerson.ReportStatus.REVIEWED) {
+            throw new ValidationException("Only reports reviewed by Preventive can be assigned to a detective.");
+        }
         person.setAssignedOfficer(officer);
         person.setAssignedAt(LocalDateTime.now());
         person.setStatus(MissingPerson.ReportStatus.UNDER_INVESTIGATION);
@@ -108,13 +111,22 @@ public class MissingPersonService {
             throw new ValidationException("An active Police Head or assigned Detective is required.");
         }
         MissingPerson person = getReportById(id);
-        if (updatedBy.getRole() == Role.DETECTIVE
+        if (updatedBy.getRole() == Role.PREVENTIVE) {
+            if (status != MissingPerson.ReportStatus.REVIEWED
+                    && status != MissingPerson.ReportStatus.REJECTED) {
+                throw new ValidationException("Preventive officers can only review or reject new missing-person reports.");
+            }
+            if (person.getStatus() != MissingPerson.ReportStatus.ACTIVE) {
+                throw new ValidationException("Only new missing-person reports can be reviewed by Preventive.");
+            }
+        } else if (updatedBy.getRole() == Role.DETECTIVE
                 && (person.getAssignedOfficer() == null
-                || !person.getAssignedOfficer().getId().equals(updatedBy.getId()))) {
+                || !Objects.equals(person.getAssignedOfficer().getId(), updatedBy.getId()))) {
             throw new ValidationException("Only the assigned detective can update this report.");
         }
-        if (updatedBy.getRole() != Role.POLICE_HEAD && updatedBy.getRole() != Role.DETECTIVE) {
-            throw new ValidationException("Only the Police Head or assigned detective can update this report.");
+        if (updatedBy.getRole() != Role.POLICE_HEAD && updatedBy.getRole() != Role.DETECTIVE
+                && updatedBy.getRole() != Role.PREVENTIVE) {
+            throw new ValidationException("Only Preventive, the Police Head, or the assigned detective can update this report.");
         }
         boolean statusChanged = person.getStatus() != status;
         person.setStatus(status);

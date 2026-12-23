@@ -28,7 +28,7 @@ interface DetectiveOption {
   username?: string;
 }
 
-const REPORT_STATUSES = ["ACTIVE", "UNDER_INVESTIGATION", "FOUND_SAFE", "FOUND_DECEASED", "CLOSED"];
+const REPORT_STATUSES = ["ACTIVE", "REVIEWED", "REJECTED", "UNDER_INVESTIGATION", "FOUND_SAFE", "FOUND_DECEASED", "CLOSED"];
 
 export default function MissingPersonsPage() {
   const [persons, setPersons]       = useState<MissingPersonRecord[]>([]);
@@ -162,9 +162,10 @@ export default function MissingPersonsPage() {
                   <select
                     value={p.assignedOfficer?.id ?? ""}
                     onChange={(event) => void assignDetective(p, event.target.value)}
+                    disabled={p.status !== "REVIEWED"}
                     className="input mt-1 w-full"
                   >
-                    <option value="">Assign detective…</option>
+                    <option value="">{p.status === "REVIEWED" ? "Assign detective…" : "Awaiting Preventive review"}</option>
                     {detectives.map((detective) => (
                       <option key={detective.id} value={detective.id}>{detective.fullName ?? detective.username}</option>
                     ))}
