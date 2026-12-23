@@ -30,6 +30,9 @@ interface MissingPersonNotificationReport {
   status: string;
   missingPersonName: string;
   reportedAt: string;
+  physicalDescription?: string | null;
+  circumstances?: string | null;
+  isCritical?: boolean;
 }
 
 interface TrafficReportNotificationRecord {
@@ -41,6 +44,18 @@ interface TrafficReportNotificationRecord {
   submittedAt: string;
   injuredCount?: number;
   fatalitiesCount?: number;
+  description?: string;
+}
+
+interface CrimeReportNotificationRecord {
+  id: number;
+  status: string;
+  crimeType: string;
+  incidentLocation: string;
+  citizenNumber?: string | null;
+  submittedAt: string;
+  isUrgent?: boolean;
+  description?: string;
 }
 
 interface CaseAssignmentNotificationRecord {
@@ -243,8 +258,8 @@ export default function DashboardHeader({
     }
 
     const canSeeStaffApprovals = role === "POLICE_HEAD";
-    const canSeeCrimeReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
-    const canSeeMissingReports = role === "POLICE_HEAD" || role === "DETECTIVE";
+    const canSeeCrimeReports = role === "POLICE_HEAD" || role === "PREVENTIVE";
+    const canSeeMissingReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
     const canSeeTrafficReports = role === "POLICE_HEAD" || role === "TRAFFIC";
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
@@ -301,9 +316,21 @@ export default function DashboardHeader({
     }
     if (canSeeCrimeReports) {
       try {
-        const reports = await crimeReportApi.getByStatus("PENDING");
-        reports.slice(0, 3).forEach((r: any) => {
-          items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${r.id}` : role === "PREVENTIVE" ? `/preventive/reports` : `/detective` });
+        const status = role === "POLICE_HEAD" ? "UNDER_REVIEW" : "PENDING";
+        const reports = await crimeReportApi.getByStatus(status) as CrimeReportNotificationRecord[];
+        reports.slice(0, 3).forEach((report) => {
+          const pendingAssignment = role === "POLICE_HEAD";
+          const summary = `${report.crimeType.replace(/_/g, " ")} at ${report.incidentLocation} (Citizen ID ${report.citizenNumber ?? "Unlinked"}).`;
+          items.push({
+            id: `cr-${report.id}-${report.status}`,
+            title: pendingAssignment ? "Crime Report Awaiting Assignment" : "New Crime Report",
+            body: `${summary}${report.description ? ` ${report.description}` : ""}`,
+            time: timeAgo(report.submittedAt),
+            read: false,
+            color: report.isUrgent ? "pink" : "yellow",
+            icon: FileText,
+            href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${report.id}` : role === "PREVENTIVE" ? "/preventive/reports" : "/detective",
+          });
         });
       } catch (error) {
         console.error("Could not load crime report notifications.", error);
@@ -321,12 +348,12 @@ export default function DashboardHeader({
           items.push({
             id: `traffic-${report.id}`,
             title: "New Traffic Report",
-            body: `${report.reportNumber}: ${incident} at ${report.location}${impact ? ` (${impact})` : ""}.`,
+            body: `${report.reportNumber}: ${incident} at ${report.location}${impact ? ` (${impact})` : ""}.${report.description ? ` ${report.description}` : ""}`,
             time: timeAgo(report.submittedAt),
             read: false,
             color: report.fatalitiesCount ? "pink" : "yellow",
             icon: AlertTriangle,
-            href: "/traffic/reports",
+            href: role === "POLICE_HEAD" ? "/police-head/traffic-reports" : "/traffic/reports",
           });
         });
       } catch (error) {
@@ -336,22 +363,24 @@ export default function DashboardHeader({
     if (canSeeMissingReports) {
       try {
         const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
-        const reports: MissingPersonNotificationReport[] = role === "POLICE_HEAD"
+        const reports: MissingPersonNotificationReport[] = role === "POLICE_HEAD" || role === "PREVENTIVE"
           ? await missingPersonApi.getAll()
           : user.id ? await missingPersonApi.getByOfficer(Number(user.id)) : [];
         reports
-          .filter((report) => role === "DETECTIVE" || report.status === "ACTIVE")
+          .filter((report) => role === "DETECTIVE"
+            || (role === "PREVENTIVE" && report.status === "ACTIVE")
+            || (role === "POLICE_HEAD" && report.status === "REVIEWED"))
           .slice(0, 3)
           .forEach((report) => {
             items.push({
               id: `missing-${report.id}-${report.status}`,
-              title: role === "POLICE_HEAD" ? "New Missing-Person Report" : "Missing-Person Assignment",
-              body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.`,
+              title: role === "POLICE_HEAD" ? "Missing-Person Report Awaiting Assignment" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
+              body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.${report.isCritical ? " Critical report." : ""}${report.physicalDescription ? ` ${report.physicalDescription}` : ""}${report.circumstances ? ` ${report.circumstances}` : ""}`,
               time: timeAgo(report.reportedAt),
               read: false,
-              color: "yellow",
+              color: report.isCritical ? "pink" : "yellow",
               icon: AlertTriangle,
-              href: role === "POLICE_HEAD" ? "/police-head/missing-persons" : "/detective/missing-persons",
+              href: role === "POLICE_HEAD" ? "/police-head/missing-persons" : role === "PREVENTIVE" ? "/preventive/missing-persons" : "/detective/missing-persons",
             });
           });
       } catch (error) {

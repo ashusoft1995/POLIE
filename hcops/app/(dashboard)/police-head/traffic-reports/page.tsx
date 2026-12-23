@@ -12,6 +12,13 @@ interface TrafficReport {
   incidentDate: string;
   description: string;
   status: string;
+  vehiclePlateNumber?: string;
+  vehicleType?: string;
+  vehicleColor?: string;
+  driverDescription?: string;
+  injuredCount?: number;
+  fatalitiesCount?: number;
+  policeNotified?: boolean;
   assignedOfficer?: { id: number; fullName?: string } | null;
 }
 
@@ -88,6 +95,11 @@ export default function PoliceHeadTrafficReportsPage() {
                   </div>
                   <p className="text-xs text-[var(--muted)]">{report.reportNumber} · {report.incidentDate?.split("T")[0] ?? "—"}</p>
                   <p className="mt-2 text-sm text-[var(--slate)]">{report.description}</p>
+                  <div className="mt-3 grid gap-2 text-xs text-[var(--slate)] sm:grid-cols-2">
+                    <p>Vehicle: {[report.vehicleColor, report.vehicleType, report.vehiclePlateNumber].filter(Boolean).join(" · ") || "Not provided"}</p>
+                    <p>Injured: {report.injuredCount ?? 0} · Fatalities: {report.fatalitiesCount ?? 0} · Police notified: {report.policeNotified ? "Yes" : "No"}</p>
+                    {report.driverDescription && <p className="sm:col-span-2">Driver description: {report.driverDescription}</p>}
+                  </div>
                 </div>
               </div>
               <label className="block text-xs font-semibold text-[var(--slate)]">

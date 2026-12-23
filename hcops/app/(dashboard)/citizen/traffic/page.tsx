@@ -26,9 +26,12 @@ const initialValues = {
   reporterEmail: "",
   incidentType: "",
   vehicleType: "",
+  vehicleColor: "",
   licensePlate: "",
   driverDescription: "",
-  injuriesFlag: false,
+  injuredCount: "0",
+  fatalitiesCount: "0",
+  policeNotified: false,
   description: "",
   incidentLocation: "",
   incidentDate: "",
@@ -42,7 +45,9 @@ const validationRules = {
   vehicleType: (v: string) => !v ? "Vehicle type is required" : null,
   licensePlate: (v: string) => !v.trim() ? "License plate is required" : null,
   driverDescription: (v: string) => !v.trim() ? "Driver description is required" : null,
-  injuriesFlag: () => null,
+  injuredCount: (v: string) => !Number.isInteger(Number(v)) || Number(v) < 0 ? "Enter a valid injury count" : null,
+  fatalitiesCount: (v: string) => !Number.isInteger(Number(v)) || Number(v) < 0 ? "Enter a valid fatality count" : null,
+  policeNotified: () => null,
   description: (v: string) => !v || v.trim().length < 30 ? "Please describe the incident (min 30 chars)" : null,
   incidentLocation: (v: string) => !v ? "Location is required" : null,
   incidentDate: (v: string) => {
@@ -55,7 +60,7 @@ const validationRules = {
 
 const stepFields: Array<Array<keyof typeof initialValues>> = [
   ["reporterName", "reporterPhone", "reporterEmail"],
-  ["incidentType", "vehicleType", "licensePlate", "driverDescription", "injuriesFlag", "description", "incidentLocation", "incidentDate"],
+  ["incidentType", "vehicleType", "vehicleColor", "licensePlate", "driverDescription", "injuredCount", "fatalitiesCount", "policeNotified", "description", "incidentLocation", "incidentDate"],
   [],
 ];
 
@@ -142,12 +147,15 @@ export default function TrafficPage() {
       reporterEmail: data.reporterEmail,
       incidentType: data.incidentType,
       vehicleType: data.vehicleType,
+      vehicleColor: data.vehicleColor,
       vehiclePlateNumber: data.licensePlate,
       driverDescription: data.driverDescription,
       description: data.description,
       location: data.incidentLocation,
       incidentDate: data.incidentDate.length === 16 ? `${data.incidentDate}:00` : data.incidentDate,
-      injuredCount: data.injuriesFlag ? 1 : 0,
+      injuredCount: Number(data.injuredCount),
+      fatalitiesCount: Number(data.fatalitiesCount),
+      policeNotified: data.policeNotified,
       evidenceImages: evidenceImages.map(({ fileName, contentType, dataUrl }) => ({
         fileName,
         contentType,
@@ -277,11 +285,14 @@ export default function TrafficPage() {
               <option>Truck</option>
               <option>Bus</option>
             </FormSelect>
+            <FormInput label="Vehicle Color (optional)" value={values.vehicleColor} onChange={(e) => setFieldValue("vehicleColor", e.target.value)} />
             <FormInput label="License Plate" required value={values.licensePlate} onChange={(e) => setFieldValue("licensePlate", e.target.value)} onBlur={() => setFieldTouched("licensePlate")} error={touched.licensePlate ? errors.licensePlate : undefined} />
             <LocationInput required value={values.incidentLocation} onChange={(value) => setFieldValue("incidentLocation", value)} onBlur={() => setFieldTouched("incidentLocation")} error={touched.incidentLocation ? errors.incidentLocation : undefined} />
             <FormTextarea label="Driver Description" required rows={2} value={values.driverDescription} onChange={(e) => setFieldValue("driverDescription", e.target.value)} onBlur={() => setFieldTouched("driverDescription")} error={touched.driverDescription ? errors.driverDescription : undefined} className="col-span-2" />
             <FormTextarea label="Description (min 30 chars)" required rows={3} value={values.description} onChange={(e) => setFieldValue("description", e.target.value)} onBlur={() => setFieldTouched("description")} error={touched.description ? errors.description : undefined} className="col-span-2" />
-            <FormCheckbox label="Were there any injuries?" checked={values.injuriesFlag} onChange={(e) => setFieldValue("injuriesFlag", e.target.checked)} className="col-span-2" />
+            <FormInput label="Number injured" required type="number" min={0} step={1} value={values.injuredCount} onChange={(e) => setFieldValue("injuredCount", e.target.value)} onBlur={() => setFieldTouched("injuredCount")} error={touched.injuredCount ? errors.injuredCount : undefined} />
+            <FormInput label="Number of fatalities" required type="number" min={0} step={1} value={values.fatalitiesCount} onChange={(e) => setFieldValue("fatalitiesCount", e.target.value)} onBlur={() => setFieldTouched("fatalitiesCount")} error={touched.fatalitiesCount ? errors.fatalitiesCount : undefined} />
+            <FormCheckbox label="Police already notified" checked={values.policeNotified} onChange={(e) => setFieldValue("policeNotified", e.target.checked)} className="col-span-2" />
           </FormGroup>
 
           <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
@@ -299,11 +310,14 @@ export default function TrafficPage() {
                 { label: "Incident Type", value: values.incidentType },
                 { label: "Incident Date", value: values.incidentDate },
                 { label: "Vehicle Type", value: values.vehicleType },
+                { label: "Vehicle Color", value: values.vehicleColor },
                 { label: "License Plate", value: values.licensePlate },
                 { label: "Location", value: values.incidentLocation },
                 { label: "Driver Description", value: values.driverDescription },
                 { label: "Description", value: values.description },
-                { label: "Injuries", value: values.injuriesFlag ? "Yes" : "No" },
+                { label: "Number injured", value: values.injuredCount },
+                { label: "Number of fatalities", value: values.fatalitiesCount },
+                { label: "Police notified", value: values.policeNotified ? "Yes" : "No" },
                 { label: "Evidence Photos", value: evidenceImages.length ? `${evidenceImages.length} attached` : "None" },
               ] },
             ]} />

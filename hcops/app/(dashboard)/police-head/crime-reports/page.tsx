@@ -128,7 +128,8 @@ export default function PoliceHeadCrimeReportsPage() {
         await casesApi.create({
           title: `Case: ${actionReport.crimeType} — ${actionReport.incidentLocation}`,
           caseType: mapCrimeTypeToCase(actionReport.crimeType),
-          description: notes.trim() || actionReport.description,
+          description: actionReport.description,
+          investigationNotes: notes.trim(),
           priority: actionReport.isUrgent ? "HIGH" : "MEDIUM",
           location: actionReport.incidentLocation,
           incidentDate: actionReport.incidentDate,

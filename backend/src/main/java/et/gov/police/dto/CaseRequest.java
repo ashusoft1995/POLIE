@@ -4,6 +4,7 @@ public class CaseRequest {
     private String title;
     private String caseType;
     private String description;
+    private String investigationNotes;
     private String priority;
     private Long assignedDetectiveId;
     private String location;
@@ -19,6 +20,9 @@ public class CaseRequest {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getInvestigationNotes() { return investigationNotes; }
+    public void setInvestigationNotes(String investigationNotes) { this.investigationNotes = investigationNotes; }
 
     public String getPriority() { return priority; }
     public void setPriority(String priority) { this.priority = priority; }

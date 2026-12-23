@@ -116,6 +116,9 @@ public class CaseService {
         caseEntity.setTitle(request.getTitle().trim());
         caseEntity.setCaseType(caseType);
         caseEntity.setDescription(request.getDescription().trim());
+        if (request.getInvestigationNotes() != null && !request.getInvestigationNotes().isBlank()) {
+            caseEntity.setInvestigationNotes(request.getInvestigationNotes().trim());
+        }
         caseEntity.setPriority(priority);
         caseEntity.setStatus(Case.CaseStatus.OPEN);
         caseEntity.setAssignedDetective(detective);

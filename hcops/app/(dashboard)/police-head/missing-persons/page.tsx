@@ -14,11 +14,16 @@ interface MissingPersonRecord {
   missingPersonAge?: number;
   lastSeenLocation?: string;
   lastSeenDate?: string;
-  physicalDescription?: string;
   reportedAt?: string;
   caseNumber?: string;
   assignedOfficer?: { id: number; fullName?: string; username?: string } | null;
   circumstances?: string;
+  physicalDescription?: string;
+  lastSeenWearing?: string;
+  medicalConditions?: string;
+  height?: number | null;
+  weight?: number | null;
+  isCritical?: boolean;
   evidenceImages?: CitizenEvidenceImage[];
 }
 
@@ -156,6 +161,10 @@ export default function MissingPersonsPage() {
                   <p><span className="text-[var(--muted)] text-xs">Last seen: </span>{p.lastSeenLocation}</p>
                   <p><span className="text-[var(--muted)] text-xs">Date: </span>{(p.lastSeenDate||"").split("T")[0]}</p>
                   <p className="text-xs text-[var(--slate)] leading-relaxed line-clamp-2">{p.physicalDescription}</p>
+                  {p.isCritical && <p className="text-xs font-bold text-red-600">Critical — immediate attention required</p>}
+                  {p.lastSeenWearing && <p className="text-xs text-[var(--slate)]">Last seen wearing: {p.lastSeenWearing}</p>}
+                  {p.circumstances && <p className="text-xs text-[var(--slate)]">Features: {p.circumstances}</p>}
+                  {p.medicalConditions && <p className="text-xs text-[var(--slate)]">Medical: {p.medicalConditions}</p>}
                 </div>
                 <label className="text-xs text-[var(--slate)]">
                   Detective
@@ -210,8 +219,22 @@ export default function MissingPersonsPage() {
               {[["Reference",viewPerson.caseNumber],["Last Seen",viewPerson.lastSeenLocation],["Date",(viewPerson.lastSeenDate||"").split("T")[0]],["Reported",(viewPerson.reportedAt||"").split("T")[0]||"—"],["Assigned Detective",viewPerson.assignedOfficer?.fullName ?? "Unassigned"]].map(([l,v])=>(
                 <div key={l} className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">{l}</p><p className="font-semibold text-[var(--navy)]">{String(v)}</p></div>
               ))}
-              <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Physical Description</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.physicalDescription}</p></div>
-              {viewPerson.circumstances && <div className="bg-[var(--surface2)] rounded-xl p-3"><p className="text-xs text-[var(--muted)] mb-0.5">Circumstances</p><p className="text-[var(--charcoal)] leading-relaxed">{viewPerson.circumstances}</p></div>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {([
+                  ["Physical description", viewPerson.physicalDescription],
+                  ["Last seen wearing", viewPerson.lastSeenWearing],
+                  ["Height", viewPerson.height != null ? `${viewPerson.height} cm` : null],
+                  ["Weight", viewPerson.weight != null ? `${viewPerson.weight} kg` : null],
+                  ["Medical conditions", viewPerson.medicalConditions],
+                  ["Distinguishing features", viewPerson.circumstances],
+                  ["Critical", viewPerson.isCritical ? "Yes — immediate attention required" : "No"],
+                ] as Array<[string, string | null | undefined]>).filter(([, value]) => value).map(([label, value]) => (
+                  <div key={label} className="bg-[var(--surface2)] rounded-xl p-3">
+                    <p className="text-xs text-[var(--muted)] mb-0.5">{label}</p>
+                    <p className="text-[var(--charcoal)] leading-relaxed">{value}</p>
+                  </div>
+                ))}
+              </div>
               <CitizenEvidenceGallery images={viewPerson.evidenceImages} />
             </div>
           </motion.div>

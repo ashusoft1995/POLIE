@@ -12,6 +12,12 @@ interface MissingReport {
   lastSeenLocation: string;
   lastSeenDate: string;
   circumstances?: string;
+  physicalDescription?: string;
+  lastSeenWearing?: string;
+  medicalConditions?: string;
+  height?: number | null;
+  weight?: number | null;
+  isCritical?: boolean;
   status: string;
 }
 
@@ -71,9 +77,26 @@ export default function PreventiveMissingPersonsPage() {
                   <h3 className="font-semibold text-[var(--navy)]">{report.missingPersonName}, age {report.missingPersonAge}</h3>
                   <p className="text-xs text-[var(--muted)]">{report.caseNumber} · Last seen {report.lastSeenLocation} on {report.lastSeenDate?.split("T")[0]}</p>
                 </div>
-                <span className="badge badge-blue">{report.status.replace(/_/g, " ")}</span>
+                <div className="flex gap-2">
+                  {report.isCritical && <span className="badge badge-red">Critical</span>}
+                  <span className="badge badge-blue">{report.status.replace(/_/g, " ")}</span>
+                </div>
               </div>
-              {report.circumstances && <p className="text-sm text-[var(--slate)]">{report.circumstances}</p>}
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                {([
+                  ["Physical description", report.physicalDescription],
+                  ["Last seen wearing", report.lastSeenWearing],
+                  ["Height", report.height ? `${report.height} cm` : null],
+                  ["Weight", report.weight ? `${report.weight} kg` : null],
+                  ["Distinguishing features", report.circumstances],
+                  ["Medical conditions", report.medicalConditions],
+                ] as Array<[string, string | null | undefined]>).filter(([, value]) => value).map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-[var(--surface2)] p-3">
+                    <p className="text-[10px] font-semibold uppercase text-[var(--muted)]">{label}</p>
+                    <p className="mt-1 text-[var(--charcoal)]">{value}</p>
+                  </div>
+                ))}
+              </div>
               {report.status === "ACTIVE" && (
                 <div className="flex gap-2">
                   <button disabled={busyId === report.id} onClick={() => void review(report, "REVIEWED")} className="btn-primary disabled:opacity-50">

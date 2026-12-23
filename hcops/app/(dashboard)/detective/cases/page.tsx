@@ -413,6 +413,12 @@ export default function DetectiveCasesPage() {
                 </p>
               </div>
             )}
+            {viewCase.investigationNotes && (
+              <div className="mt-3 rounded-xl border-l-4 border-l-[var(--yellow)] bg-[var(--surface2)] p-4">
+                <p className="mb-2 text-xs font-semibold uppercase text-[var(--muted)]">Police review notes</p>
+                <p className="text-xs leading-relaxed text-[var(--charcoal)]">{viewCase.investigationNotes}</p>
+              </div>
+            )}
 
             {viewCase.status !== "CLOSED_SOLVED" && viewCase.status !== "CLOSED_UNSOLVED" && (
               <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-4">

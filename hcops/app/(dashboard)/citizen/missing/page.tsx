@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
-import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormButton } from "@/components/forms";
+import { Form, FormGroup, FormInput, FormSelect, FormTextarea, FormCheckbox, FormButton } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
@@ -25,10 +25,15 @@ const initialValues = {
   missingName: "",
   age: "",
   gender: "",
+  height: "",
+  weight: "",
   lastSeenLocation: "",
   lastSeenDate: "",
   physicalDescription: "",
+  lastSeenWearing: "",
   distinguishingFeatures: "",
+  medicalConditions: "",
+  isCritical: false,
 };
 
 function getLastSeenDateMax() {
@@ -53,6 +58,8 @@ const validationRules = {
     return null;
   },
   gender: (v: string) => !v ? "Gender is required" : null,
+  height: (v: string) => v && (!Number.isFinite(Number(v)) || Number(v) <= 0) ? "Enter a valid height" : null,
+  weight: (v: string) => v && (!Number.isFinite(Number(v)) || Number(v) <= 0) ? "Enter a valid weight" : null,
   lastSeenLocation: (v: string) => !v ? "Last seen location is required" : null,
   lastSeenDate: (v: string) => {
     if (!v) return "Last seen date is required";
@@ -68,7 +75,7 @@ const validationRules = {
 
 const stepFields: Array<Array<keyof typeof initialValues>> = [
   ["reporterName", "reporterPhone", "reporterRelation"],
-  ["missingName", "age", "gender", "lastSeenLocation", "lastSeenDate", "physicalDescription", "distinguishingFeatures"],
+  ["missingName", "age", "gender", "height", "weight", "lastSeenLocation", "lastSeenDate", "physicalDescription", "lastSeenWearing", "distinguishingFeatures", "medicalConditions", "isCritical"],
   [],
 ];
 
@@ -102,10 +109,15 @@ export default function MissingPersonPage() {
       missingPersonName: data.missingName,
       missingPersonAge: data.age ? parseInt(data.age) : null,
       gender: data.gender,
+      height: data.height ? Number(data.height) : null,
+      weight: data.weight ? Number(data.weight) : null,
       lastSeenLocation: data.lastSeenLocation,
       lastSeenDate: data.lastSeenDate ? `${data.lastSeenDate}T00:00:00` : null,
       physicalDescription: data.physicalDescription,
+      lastSeenWearing: data.lastSeenWearing,
       circumstances: data.distinguishingFeatures,
+      medicalConditions: data.medicalConditions,
+      isCritical: data.isCritical,
       evidenceImages: evidenceImages.map(({ fileName, contentType, dataUrl }) => ({
         fileName,
         contentType,
@@ -231,10 +243,15 @@ export default function MissingPersonPage() {
               <option>Female</option>
               <option>Other</option>
             </FormSelect>
+            <FormInput label="Height (optional, cm)" type="number" min={1} step={0.1} value={values.height} onChange={(e) => setFieldValue("height", e.target.value)} onBlur={() => setFieldTouched("height")} error={touched.height ? errors.height : undefined} />
+            <FormInput label="Weight (optional, kg)" type="number" min={1} step={0.1} value={values.weight} onChange={(e) => setFieldValue("weight", e.target.value)} onBlur={() => setFieldTouched("weight")} error={touched.weight ? errors.weight : undefined} />
             <FormInput label="Last Seen Date" required type="date" max={getLastSeenDateMax()} value={values.lastSeenDate} onChange={(e) => setFieldValue("lastSeenDate", e.target.value)} onBlur={() => setFieldTouched("lastSeenDate")} error={touched.lastSeenDate ? errors.lastSeenDate : undefined} />
             <FormInput label="Last Seen Location" required value={values.lastSeenLocation} onChange={(e) => setFieldValue("lastSeenLocation", e.target.value)} onBlur={() => setFieldTouched("lastSeenLocation")} error={touched.lastSeenLocation ? errors.lastSeenLocation : undefined} className="col-span-2" />
             <FormTextarea label="Physical Description (min 20 chars)" required rows={3} value={values.physicalDescription} onChange={(e) => setFieldValue("physicalDescription", e.target.value)} onBlur={() => setFieldTouched("physicalDescription")} error={touched.physicalDescription ? errors.physicalDescription : undefined} className="col-span-2" />
+            <FormTextarea label="Clothing last seen wearing (optional)" rows={2} value={values.lastSeenWearing} onChange={(e) => setFieldValue("lastSeenWearing", e.target.value)} className="col-span-2" />
             <FormTextarea label="Distinguishing Features" required rows={2} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
+            <FormTextarea label="Medical conditions (optional)" rows={2} value={values.medicalConditions} onChange={(e) => setFieldValue("medicalConditions", e.target.value)} className="col-span-2" />
+            <FormCheckbox label="Critical case — immediate attention needed" checked={values.isCritical} onChange={(e) => setFieldValue("isCritical", e.target.checked)} className="col-span-2" />
           </FormGroup>
 
           <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
@@ -252,10 +269,15 @@ export default function MissingPersonPage() {
                 { label: "Name", value: values.missingName },
                 { label: "Age", value: values.age },
                 { label: "Gender", value: values.gender },
+                { label: "Height (cm)", value: values.height },
+                { label: "Weight (kg)", value: values.weight },
                 { label: "Last Seen Location", value: values.lastSeenLocation },
                 { label: "Last Seen Date", value: values.lastSeenDate },
                 { label: "Physical Description", value: values.physicalDescription },
+                { label: "Last Seen Wearing", value: values.lastSeenWearing },
                 { label: "Distinguishing Features", value: values.distinguishingFeatures },
+                { label: "Medical Conditions", value: values.medicalConditions },
+                { label: "Critical", value: values.isCritical ? "Yes" : "No" },
                 { label: "Evidence Photos", value: evidenceImages.length ? `${evidenceImages.length} attached` : "None" },
               ] },
             ]} />
