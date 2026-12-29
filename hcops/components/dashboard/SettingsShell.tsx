@@ -102,7 +102,7 @@ export default function SettingsShell({ notifLabels = DEFAULT_NOTIFS, adminContr
 
   return (
     <>
-      <div className="space-y-5 pb-8 max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl space-y-5 pb-8">
         <div>
           <h2 className="text-xl font-bold text-[var(--navy)]">{label("Settings")}</h2>
           <p className="text-sm text-[var(--slate)] mt-0.5">{label("Manage your preferences and account security.")}</p>

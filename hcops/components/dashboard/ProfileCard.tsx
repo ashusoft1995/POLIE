@@ -199,7 +199,7 @@ export default function ProfileCard({ initial, badgeVariant = "green", storageKe
 
   return (
     <>
-      <div className="space-y-5 max-w-2xl pb-8">
+      <div className="mx-auto w-full max-w-2xl space-y-5 pb-8">
 
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
