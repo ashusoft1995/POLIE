@@ -15,7 +15,7 @@ import {
   resendCitizenRegistrationOtp,
   verifyCitizenRegistrationOtp,
 } from "@/lib/api";
-import { saveSession, isSessionAlive } from "@/lib/session";
+import { saveSession, isSessionAlive, clearSession } from "@/lib/session";
 
 const glassInput =
   "w-full px-3 md:px-4 py-2.5 md:py-3 text-sm md:text-base text-white rounded-lg md:rounded-xl outline-none transition-all";
@@ -667,7 +667,10 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
 
   // If already logged in, skip the login page entirely
   useEffect(() => {
-    if (searchParams.get("loggedOut") === "1") return;
+    if (searchParams.get("loggedOut") === "1") {
+      clearSession();
+      return;
+    }
     if (isSessionAlive()) {
       const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
       const dest = roleDashboardMap[user.role] ?? "/";

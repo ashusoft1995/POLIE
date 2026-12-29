@@ -17,7 +17,7 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     if (!isLoading) {
       // Not authenticated - redirect to login
       if (!isAuthenticated) {
-        router.push("/login");
+        router.replace("/login?loggedOut=1");
         return;
       }
 

@@ -73,17 +73,28 @@ export default function PreventiveDashboard() {
             {recordsError && <p role="alert" className="text-sm text-red-600">{recordsError}</p>}
             <StaggerParent className="space-y-2">
               {records.slice(0, 5).map(c => (
-                <StaggerChild key={c.id}>
+                <StaggerChild key={c.id ?? c.caseNumber ?? c.fullName}>
+                  {(() => {
+                    const recordName = String(c.name ?? c.fullName ?? "Unknown");
+                    const initials = recordName
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .map((namePart: string) => namePart[0])
+                      .slice(0, 2)
+                      .join("");
+                    return (
                   <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-[var(--surface2)] transition-colors hover-lift">
                     <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center text-[var(--green)] font-bold text-sm shrink-0">
-                      {c.name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")}
+                      {initials || "?"}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[var(--navy)] truncate">{c.name}</p>
+                      <p className="text-sm font-semibold text-[var(--navy)] truncate">{recordName}</p>
                       <p className="text-xs text-[var(--slate)]">{c.offence} · {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Date unavailable"}</p>
                     </div>
                     <StatusBadge label={c.status?.replaceAll("_", " ") ?? "Unknown"} />
                   </div>
+                    );
+                  })()}
                 </StaggerChild>
               ))}
               {!recordsError && records.length === 0 && <p className="py-6 text-center text-sm text-[var(--muted)]"><LocalizedText text="No criminal records found." /></p>}

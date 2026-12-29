@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { clearSession } from "@/lib/session";
 
 interface User {
   id: string;
@@ -103,11 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null);
     setToken(null);
-    sessionStorage.removeItem("hcops_token");
-    sessionStorage.removeItem("hcops_user");
-    localStorage.removeItem("auth_token");
-    localStorage.removeItem("auth_user");
-    router.push("/login");
+    clearSession();
+    router.replace("/login?loggedOut=1");
   };
 
   const updateProfile = (updates: Partial<User>) => {
