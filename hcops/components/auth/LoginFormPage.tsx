@@ -1294,7 +1294,11 @@ export function LoginFormPage({ asModal = false }: { asModal?: boolean }) {
             success={success}
             onSubmit={handleSubmit}
             onResend={handleResendSignupOtp}
-            onClose={() => router.replace("/")}
+            onClose={() => {
+              setOtpSent(false);
+              setOtp("");
+              setMode("login");
+            }}
             onEditDetails={() => {
               setOtpSent(false);
               setOtp("");

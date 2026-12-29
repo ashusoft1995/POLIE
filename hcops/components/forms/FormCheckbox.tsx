@@ -18,14 +18,17 @@ const FormCheckbox = forwardRef<HTMLInputElement, FormCheckboxProps>(({
   description,
   disabled,
   className = "",
+  id,
   ...props
 }, ref) => {
   const { lang } = useTheme();
+  const inputId = id ?? (typeof label === "string" ? `checkbox-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined);
   return (
     <div className={`flex items-start gap-2.5 ${disabled ? "opacity-50 pointer-events-none" : ""} ${className}`}>
       <div className="relative mt-1">
         <input
           ref={ref}
+          id={inputId}
           type="checkbox"
           disabled={disabled}
           className="sr-only peer"
@@ -44,7 +47,7 @@ const FormCheckbox = forwardRef<HTMLInputElement, FormCheckboxProps>(({
 
       <div className="flex-1">
         {label && (
-          <label className="text-sm font-semibold text-[var(--navy)] cursor-pointer">
+          <label htmlFor={inputId} className="text-sm font-semibold text-[var(--navy)] cursor-pointer">
             {localizeUiLabel(label, lang)}
           </label>
         )}

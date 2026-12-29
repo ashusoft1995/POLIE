@@ -13,6 +13,8 @@ export interface EvidenceImageUpload {
 interface Props {
   images: EvidenceImageUpload[];
   onChange: (images: EvidenceImageUpload[]) => void;
+  required?: boolean;
+  error?: string;
 }
 
 const MAX_IMAGES = 3;
@@ -77,7 +79,7 @@ async function prepareImage(file: File): Promise<EvidenceImageUpload> {
   }
 }
 
-export default function EvidenceImagePicker({ images, onChange }: Props) {
+export default function EvidenceImagePicker({ images, onChange, required = false, error: externalError }: Props) {
   const deviceInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -115,7 +117,9 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
   return (
     <section className="space-y-2 rounded-xl border border-[var(--border)] p-3">
       <div>
-        <h3 className="text-sm font-semibold text-[var(--navy)]">Evidence photos (optional)</h3>
+        <h3 className="text-sm font-semibold text-[var(--navy)]">
+          Evidence photos {required ? <span className="text-red-600">*</span> : null}
+        </h3>
         <p className="text-xs text-[var(--muted)]">Attach up to 3 JPEG, PNG, or WebP images.</p>
       </div>
 
@@ -138,7 +142,7 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
         {processing && <span role="status" className="self-center text-xs text-[var(--muted)]">Preparing image…</span>}
       </div>
 
-      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {(externalError || error) && <p role="alert" className="text-xs text-red-600">{externalError || error}</p>}
 
       {images.length > 0 && (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -147,7 +151,7 @@ export default function EvidenceImagePicker({ images, onChange }: Props) {
               <NextImage src={image.dataUrl} alt="" width={40} height={40} unoptimized
                 className="h-10 w-10 shrink-0 rounded-md object-cover" />
               <span className="min-w-0 flex-1 truncate text-xs text-[var(--charcoal)]">{image.fileName}</span>
-              <button type="button" aria-label={`Remove ${image.fileName}`} className="rounded p-1 text-[var(--muted)] hover:text-red-600"
+              <button type="button" aria-label={`Remove ${image.fileName}`} disabled={processing} className="rounded p-1 text-[var(--muted)] hover:text-red-600 disabled:cursor-wait disabled:opacity-50"
                 onClick={() => onChange(images.filter((_, itemIndex) => itemIndex !== index))}>
                 <Trash2 size={14} />
               </button>

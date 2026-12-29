@@ -94,6 +94,7 @@ export default function TrafficPage() {
   useCitizenProfileDefaults(showForm, setValues, reporterProfileFields, profileDefaultsEnabled);
   const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
+  const [evidenceError, setEvidenceError] = useState("");
   const [realDrafts, setRealDrafts] = useState<Draft[]>([]);
   const {
     submissions,
@@ -186,6 +187,11 @@ export default function TrafficPage() {
       continueForm();
       return;
     }
+    if (evidenceImages.length === 0) {
+      setEvidenceError("Add at least one evidence photo.");
+      showError(localizeUiLabel("Add at least one evidence photo.", lang));
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
@@ -198,6 +204,11 @@ export default function TrafficPage() {
     fields.forEach(setFieldTouched);
     if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    if (step === 1 && evidenceImages.length === 0) {
+      setEvidenceError("Add at least one evidence photo.");
+      showError(localizeUiLabel("Add at least one evidence photo.", lang));
       return;
     }
     setStep(current => Math.min(current + 1, 2));
@@ -293,7 +304,12 @@ export default function TrafficPage() {
             <FormCheckbox label="Were there any injuries?" checked={values.injuriesFlag} onChange={(e) => setFieldValue("injuriesFlag", e.target.checked)} className="col-span-2" />
           </FormGroup>
 
-          <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+          <EvidenceImagePicker
+            required
+            error={evidenceError}
+            images={evidenceImages}
+            onChange={(images) => { setEvidenceImages(images); if (images.length) setEvidenceError(""); }}
+          />
             </>
           )}
 

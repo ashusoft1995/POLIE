@@ -138,16 +138,6 @@ export default function LocationInput({
         {loading ? <LoaderCircle size={16} className="animate-spin" /> : <MapPin size={16} />}
         {localizeUiLabel(loading ? "Scanning location…" : "Scan current location", lang)}
       </button>
-      <p className="text-xs text-[var(--muted)]">
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          OpenStreetMap
-        </a>
-      </p>
       {scanError && <p role="alert" className="text-xs font-medium text-red-600">{scanError}</p>}
     </div>
   );

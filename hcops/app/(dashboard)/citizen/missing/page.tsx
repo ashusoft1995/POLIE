@@ -89,6 +89,7 @@ export default function MissingPersonPage() {
   useCitizenProfileDefaults(showForm, setValues, reporterProfileFields, profileDefaultsEnabled);
   const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
+  const [evidenceError, setEvidenceError] = useState("");
   const {
     submissions,
     loading: submissionsLoading,
@@ -143,6 +144,11 @@ export default function MissingPersonPage() {
       continueForm();
       return;
     }
+    if (evidenceImages.length === 0) {
+      setEvidenceError("Add at least one evidence photo.");
+      showError(localizeUiLabel("Add at least one evidence photo.", lang));
+      return;
+    }
     if (!validateForm()) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
       return;
@@ -155,6 +161,11 @@ export default function MissingPersonPage() {
     fields.forEach(setFieldTouched);
     if (Object.keys(validateFields(values, validationRules, fields)).length > 0) {
       showError(localizeUiLabel("Please fix the highlighted fields", lang));
+      return;
+    }
+    if (step === 1 && evidenceImages.length === 0) {
+      setEvidenceError("Add at least one evidence photo.");
+      showError(localizeUiLabel("Add at least one evidence photo.", lang));
       return;
     }
     setStep(current => Math.min(current + 1, 2));
@@ -244,7 +255,12 @@ export default function MissingPersonPage() {
             <FormTextarea label="Distinguishing Features" required rows={2} value={values.distinguishingFeatures} onChange={(e) => setFieldValue("distinguishingFeatures", e.target.value)} onBlur={() => setFieldTouched("distinguishingFeatures")} error={touched.distinguishingFeatures ? errors.distinguishingFeatures : undefined} className="col-span-2" />
           </FormGroup>
 
-          <EvidenceImagePicker images={evidenceImages} onChange={setEvidenceImages} />
+          <EvidenceImagePicker
+            required
+            error={evidenceError}
+            images={evidenceImages}
+            onChange={(images) => { setEvidenceImages(images); if (images.length) setEvidenceError(""); }}
+          />
             </>
           )}
 

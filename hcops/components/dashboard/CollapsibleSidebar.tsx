@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { logoutAndRedirect } from "@/lib/session";
 
 interface NavItem {
   label: string;
@@ -96,14 +97,15 @@ export default function CollapsibleSidebar({
           )}
         </Link>
         
-        <Link
-          href="/login"
+        <button
+          type="button"
+          onClick={logoutAndRedirect}
           className="flex items-center gap-3 px-3 py-2 mt-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors"
           title={isCollapsed ? "Logout" : undefined}
         >
           <LogOut size={18} className="flex-shrink-0" />
           {!isCollapsed && <span className="text-sm font-medium">Logout</span>}
-        </Link>
+        </button>
       </div>
     </aside>
   );

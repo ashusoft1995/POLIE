@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
+import { logoutAndRedirect } from "@/lib/session";
 
 interface Props {
   pageTitle: string;
@@ -168,7 +169,7 @@ export default function Topbar({ pageTitle, breadcrumb, userName, userRole, onMe
                     {localizeUiLabel("My Profile", lang)}
                   </button>
                   <button
-                    onClick={() => router.push("/login")}
+                    onClick={() => { setProfileOpen(false); logoutAndRedirect(); }}
                     className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                   >
                     <LogOut size={14} />
