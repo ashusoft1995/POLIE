@@ -81,6 +81,7 @@ class TrafficReportServiceTest {
         User assignedOfficer = user(3L, Role.TRAFFIC);
         assignedOfficer.setFullName("Traffic Officer");
         TrafficReport report = report();
+        report.setStatus(TrafficReport.ReportStatus.UNDER_REVIEW);
         when(trafficReportRepository.findById(7L)).thenReturn(Optional.of(report));
         when(userRepository.findById(3L)).thenReturn(Optional.of(assignedOfficer));
         when(trafficReportRepository.save(report)).thenReturn(report);
@@ -90,6 +91,43 @@ class TrafficReportServiceTest {
         assertSame(assignedOfficer, assigned.getAssignedOfficer());
         assertEquals(TrafficReport.ReportStatus.ASSIGNED, assigned.getStatus());
         verify(trafficReportRepository).save(report);
+    }
+
+    @Test
+    void preventiveCanForwardPendingTrafficReportToPoliceHead() {
+        User preventive = user(4L, Role.PREVENTIVE);
+        TrafficReport report = report();
+        when(trafficReportRepository.findById(7L)).thenReturn(Optional.of(report));
+        when(trafficReportRepository.save(report)).thenReturn(report);
+
+        TrafficReport forwarded = trafficReportService.updateStatus(
+                7L, TrafficReport.ReportStatus.UNDER_REVIEW, null, preventive);
+
+        assertEquals(TrafficReport.ReportStatus.UNDER_REVIEW, forwarded.getStatus());
+        verify(trafficReportRepository).save(report);
+    }
+
+    @Test
+    void preventiveCannotForwardTrafficReportMoreThanOnce() {
+        User preventive = user(4L, Role.PREVENTIVE);
+        TrafficReport report = report();
+        report.setStatus(TrafficReport.ReportStatus.UNDER_REVIEW);
+        when(trafficReportRepository.findById(7L)).thenReturn(Optional.of(report));
+
+        assertThrows(ValidationException.class, () -> trafficReportService.updateStatus(
+                7L, TrafficReport.ReportStatus.UNDER_REVIEW, null, preventive));
+        verify(trafficReportRepository, never()).save(any(TrafficReport.class));
+    }
+
+    @Test
+    void policeHeadCannotSkipPreventiveTrafficReview() {
+        User head = user(1L, Role.POLICE_HEAD);
+        TrafficReport report = report();
+        when(trafficReportRepository.findById(7L)).thenReturn(Optional.of(report));
+
+        assertThrows(ValidationException.class, () -> trafficReportService.updateStatus(
+                7L, TrafficReport.ReportStatus.UNDER_REVIEW, null, head));
+        verify(trafficReportRepository, never()).save(any(TrafficReport.class));
     }
 
     @Test

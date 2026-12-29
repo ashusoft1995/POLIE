@@ -112,6 +112,9 @@ public class TrafficReportService {
                     "An active Traffic Officer, Police Head, or System Admin is required to assign reports.");
         }
         TrafficReport r = getReportById(id);
+        if (r.getStatus() != TrafficReport.ReportStatus.UNDER_REVIEW) {
+            throw new ValidationException("Only traffic reports reviewed by Preventive can be assigned.");
+        }
         User officer = userRepository.findById(officerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Traffic officer not found."));
         if (officer.getRole() != Role.TRAFFIC || !officer.isEnabled()) {
@@ -132,11 +135,29 @@ public class TrafficReportService {
         if (status == null) {
             throw new ValidationException("A valid traffic report status is required.");
         }
-        if (updatedBy == null || !updatedBy.isEnabled()
-                || !canManageReports(updatedBy.getRole())) {
-            throw new ValidationException("An active Traffic Officer, Police Head, or System Admin is required.");
+        if (updatedBy == null || !updatedBy.isEnabled()) {
+            throw new ValidationException("An active Preventive Officer, Traffic Officer, Police Head, or System Admin is required.");
         }
         TrafficReport r = getReportById(id);
+        if (updatedBy.getRole() == Role.PREVENTIVE) {
+            if (r.getStatus() != TrafficReport.ReportStatus.PENDING
+                    || status != TrafficReport.ReportStatus.UNDER_REVIEW) {
+                throw new ValidationException("Preventive can only forward pending citizen traffic reports for Police Head review.");
+            }
+            r.setStatus(status);
+            if (notes != null) r.setOfficerNotes(notes.trim());
+            TrafficReport saved = trafficReportRepository.save(r);
+            notifyReporter(saved, "Traffic report update",
+                    "Your report " + saved.getReportNumber() + " was reviewed and sent to the Police Head.");
+            return saved;
+        }
+        if (!canManageReports(updatedBy.getRole())) {
+            throw new ValidationException("An active Traffic Officer, Police Head, or System Admin is required.");
+        }
+        if (r.getStatus() == TrafficReport.ReportStatus.PENDING
+                && status != TrafficReport.ReportStatus.PENDING) {
+            throw new ValidationException("Preventive must review the traffic report before it can be updated.");
+        }
         if (updatedBy.getRole() == Role.TRAFFIC
                 && (r.getAssignedOfficer() == null
                 || !Objects.equals(r.getAssignedOfficer().getId(), updatedBy.getId()))) {

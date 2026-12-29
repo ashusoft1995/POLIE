@@ -33,6 +33,8 @@ class NominationServiceTest {
     void policeHeadCanReviewNominationAndNotifyCitizen() {
         User reviewer = user(2L, Role.POLICE_HEAD);
         Nomination nomination = nomination();
+        nomination.setStatus(Nomination.NominationStatus.UNDER_REVIEW);
+        nomination.setReviewedBy(user(4L, Role.PREVENTIVE));
         when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
         when(nominationRepository.save(nomination)).thenReturn(nomination);
 
@@ -46,6 +48,32 @@ class NominationServiceTest {
         verify(emailService).sendNotificationEmail(
                 "citizen@example.com", "Citizen", "Officer nomination update",
                 "Officer nomination update", "Your nomination NOM-7 status is APPROVED.");
+    }
+
+    @Test
+    void preventiveCanForwardPendingNominationToPoliceHead() {
+        User preventive = user(4L, Role.PREVENTIVE);
+        Nomination nomination = nomination();
+        when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
+        when(nominationRepository.save(nomination)).thenReturn(nomination);
+
+        Nomination forwarded = nominationService.updateStatus(
+                7L, Nomination.NominationStatus.UNDER_REVIEW, null, preventive);
+
+        assertEquals(Nomination.NominationStatus.UNDER_REVIEW, forwarded.getStatus());
+        assertEquals(Role.PREVENTIVE, forwarded.getReviewedBy().getRole());
+        verify(nominationRepository).save(nomination);
+    }
+
+    @Test
+    void policeHeadCannotSkipPreventiveReview() {
+        User head = user(2L, Role.POLICE_HEAD);
+        Nomination nomination = nomination();
+        when(nominationRepository.findById(7L)).thenReturn(Optional.of(nomination));
+
+        assertThrows(ValidationException.class, () -> nominationService.updateStatus(
+                7L, Nomination.NominationStatus.APPROVED, null, head));
+        verifyNoInteractions(emailService);
     }
 
     @Test

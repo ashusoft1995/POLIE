@@ -86,7 +86,7 @@ public class TrafficReportController {
     }
 
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('TRAFFIC', 'POLICE_HEAD', 'SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyRole('TRAFFIC', 'POLICE_HEAD', 'SYSTEM_ADMIN', 'PREVENTIVE')")
     public ResponseEntity<ApiResponse<TrafficReport>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,

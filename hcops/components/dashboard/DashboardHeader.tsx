@@ -10,7 +10,7 @@ import {
 import { useTheme } from "@/lib/theme-context";
 import { languages, localizeUiLabel, translations } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { crimeReportApi, missingPersonApi, trafficApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
+import { crimeReportApi, missingPersonApi, trafficApi, nominationApi, leaveApi, courtReferralApi, casesApi, employeeRecordApi, profileApi, citizenReportsApi } from "@/lib/api-client";
 import type { CitizenReportStatus } from "@/lib/api-client";
 import type { NavItem } from "@/components/dashboard/Sidebar";
 
@@ -32,6 +32,16 @@ interface MissingPersonNotificationReport {
   reportedAt: string;
 }
 
+interface CrimeReportNotificationRecord {
+  id: number;
+  crimeType: string;
+  incidentLocation: string;
+  citizenNumber?: string | null;
+  submittedAt: string;
+  isUrgent: boolean;
+  status: string;
+}
+
 interface TrafficReportNotificationRecord {
   id: number;
   reportNumber: string;
@@ -41,6 +51,15 @@ interface TrafficReportNotificationRecord {
   submittedAt: string;
   injuredCount?: number;
   fatalitiesCount?: number;
+}
+
+interface NominationNotificationRecord {
+  id: number;
+  nominationNumber: string;
+  officerName: string;
+  department: string;
+  status: string;
+  submittedAt: string;
 }
 
 interface CaseAssignmentNotificationRecord {
@@ -243,9 +262,9 @@ export default function DashboardHeader({
     }
 
     const canSeeStaffApprovals = role === "POLICE_HEAD";
-    const canSeeCrimeReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
-    const canSeeMissingReports = role === "POLICE_HEAD" || role === "DETECTIVE";
-    const canSeeTrafficReports = role === "POLICE_HEAD" || role === "TRAFFIC";
+    const canSeeCrimeReports = role === "POLICE_HEAD" || role === "PREVENTIVE";
+    const canSeeMissingReports = role === "POLICE_HEAD" || role === "DETECTIVE" || role === "PREVENTIVE";
+    const canSeeTrafficReports = role === "POLICE_HEAD" || role === "PREVENTIVE";
     const canSeeLeaves = role === "POLICE_HEAD" || role === "HR";
     const canSeeCourtReferrals = role === "POLICE_HEAD" || role === "DETECTIVE";
     const canSeeClosureReviews = role === "POLICE_HEAD" || role === "DETECTIVE";
@@ -301,9 +320,10 @@ export default function DashboardHeader({
     }
     if (canSeeCrimeReports) {
       try {
-        const reports = await crimeReportApi.getByStatus("PENDING");
-        reports.slice(0, 3).forEach((r: any) => {
-          items.push({ id: `cr-${r.id}`, title: "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${r.id}` : role === "PREVENTIVE" ? `/preventive/reports` : `/detective` });
+        const reportStatus = role === "POLICE_HEAD" ? "UNDER_REVIEW" : "PENDING";
+        const reports = await crimeReportApi.getByStatus(reportStatus) as CrimeReportNotificationRecord[];
+        reports.slice(0, 3).forEach((r) => {
+          items.push({ id: `cr-${r.id}-${r.status}`, title: role === "POLICE_HEAD" ? "Crime Report Reviewed" : "New Crime Report", body: `${(r.crimeType ?? "").replace(/_/g, " ")} at ${r.incidentLocation} (Citizen ID ${r.citizenNumber ?? "Unlinked"}).`, time: timeAgo(r.submittedAt), read: false, color: r.isUrgent ? "pink" : "yellow", icon: FileText, href: role === "POLICE_HEAD" ? `/police-head/crime-reports?open=${r.id}` : `/preventive/reports` });
         });
       } catch (error) {
         console.error("Could not load crime report notifications.", error);
@@ -311,7 +331,8 @@ export default function DashboardHeader({
     }
     if (canSeeTrafficReports) {
       try {
-        const reports = await trafficApi.getByStatus("PENDING") as TrafficReportNotificationRecord[];
+        const reportStatus = role === "POLICE_HEAD" ? "UNDER_REVIEW" : "PENDING";
+        const reports = await trafficApi.getByStatus(reportStatus) as TrafficReportNotificationRecord[];
         reports.slice(0, 3).forEach((report) => {
           const incident = report.incidentType?.replace(/_/g, " ") || "Traffic incident";
           const impact = [
@@ -319,14 +340,14 @@ export default function DashboardHeader({
             report.injuredCount ? `${report.injuredCount} injured` : "",
           ].filter(Boolean).join(", ");
           items.push({
-            id: `traffic-${report.id}`,
-            title: "New Traffic Report",
+            id: `traffic-${report.id}-${report.status}`,
+            title: role === "POLICE_HEAD" ? "Traffic Report Reviewed" : "New Traffic Report",
             body: `${report.reportNumber}: ${incident} at ${report.location}${impact ? ` (${impact})` : ""}.`,
             time: timeAgo(report.submittedAt),
             read: false,
             color: report.fatalitiesCount ? "pink" : "yellow",
             icon: AlertTriangle,
-            href: "/traffic/reports",
+            href: role === "POLICE_HEAD" ? "/police-head/traffic-reports" : "/preventive/traffic-reports",
           });
         });
       } catch (error) {
@@ -336,26 +357,48 @@ export default function DashboardHeader({
     if (canSeeMissingReports) {
       try {
         const user = JSON.parse(sessionStorage.getItem("hcops_user") ?? "{}");
-        const reports: MissingPersonNotificationReport[] = role === "POLICE_HEAD"
+        const reports: MissingPersonNotificationReport[] = role === "POLICE_HEAD" || role === "PREVENTIVE"
           ? await missingPersonApi.getAll()
           : user.id ? await missingPersonApi.getByOfficer(Number(user.id)) : [];
         reports
-          .filter((report) => role === "DETECTIVE" || report.status === "ACTIVE")
+          .filter((report) => role === "DETECTIVE"
+            || (role === "PREVENTIVE" && report.status === "ACTIVE")
+            || (role === "POLICE_HEAD" && report.status === "REVIEWED"))
           .slice(0, 3)
           .forEach((report) => {
             items.push({
               id: `missing-${report.id}-${report.status}`,
-              title: role === "POLICE_HEAD" ? "New Missing-Person Report" : "Missing-Person Assignment",
+              title: role === "POLICE_HEAD" ? "Missing-Person Report Reviewed" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
               body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.`,
               time: timeAgo(report.reportedAt),
               read: false,
               color: "yellow",
               icon: AlertTriangle,
-              href: role === "POLICE_HEAD" ? "/police-head/missing-persons" : "/detective/missing-persons",
+              href: role === "POLICE_HEAD" ? "/police-head/missing-persons" : role === "PREVENTIVE" ? "/preventive/missing-persons" : "/detective/missing-persons",
             });
           });
       } catch (error) {
         console.error("Failed to load missing-person notifications.", error);
+      }
+    }
+    if (role === "PREVENTIVE" || role === "POLICE_HEAD") {
+      try {
+        const status = role === "PREVENTIVE" ? "PENDING" : "UNDER_REVIEW";
+        const nominations = await nominationApi.getByStatus(status) as NominationNotificationRecord[];
+        nominations.slice(0, 3).forEach((nomination) => {
+          items.push({
+            id: `nomination-${nomination.id}-${nomination.status}`,
+            title: role === "PREVENTIVE" ? "New Officer Nomination" : "Officer Nomination Reviewed",
+            body: `${nomination.nominationNumber}: ${nomination.officerName} (${nomination.department}).`,
+            time: timeAgo(nomination.submittedAt),
+            read: false,
+            color: role === "PREVENTIVE" ? "yellow" : "blue",
+            icon: UserCheck,
+            href: role === "PREVENTIVE" ? "/preventive/nominations" : "/police-head/nominations",
+          });
+        });
+      } catch (error) {
+        console.error("Could not load officer nomination notifications.", error);
       }
     }
     if (canSeeLeaves) {

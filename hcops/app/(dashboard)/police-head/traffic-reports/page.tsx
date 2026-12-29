@@ -94,11 +94,11 @@ export default function PoliceHeadTrafficReportsPage() {
                 Assigned Traffic Officer
                 <select
                   value={report.assignedOfficer?.id ?? ""}
-                  disabled={busyId === report.id}
+                  disabled={busyId === report.id || report.status !== "UNDER_REVIEW"}
                   onChange={(event) => void assign(report, event.target.value)}
                   className="input mt-1 w-full"
                 >
-                  <option value="">Select Traffic Officer…</option>
+                  <option value="">{report.status === "UNDER_REVIEW" ? "Select Traffic Officer…" : "Awaiting Preventive review"}</option>
                   {officers.map((officer) => (
                     <option key={officer.id} value={officer.id}>{officer.fullName ?? officer.username ?? `Officer ${officer.id}`}</option>
                   ))}

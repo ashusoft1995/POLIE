@@ -69,7 +69,7 @@ public class NominationController {
     }
     
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasRole('POLICE_HEAD')")
+    @PreAuthorize("hasAnyRole('POLICE_HEAD', 'PREVENTIVE')")
     public ResponseEntity<ApiResponse<Nomination>> updateStatus(
             @PathVariable Long id,
             @RequestParam String status,

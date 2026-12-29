@@ -72,10 +72,31 @@ public class NominationService {
         if (status == null) {
             throw new ValidationException("A valid nomination status is required.");
         }
-        if (reviewer == null || !reviewer.isEnabled() || reviewer.getRole() != Role.POLICE_HEAD) {
-            throw new ValidationException("Only an active Police Head can review nominations.");
+        if (reviewer == null || !reviewer.isEnabled()
+                || (reviewer.getRole() != Role.POLICE_HEAD && reviewer.getRole() != Role.PREVENTIVE)) {
+            throw new ValidationException("An active Preventive Officer or Police Head is required to review nominations.");
         }
         Nomination nomination = getNominationById(id);
+        if (reviewer.getRole() == Role.PREVENTIVE) {
+            if (nomination.getStatus() != Nomination.NominationStatus.PENDING
+                    || status != Nomination.NominationStatus.UNDER_REVIEW) {
+                throw new ValidationException("Preventive can only forward pending citizen nominations for Police Head review.");
+            }
+            nomination.setStatus(status);
+            nomination.setReviewedBy(reviewer);
+            nomination.setReviewedAt(LocalDateTime.now());
+            if (notes != null && !notes.isBlank()) nomination.setReviewNotes(notes.trim());
+            Nomination forwarded = nominationRepository.save(nomination);
+            notifyNominator(forwarded, "Officer nomination update",
+                    "Your nomination " + forwarded.getNominationNumber()
+                            + " was reviewed and sent to the Police Head.");
+            return forwarded;
+        }
+        if (nomination.getStatus() != Nomination.NominationStatus.UNDER_REVIEW
+                || nomination.getReviewedBy() == null
+                || nomination.getReviewedBy().getRole() != Role.PREVENTIVE) {
+            throw new ValidationException("Only nominations reviewed by Preventive can receive a Police Head decision.");
+        }
         boolean statusChanged = nomination.getStatus() != status;
         nomination.setStatus(status);
         nomination.setReviewedBy(reviewer);

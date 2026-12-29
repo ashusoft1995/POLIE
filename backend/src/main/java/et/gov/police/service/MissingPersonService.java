@@ -128,6 +128,10 @@ public class MissingPersonService {
                 && updatedBy.getRole() != Role.PREVENTIVE) {
             throw new ValidationException("Only Preventive, the Police Head, or the assigned detective can update this report.");
         }
+        if (updatedBy.getRole() == Role.POLICE_HEAD
+                && person.getStatus() == MissingPerson.ReportStatus.ACTIVE) {
+            throw new ValidationException("Preventive must review the missing-person report before the Police Head can update it.");
+        }
         boolean statusChanged = person.getStatus() != status;
         person.setStatus(status);
         if (notes != null && !notes.isBlank()) {

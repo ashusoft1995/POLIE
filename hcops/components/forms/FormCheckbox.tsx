@@ -1,6 +1,5 @@
 "use client";
 import { InputHTMLAttributes, forwardRef } from "react";
-import { Check } from "lucide-react";
 import { localizeUiLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 
@@ -25,25 +24,14 @@ const FormCheckbox = forwardRef<HTMLInputElement, FormCheckboxProps>(({
   const inputId = id ?? (typeof label === "string" ? `checkbox-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined);
   return (
     <div className={`flex items-start gap-2.5 ${disabled ? "opacity-50 pointer-events-none" : ""} ${className}`}>
-      <div className="relative mt-1">
-        <input
-          ref={ref}
-          id={inputId}
-          type="checkbox"
-          disabled={disabled}
-          className="sr-only peer"
-          {...props}
-        />
-        <div className={`w-5 h-5 rounded-md border-2 transition-all flex items-center justify-center
-          border-[var(--border)] bg-[var(--input-bg)]
-          peer-checked:bg-[var(--green)] peer-checked:border-[var(--green)]
-          peer-focus:ring-2 peer-focus:ring-[var(--green)]/20
-          peer-hover:border-[var(--green-light)]
-          ${error ? "border-red-500" : ""}`}
-        >
-          <Check size={14} className="text-white opacity-0 peer-checked:opacity-100 transition-opacity" />
-        </div>
-      </div>
+      <input
+        ref={ref}
+        id={inputId}
+        type="checkbox"
+        disabled={disabled}
+        className={`mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[var(--green)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--green)] ${error ? "outline outline-2 outline-red-500" : ""}`}
+        {...props}
+      />
 
       <div className="flex-1">
         {label && (
