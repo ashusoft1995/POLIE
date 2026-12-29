@@ -7,7 +7,7 @@ import { Form, FormGroup, FormInput, LocationInput, FormSelect, FormTextarea, Fo
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
 import type { Draft } from "@/components/formSections";
-import { useFormValidation, useFormSubmit, useToast } from "@/lib/hooks";
+import { useFormValidation, useFormSubmit, useToast, useCitizenProfileDefaults } from "@/lib/hooks";
 import { useDraft } from "@/lib/hooks/useDraft";
 import { validators } from "@/lib/validation";
 import { trafficApi } from "@/lib/api-client";
@@ -76,14 +76,22 @@ function toTrafficDraft(draft: { values: Record<string, unknown>; savedAt: strin
   };
 }
 
+const reporterProfileFields = {
+  reporterName: "name",
+  reporterPhone: "phone",
+  reporterEmail: "email",
+};
+
 export default function TrafficPage() {
   const { lang } = useTheme();
-  const { values, errors, touched, setFieldValue, setFieldTouched, validateForm, resetForm } =
+  const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
     useFormValidation(initialValues, validationRules);
 
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [profileDefaultsEnabled, setProfileDefaultsEnabled] = useState(false);
+  useCitizenProfileDefaults(showForm, setValues, reporterProfileFields, profileDefaultsEnabled);
   const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const [realDrafts, setRealDrafts] = useState<Draft[]>([]);
@@ -121,6 +129,7 @@ export default function TrafficPage() {
   function handleResumeDraft() {
     const d = restoreDraft();
     if (!d) return;
+    setProfileDefaultsEnabled(false);
     for (const field of Object.keys(initialValues) as (keyof typeof initialValues)[]) {
       const value = d.values[field];
       if (typeof value === "string" || typeof value === "boolean") {
@@ -202,7 +211,7 @@ export default function TrafficPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { resetForm(); setEvidenceImages([]); setStep(0); setProfileDefaultsEnabled(true); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={15} /> New Traffic Report
           </button>
         )}
@@ -248,7 +257,7 @@ export default function TrafficPage() {
         <DraftManager drafts={realDrafts} onEdit={handleResumeDraft} onDelete={handleDeleteDraft} maxItems={3} />
       </motion.section>
 
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Report Traffic Incident" size="sm" accent="blue">
+      <Modal isOpen={showForm} onClose={() => { setProfileDefaultsEnabled(false); setShowForm(false); }} title="Report Traffic Incident" size="sm" accent="blue">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
           <FormStepIndicator currentStep={step} steps={["Your information", "Incident details", "Review & submit"]} />
           {step === 0 && (
@@ -310,7 +319,7 @@ export default function TrafficPage() {
           )}
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <button type="button" onClick={() => setShowForm(false)} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
+            <button type="button" onClick={() => { setProfileDefaultsEnabled(false); setShowForm(false); }} className="flex-1 btn-secondary text-center text-sm">{localizeUiLabel("Cancel", lang)}</button>
             {step > 0 && <button type="button" onClick={() => setStep(current => current - 1)} className="btn-secondary text-sm">{localizeUiLabel("Back", lang)}</button>}
             {step < 2
               ? <button type="button" onClick={continueForm} className="btn-primary bg-blue-600 px-4 py-2 text-sm hover:bg-blue-700">{localizeUiLabel("Continue", lang)}</button>
@@ -329,7 +338,7 @@ export default function TrafficPage() {
       message="Your traffic report has been received."
       reference={caseNumber}
       onClose={() => setSubmitted(false)}
-      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }}
+      onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setProfileDefaultsEnabled(true); setShowForm(true); }}
       newLabel="New Report"
     />
     </>

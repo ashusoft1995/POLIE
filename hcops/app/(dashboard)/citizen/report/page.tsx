@@ -15,7 +15,7 @@ import {
 } from "@/components/forms";
 import Modal from "@/components/ui/modal";
 import { RecentSubmissions, DraftManager, SubmissionStatus } from "@/components/formSections";
-import { useFormValidation, useFormSubmit, useLocalDrafts, useToast } from "@/lib/hooks";
+import { useFormValidation, useFormSubmit, useLocalDrafts, useToast, useCitizenProfileDefaults } from "@/lib/hooks";
 import { validators } from "@/lib/validation";
 import { crimeReportApi } from "@/lib/api-client";
 import { normalizeCrimeDescription, validateCrimeDescription } from "@/lib/crime-report-validation";
@@ -59,6 +59,13 @@ const stepFields: Array<Array<keyof typeof initialValues>> = [
   [],
 ];
 
+const reporterProfileFields = {
+  reporterName: "name",
+  reporterPhone: "phone",
+  reporterEmail: "email",
+  reporterAddress: "address",
+};
+
 export default function CrimeReportPage() {
   const { lang } = useTheme();
   const { values, errors, touched, setValues, setFieldValue, setFieldTouched, validateForm, resetForm } =
@@ -67,6 +74,8 @@ export default function CrimeReportPage() {
   const [submitted, setSubmitted] = useState(false);
   const [caseNumber, setCaseNumber] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [profileDefaultsEnabled, setProfileDefaultsEnabled] = useState(false);
+  useCitizenProfileDefaults(showForm, setValues, reporterProfileFields, profileDefaultsEnabled);
   const [step, setStep] = useState(0);
   const [evidenceImages, setEvidenceImages] = useState<EvidenceImageUpload[]>([]);
   const {
@@ -148,7 +157,7 @@ export default function CrimeReportPage() {
           <ArrowLeft size={13} /> Back to Services
         </Link>
         {!showForm && (
-          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }} className="btn-primary text-sm">
+          <button onClick={() => { startNew(); resetForm(); setEvidenceImages([]); setStep(0); setProfileDefaultsEnabled(true); setShowForm(true); }} className="btn-primary text-sm">
             <Plus size={16} /> New Crime Report
           </button>
         )}
@@ -203,14 +212,14 @@ export default function CrimeReportPage() {
           <h2 className="text-lg font-bold text-[var(--slate)]">Continue Working</h2>
           <DraftManager
             drafts={drafts}
-            onEdit={(draft) => { resumeDraft(draft); setShowForm(true); }}
+            onEdit={(draft) => { setProfileDefaultsEnabled(false); resumeDraft(draft); setShowForm(true); }}
             onDelete={deleteDraft}
             maxItems={3}
           />
         </motion.section>
 
         {/* Form Section */}
-      <Modal isOpen={showForm} onClose={() => { saveDraft(); setShowForm(false); }} title="Report a New Crime" size="sm" accent="green">
+      <Modal isOpen={showForm} onClose={() => { saveDraft(); setProfileDefaultsEnabled(false); setShowForm(false); }} title="Report a New Crime" size="sm" accent="green">
         <Form onSubmit={handleFormSubmit} layout="single" compact>
               <FormStepIndicator currentStep={step} steps={["Your information", "Incident details", "Review & submit"]} />
               {step === 0 && (
@@ -370,7 +379,7 @@ export default function CrimeReportPage() {
         referenceLabel="Case Number"
         reference={caseNumber}
         onClose={() => setSubmitted(false)}
-        onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setShowForm(true); }}
+        onNew={() => { setSubmitted(false); resetForm(); setEvidenceImages([]); setStep(0); setProfileDefaultsEnabled(true); setShowForm(true); }}
         newLabel="New Report"
       />
 
