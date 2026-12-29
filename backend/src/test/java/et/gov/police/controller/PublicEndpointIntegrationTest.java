@@ -127,14 +127,9 @@ class PublicEndpointIntegrationTest {
                         new AuthRateLimitService.Decision(true, 0),
                         new AuthRateLimitService.Decision(true, 0),
                         new AuthRateLimitService.Decision(true, 0),
-                        new AuthRateLimitService.Decision(true, 0),
-                        new AuthRateLimitService.Decision(true, 0),
-                        new AuthRateLimitService.Decision(true, 0),
-                        new AuthRateLimitService.Decision(true, 0),
-                        new AuthRateLimitService.Decision(true, 0),
                         new AuthRateLimitService.Decision(false, 900));
 
-        for (int attempt = 0; attempt < 10; attempt++) {
+        for (int attempt = 0; attempt < 5; attempt++) {
             mockMvc.perform(post("/api/auth/login"))
                     .andExpect(status().isNotFound());
         }
@@ -144,7 +139,7 @@ class PublicEndpointIntegrationTest {
                 .andExpect(header().string("Retry-After", "900"))
                 .andExpect(jsonPath("$.success").value(false));
 
-        verify(authRateLimitService, times(11)).tryAcquire(anyString(), anyInt(), any());
+        verify(authRateLimitService, times(6)).tryAcquire(anyString(), anyInt(), any());
     }
 
     @Test

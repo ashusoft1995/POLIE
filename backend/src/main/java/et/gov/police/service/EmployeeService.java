@@ -141,6 +141,10 @@ public class EmployeeService {
         }
         Map<String, Object> before = auditLoggingService.accountSnapshot(user);
         user.setEnabled(!user.isEnabled());
+        if (user.isEnabled()) {
+            user.setAccountLocked(false);
+            user.setFailedLoginAttempts(0);
+        }
         User saved = userRepository.save(user);
         auditLoggingService.recordAccountChange(
                 "ACCOUNT_STATUS", saved.getId(), before, auditLoggingService.accountSnapshot(saved));

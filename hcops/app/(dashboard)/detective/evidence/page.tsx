@@ -3,7 +3,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileText, Image as ImageIcon, Video, Paperclip, Upload,
-  Search, Calendar, Download, Trash2, Eye, FolderOpen, X, Plus,
+  Search, Calendar, Download, Trash2, Eye, FolderOpen, X, Plus, RefreshCw,
 } from "lucide-react";
 import { StaggerParent, StaggerChild } from "@/components/ui/ScrollReveal";
 import Modal from "@/components/ui/modal";
@@ -96,6 +96,8 @@ export default function EvidencePage() {
   const [deleteId, setDeleteId] = useState<number|null>(null);
   const [selectedFile, setSelectedFile] = useState<File|null>(null);
   const [uploadCaseId, setUploadCaseId] = useState("");
+  const [uploadType, setUploadType] = useState("OTHER");
+  const [uploadNotes, setUploadNotes] = useState("");
   const [uploading, setUploading] = useState(false);
   const [toasts, setToasts]       = useState<ToastMessage[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -192,15 +194,13 @@ export default function EvidencePage() {
         reader.readAsDataURL(selectedFile);
       });
       const [, fileData] = dataUrl.split(",", 2);
-      const evidenceType = selectedFile.type.startsWith("image/") ? "PHOTOGRAPH"
-        : selectedFile.type.startsWith("video/") ? "VIDEO"
-        : selectedFile.type.startsWith("audio/") ? "AUDIO" : "DOCUMENT";
       await evidenceApi.add({
         caseId: matchedCase.id,
-        type: evidenceType,
+        type: uploadType,
         description: selectedFile.name,
         collectedLocation: "Digital upload",
         collectedDate: new Date().toISOString(),
+        notes: uploadNotes.trim(),
         fileName: selectedFile.name,
         contentType: selectedFile.type,
         fileData,
@@ -210,6 +210,8 @@ export default function EvidencePage() {
       setUploadOpen(false);
       setSelectedFile(null);
       setUploadCaseId("");
+      setUploadType("OTHER");
+      setUploadNotes("");
     } catch (error) {
       addToast("error", error instanceof Error ? error.message : "Could not upload the evidence file.");
     } finally {
@@ -279,6 +281,9 @@ export default function EvidencePage() {
               <option value="All">All Types</option>
               {Object.values(TYPE_LABELS).map(type => <option key={type}>{type}</option>)}
             </select>
+            <button type="button" onClick={() => void loadEvidence()} disabled={loading} className="btn-secondary text-sm disabled:opacity-50" aria-label="Refresh evidence list">
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+            </button>
           </div>
         </div>
 
@@ -303,6 +308,11 @@ export default function EvidencePage() {
                   <h3 className="text-sm font-bold text-[var(--navy)] mb-1 truncate group-hover:text-[var(--green)] transition-colors">{ev.name}</h3>
                   <p className="text-xs text-[var(--slate)] mb-1">Case: <span className="font-mono font-semibold">{ev.caseId}</span></p>
                   <p className="mb-3 truncate text-[11px] text-[var(--muted)]">{ev.evidenceNumber}</p>
+                  {ev.notes && (
+                    <p className="mb-3 line-clamp-3 whitespace-pre-wrap text-xs text-[var(--slate)]">
+                      <span className="font-semibold">Notes: </span>{ev.notes}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-4">
                     <span>{ev.size}</span>
                     <span className="flex items-center gap-1"><Calendar size={11}/>{ev.uploaded}</span>
@@ -359,7 +369,7 @@ export default function EvidencePage() {
       )}
 
       {/* Upload modal */}
-      <Modal isOpen={uploadOpen} onClose={() => { setUploadOpen(false); setSelectedFile(null); setUploadCaseId(""); }} title="Upload Evidence" size="sm" accent="blue">
+      <Modal isOpen={uploadOpen} onClose={() => { setUploadOpen(false); setSelectedFile(null); setUploadCaseId(""); setUploadType("OTHER"); setUploadNotes(""); }} title="Upload Evidence" size="sm" accent="blue">
         <div className="space-y-4">
           <div>
             <label className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Case ID <span className="text-red-500">*</span></label>
@@ -367,6 +377,16 @@ export default function EvidencePage() {
               <option value="">Select a case</option>
               {cases.map(item => <option key={item.id} value={item.caseNumber}>{item.caseNumber}</option>)}
             </select>
+          </div>
+          <div>
+            <label htmlFor="evidence-type" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Evidence type <span className="text-red-500">*</span></label>
+            <select id="evidence-type" value={uploadType} onChange={e => setUploadType(e.target.value)} className="input text-sm w-full">
+              {Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="evidence-notes" className="text-[11px] font-semibold text-[var(--slate)] uppercase tracking-wide block mb-1">Notes</label>
+            <textarea id="evidence-notes" value={uploadNotes} onChange={e => setUploadNotes(e.target.value)} rows={3} maxLength={4000} className="input w-full text-sm" placeholder="Add notes about this evidence…" />
           </div>
           <div
             onClick={() => fileRef.current?.click()}
@@ -387,7 +407,7 @@ export default function EvidencePage() {
           <input ref={fileRef} type="file" accept="image/*,video/mp4,audio/mpeg,application/pdf" className="hidden"
             onChange={e => { setSelectedFile(e.target.files?.[0]||null); e.target.value=""; }}/>
           <div className="flex gap-2">
-            <button onClick={() => { setUploadOpen(false); setSelectedFile(null); setUploadCaseId(""); }}
+            <button onClick={() => { setUploadOpen(false); setSelectedFile(null); setUploadCaseId(""); setUploadType("OTHER"); setUploadNotes(""); }}
               className="flex-1 px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--slate)] hover:bg-[var(--surface2)] transition-colors">Cancel</button>
             <button onClick={handleUpload} disabled={uploading||!selectedFile||!uploadCaseId} className="flex-1 btn-primary">
               {uploading?<span className="flex items-center gap-2"><svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Uploading…</span>:<><Upload size={14}/> Upload</>}

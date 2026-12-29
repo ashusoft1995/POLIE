@@ -94,6 +94,8 @@ public class UserService {
         User user = getUserById(id);
         user.setPassword(passwordEncoder.encode(newPassword));
         user.clearResetOtp();
+        user.setFailedLoginAttempts(0);
+        user.setAccountLocked(false);
         userRepository.save(user);
     }
 
@@ -106,6 +108,8 @@ public class UserService {
     public User activateUser(Long id) {
         User user = getUserById(id);
         user.setEnabled(true);
+        user.setAccountLocked(false);
+        user.setFailedLoginAttempts(0);
         return userRepository.save(user);
     }
 

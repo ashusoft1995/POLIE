@@ -75,6 +75,58 @@ class AuthServiceTest {
     }
 
     @Test
+    void fiveFailedLoginsLockExistingAccount() {
+        User user = User.builder()
+                .username("head")
+                .email("head@example.com")
+                .password("hashed-password")
+                .role(Role.POLICE_HEAD)
+                .build();
+        user.setFailedLoginAttempts(4);
+        LoginRequest request = new LoginRequest();
+        request.setIdentifier("head");
+        request.setPassword("wrong-password");
+        when(userRepository.findByUsernameOrEmail("head")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong-password", "hashed-password")).thenReturn(false);
+        when(userRepository.save(user)).thenReturn(user);
+
+        var result = authService.login(request);
+
+        assertFalse(result.isSuccess());
+        assertTrue(user.isAccountLocked());
+        assertEquals(5, user.getFailedLoginAttempts());
+        assertTrue(result.getMessage().contains("locked"));
+        verify(auditLoggingService).logLogin("head", false);
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void successfulLoginResetsFailedLoginAttempts() {
+        User user = User.builder()
+                .username("head")
+                .email("head@example.com")
+                .password("hashed-password")
+                .role(Role.POLICE_HEAD)
+                .build();
+        user.setFailedLoginAttempts(3);
+        LoginRequest request = new LoginRequest();
+        request.setIdentifier("head");
+        request.setPassword("correct-password");
+        when(userRepository.findByUsernameOrEmail("head")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("correct-password", "hashed-password")).thenReturn(true);
+        when(tokenProvider.generateAccessToken("head", Role.POLICE_HEAD.name())).thenReturn("access-token");
+        when(tokenProvider.generateRefreshToken("head")).thenReturn("refresh-token");
+        when(tokenProvider.getExpirationMs()).thenReturn(60_000L);
+        when(userRepository.save(user)).thenReturn(user);
+
+        var result = authService.login(request);
+
+        assertTrue(result.isSuccess());
+        assertEquals(0, user.getFailedLoginAttempts());
+        verify(userRepository).save(user);
+    }
+
+    @Test
     void successfulLoginIsRecordedInAuditLogs() {
         User user = new User();
         user.setId(1L);

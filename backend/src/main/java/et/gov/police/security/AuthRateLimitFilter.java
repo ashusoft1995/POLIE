@@ -53,7 +53,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private int limitFor(String path) {
         return switch (path) {
             case "/api/auth/register", "/api/auth/register/resend", "/api/auth/forgot-password" -> 5;
-            case "/api/auth/login" -> 10;
+            case "/api/auth/login" -> 5;
             case "/api/auth/register/verify", "/api/auth/verify-otp",
                     "/api/auth/reset-password", "/api/auth/activate-account" -> 10;
             default -> 20;

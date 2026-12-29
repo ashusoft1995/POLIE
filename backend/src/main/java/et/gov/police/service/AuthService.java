@@ -70,7 +70,7 @@ public class AuthService {
                 .orElseGet(() -> userRepository
                         .findByEmail(identifier.toLowerCase(Locale.ROOT))
                         .orElse(null));
-        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user == null) {
             auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("Invalid username/email or password.");
         }
@@ -78,7 +78,21 @@ public class AuthService {
             auditLoggingService.logLogin(identifier, false);
             return ApiResponse.error("This account is disabled or locked.");
         }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            int failedAttempts = user.getFailedLoginAttempts() + 1;
+            user.setFailedLoginAttempts(failedAttempts);
+            if (failedAttempts >= 5) {
+                user.setAccountLocked(true);
+                userRepository.save(user);
+                auditLoggingService.logLogin(identifier, false);
+                return ApiResponse.error("Too many failed login attempts. This account is locked.");
+            }
+            userRepository.save(user);
+            auditLoggingService.logLogin(identifier, false);
+            return ApiResponse.error("Invalid username/email or password.");
+        }
 
+        user.setFailedLoginAttempts(0);
         auditLoggingService.logLogin(user.getUsername(), true);
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
@@ -170,6 +184,8 @@ public class AuthService {
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.clearResetOtp();
+        user.setFailedLoginAttempts(0);
+        user.setAccountLocked(false);
         userRepository.save(user);
         return ApiResponse.ok("Password reset successfully.");
     }
