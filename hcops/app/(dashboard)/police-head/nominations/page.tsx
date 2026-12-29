@@ -70,6 +70,15 @@ export default function PoliceHeadNominationsPage() {
     void Promise.resolve().then(fetchNominations);
   }, [fetchNominations]);
 
+  useEffect(() => {
+    if (loading) return;
+    const nominationId = new URLSearchParams(window.location.search).get("open");
+    if (!nominationId || !nominations.some((item) => String(item.id) === nominationId)) return;
+    const target = document.getElementById(`nomination-${nominationId}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.focus();
+  }, [loading, nominations]);
+
   async function reviewNomination(nomination: Nomination) {
     const status = statusDrafts[nomination.id] ?? nomination.status;
     const notes = reviewNotes[nomination.id] ?? "";
@@ -173,7 +182,7 @@ export default function PoliceHeadNominationsPage() {
           <StaggerParent className="space-y-3">
             {filtered.map((nomination) => (
               <StaggerChild key={nomination.id}>
-                <article className="card space-y-4 p-5">
+                <article id={`nomination-${nomination.id}`} tabIndex={-1} className="card space-y-4 p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--green-light)]">

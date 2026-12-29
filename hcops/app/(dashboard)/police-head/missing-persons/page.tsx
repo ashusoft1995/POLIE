@@ -70,6 +70,15 @@ export default function MissingPersonsPage() {
 
   useEffect(() => { void Promise.resolve().then(fetchPersons); }, [fetchPersons]);
 
+  useEffect(() => {
+    if (loading) return;
+    const personId = new URLSearchParams(window.location.search).get("open");
+    const person = persons.find((item) => String(item.id) === personId);
+    if (!person) return;
+    document.getElementById(`missing-person-${person.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setViewPerson(person);
+  }, [loading, persons]);
+
   async function changeStatus(person: MissingPersonRecord, status: string) {
     try {
       const updated = await missingPersonApi.updateStatus(person.id, status);
@@ -142,7 +151,7 @@ export default function MissingPersonsPage() {
         {loading ? <div className="text-center py-16 text-[var(--muted)] text-sm">Loading records…</div> : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filtered.map((p,i) => (
-              <motion.div key={p.id} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.08}} className="card p-5 flex flex-col gap-3">
+              <motion.div key={p.id} id={`missing-person-${p.id}`} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.08}} className="card p-5 flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-[var(--surface2)] border border-[var(--border)] flex items-center justify-center shrink-0">
@@ -153,6 +162,7 @@ export default function MissingPersonsPage() {
                   <StatusBadge label={p.status?.replace(/_/g, " ")}/>
                 </div>
                 <div className="text-sm text-[var(--charcoal)] space-y-1">
+                  {p.caseNumber && <p><span className="text-[var(--muted)] text-xs">Reference: </span>{p.caseNumber}</p>}
                   <p><span className="text-[var(--muted)] text-xs">Last seen: </span>{p.lastSeenLocation}</p>
                   <p><span className="text-[var(--muted)] text-xs">Date: </span>{(p.lastSeenDate||"").split("T")[0]}</p>
                   <p className="text-xs text-[var(--slate)] leading-relaxed line-clamp-2">{p.physicalDescription}</p>

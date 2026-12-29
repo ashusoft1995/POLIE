@@ -30,6 +30,7 @@ interface MissingPersonNotificationReport {
   status: string;
   missingPersonName: string;
   reportedAt: string;
+  caseNumber?: string;
 }
 
 interface CrimeReportNotificationRecord {
@@ -343,13 +344,13 @@ export default function DashboardHeader({
           ].filter(Boolean).join(", ");
           items.push({
             id: `traffic-${report.id}-${report.status}`,
-            title: role === "POLICE_HEAD" ? "Traffic Report Reviewed" : "New Traffic Report",
-            body: `${report.reportNumber}: ${incident} at ${report.location}${impact ? ` (${impact})` : ""}.`,
+            title: role === "POLICE_HEAD" ? "Traffic Report Ready for Assignment" : "New Traffic Report",
+            body: `${report.reportNumber}: ${incident} at ${report.location} — ${report.status.replace(/_/g, " ")}${impact ? ` (${impact})` : ""}.`,
             time: timeAgo(report.submittedAt),
             read: false,
             color: report.fatalitiesCount ? "pink" : "yellow",
             icon: AlertTriangle,
-            href: role === "POLICE_HEAD" ? "/police-head/traffic-reports" : "/preventive/traffic-reports",
+            href: role === "POLICE_HEAD" ? `/police-head/traffic-reports?open=${report.id}` : "/preventive/traffic-reports",
           });
         });
       } catch (error) {
@@ -370,13 +371,13 @@ export default function DashboardHeader({
           .forEach((report) => {
             items.push({
               id: `missing-${report.id}-${report.status}`,
-              title: role === "POLICE_HEAD" ? "Missing-Person Report Reviewed" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
-              body: `${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.`,
+              title: role === "POLICE_HEAD" ? "Missing-Person Report Ready for Assignment" : role === "PREVENTIVE" ? "New Missing-Person Report" : "Missing-Person Assignment",
+              body: `${report.caseNumber ? `${report.caseNumber}: ` : ""}${report.missingPersonName} — ${report.status.replace(/_/g, " ")}.`,
               time: timeAgo(report.reportedAt),
               read: false,
               color: "yellow",
               icon: AlertTriangle,
-              href: role === "POLICE_HEAD" ? "/police-head/missing-persons" : role === "PREVENTIVE" ? "/preventive/missing-persons" : "/detective/missing-persons",
+              href: role === "POLICE_HEAD" ? `/police-head/missing-persons?open=${report.id}` : role === "PREVENTIVE" ? "/preventive/missing-persons" : "/detective/missing-persons",
             });
           });
       } catch (error) {
@@ -390,13 +391,13 @@ export default function DashboardHeader({
         nominations.slice(0, 3).forEach((nomination) => {
           items.push({
             id: `nomination-${nomination.id}-${nomination.status}`,
-            title: role === "PREVENTIVE" ? "New Officer Nomination" : "Officer Nomination Reviewed",
-            body: `${nomination.nominationNumber}: ${nomination.officerName} (${nomination.department}).`,
+            title: role === "PREVENTIVE" ? "New Officer Nomination" : "Officer Nomination Ready for Decision",
+            body: `${nomination.nominationNumber}: ${nomination.officerName} (${nomination.department}) — ${nomination.status.replace(/_/g, " ")}.`,
             time: timeAgo(nomination.submittedAt),
             read: false,
             color: role === "PREVENTIVE" ? "yellow" : "blue",
             icon: UserCheck,
-            href: role === "PREVENTIVE" ? "/preventive/nominations" : "/police-head/nominations",
+            href: role === "PREVENTIVE" ? "/preventive/nominations" : `/police-head/nominations?open=${nomination.id}`,
           });
         });
       } catch (error) {

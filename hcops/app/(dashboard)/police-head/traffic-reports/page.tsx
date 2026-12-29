@@ -48,6 +48,15 @@ export default function PoliceHeadTrafficReportsPage() {
 
   useEffect(() => { void Promise.resolve().then(refresh); }, [refresh]);
 
+  useEffect(() => {
+    if (loading) return;
+    const reportId = new URLSearchParams(window.location.search).get("open");
+    if (!reportId || !reports.some((report) => String(report.id) === reportId)) return;
+    const target = document.getElementById(`traffic-report-${reportId}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.querySelector<HTMLSelectElement>("select")?.focus();
+  }, [loading, reports]);
+
   async function assign(report: TrafficReport, officerId: string) {
     if (!officerId) return;
     setBusyId(report.id);
@@ -78,7 +87,7 @@ export default function PoliceHeadTrafficReportsPage() {
       ) : (
         <div className="grid gap-3">
           {reports.map((report) => (
-            <article key={report.id} className="card space-y-3 p-4">
+            <article key={report.id} id={`traffic-report-${report.id}`} tabIndex={-1} className="card space-y-3 p-4">
               <div className="flex items-start gap-3">
                 <Car size={20} className="mt-1 text-[var(--green)]" />
                 <div className="min-w-0 flex-1">
@@ -93,6 +102,7 @@ export default function PoliceHeadTrafficReportsPage() {
               <label className="block text-xs font-semibold text-[var(--slate)]">
                 Assigned Traffic Officer
                 <select
+                  aria-label={`Assign Traffic Officer for ${report.reportNumber}`}
                   value={report.assignedOfficer?.id ?? ""}
                   disabled={busyId === report.id || report.status !== "UNDER_REVIEW"}
                   onChange={(event) => void assign(report, event.target.value)}
