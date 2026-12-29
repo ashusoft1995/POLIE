@@ -72,7 +72,12 @@ export default function ClosureReviewPage() {
           findings: c.closureRequestFindings ?? "",
         }));
       setRequests(closureCases);
-      setExpanded(closureCases.find((r) => r.status === "Pending")?.id ?? null);
+      const requestedCaseId = Number(new URLSearchParams(window.location.search).get("open"));
+      setExpanded(
+        closureCases.find((request) => request.id === requestedCaseId && request.status === "Pending")?.id
+          ?? closureCases.find((request) => request.status === "Pending")?.id
+          ?? null
+      );
     } finally {
       setLoading(false);
     }

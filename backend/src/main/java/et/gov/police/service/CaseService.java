@@ -256,6 +256,10 @@ public class CaseService {
         caseEntity.setStatus(Case.CaseStatus.PENDING_CLOSURE_REVIEW);
         Case saved = caseRepository.save(caseEntity);
         syncRelatedCrimeReportStatus(saved);
+        notifyPoliceHeads(
+                "Case closure request awaiting review",
+                "Detective " + detective.getFullName() + " requested closure for case "
+                        + saved.getCaseNumber() + " (" + saved.getTitle() + ").");
         return saved;
     }
 
@@ -332,6 +336,17 @@ public class CaseService {
                     "Crime report update - " + report.getCaseNumber(),
                     "Crime report update", details);
         }
+    }
+
+    private void notifyPoliceHeads(String title, String details) {
+        if (emailService == null) {
+            return;
+        }
+        userRepository.findByRole(Role.POLICE_HEAD).stream()
+                .filter(User::isEnabled)
+                .filter(head -> head.getEmail() != null && !head.getEmail().isBlank())
+                .forEach(head -> emailService.sendNotificationEmail(
+                        head.getEmail(), head.getFullName(), title, title, details));
     }
 
     private void validateCaseRequest(CaseRequest request) {

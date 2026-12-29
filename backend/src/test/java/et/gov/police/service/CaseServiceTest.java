@@ -18,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -99,12 +100,18 @@ class CaseServiceTest {
     void closureRequestRequiresPoliceHeadDecisionBeforeClosingCase() {
         User detective = user(2L, Role.DETECTIVE);
         User head = user(3L, Role.POLICE_HEAD);
+        detective.setFullName("Detective Example");
+        head.setFullName("Police Head");
+        head.setEmail("head@example.com");
         Case caseEntity = new Case();
         caseEntity.setId(7L);
+        caseEntity.setCaseNumber("CASE-7");
+        caseEntity.setTitle("Example case");
         caseEntity.setAssignedDetective(detective);
         caseEntity.setStatus(Case.CaseStatus.UNDER_INVESTIGATION);
         when(caseRepository.findById(7L)).thenReturn(Optional.of(caseEntity));
         when(caseRepository.save(caseEntity)).thenReturn(caseEntity);
+        when(userRepository.findByRole(Role.POLICE_HEAD)).thenReturn(List.of(head));
 
         Case submitted = caseService.submitClosureRequest(7L,
                 new CaseClosureRequest("Investigation summary with enough detail.",
@@ -113,6 +120,11 @@ class CaseServiceTest {
 
         assertEquals(Case.CaseStatus.PENDING_CLOSURE_REVIEW, submitted.getStatus());
         assertEquals("Investigation summary with enough detail.", submitted.getClosureRequestSummary());
+        verify(emailService).sendNotificationEmail(
+                eq("head@example.com"), eq("Police Head"),
+                eq("Case closure request awaiting review"),
+                eq("Case closure request awaiting review"),
+                org.mockito.ArgumentMatchers.contains("CASE-7"));
 
         Case approved = caseService.reviewClosureRequest(7L,
                 new CaseClosureReviewRequest(true, "Evidence reviewed."), head);

@@ -77,6 +77,11 @@ public class CourtReferralService {
         CourtReferral saved = courtReferralRepository.save(referral);
         notifyDetective(saved, "Court referral submitted",
                 "Referral " + saved.getReferralNumber() + " was submitted for Police Head approval.");
+        notifyPoliceHeads(
+                "Court referral awaiting review",
+                "Detective " + detective.getFullName() + " submitted referral "
+                        + saved.getReferralNumber() + " for case "
+                        + caseEntity.getCaseNumber() + " (" + caseEntity.getTitle() + ").");
         return saved;
     }
 
@@ -122,6 +127,17 @@ public class CourtReferralService {
                     referral.getSubmittedByDetective().getFullName(),
                     title, title, details);
         }
+    }
+
+    private void notifyPoliceHeads(String title, String details) {
+        if (emailService == null) {
+            return;
+        }
+        userRepository.findByRole(Role.POLICE_HEAD).stream()
+                .filter(User::isEnabled)
+                .filter(head -> head.getEmail() != null && !head.getEmail().isBlank())
+                .forEach(head -> emailService.sendNotificationEmail(
+                        head.getEmail(), head.getFullName(), title, title, details));
     }
 
     public CourtReferral recordCourtSubmission(Long id, CourtSubmissionRequest request) {

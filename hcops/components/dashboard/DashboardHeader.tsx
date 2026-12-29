@@ -68,6 +68,8 @@ interface CaseAssignmentNotificationRecord {
   title: string;
   assignedAt?: string | null;
   createdAt: string;
+  closureRequestedAt?: string | null;
+  assignedDetective?: { fullName?: string | null } | null;
 }
 
 const colorDot: Record<string, string> = {
@@ -414,8 +416,8 @@ export default function DashboardHeader({
     if (canSeeCourtReferrals) {
       try {
         const referrals = await courtReferralApi.getAll();
-        (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL").slice(0, 2).forEach((r: any) => {
-          items.push({ id: `ref-${r.id}`, title: "Court Referral Pending", body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for review.`, time: timeAgo(r.submittedAt), read: false, color: "blue", icon: Scale, href: role === "POLICE_HEAD" ? `/police-head/referrals?open=${r.id}` : "/detective/referrals" });
+        (referrals as any[]).filter(r => r.status === "PENDING_APPROVAL").slice(0, 3).forEach((r: any) => {
+          items.push({ id: `ref-${r.id}`, title: "Court Referral Pending", body: `${r.submittedByDetective?.fullName ?? "A detective"} submitted referral ${r.referralNumber} for case ${r.caseEntity?.caseNumber ?? "unknown"} for review.`, time: timeAgo(r.submittedAt), read: false, color: "blue", icon: Scale, href: role === "POLICE_HEAD" ? `/police-head/referrals?open=${r.id}` : "/detective/referrals" });
         });
       } catch (error) {
         console.error("Could not load court referral notifications.", error);
@@ -423,9 +425,22 @@ export default function DashboardHeader({
     }
     if (canSeeClosureReviews) {
       try {
-        const cc = await casesApi.getByStatus("PENDING_CLOSURE_REVIEW");
-        cc.slice(0, 2).forEach((c: any) => {
-          items.push({ id: `cs-${c.id}`, title: "Closure Request", body: `Case ${c.caseNumber} "${c.title}" is awaiting closure approval.`, time: timeAgo(c.createdAt), read: false, color: "green", icon: AlertTriangle, href: role === "POLICE_HEAD" ? `/police-head/closure-review?open=${c.id}` : "/detective/closure" });
+        const closureRequests = await casesApi.getByStatus("PENDING_CLOSURE_REVIEW") as CaseAssignmentNotificationRecord[];
+        closureRequests
+          .sort((a, b) => new Date(b.closureRequestedAt ?? b.createdAt).getTime() - new Date(a.closureRequestedAt ?? a.createdAt).getTime())
+          .slice(0, 3)
+          .forEach((caseItem) => {
+            const requestedAt = caseItem.closureRequestedAt ?? caseItem.createdAt;
+            items.push({
+              id: `closure-${caseItem.id}-${requestedAt}`,
+              title: "Closure Request Pending",
+              body: `Case ${caseItem.caseNumber} "${caseItem.title}" was submitted by ${caseItem.assignedDetective?.fullName ?? "the assigned detective"} for closure review.`,
+              time: timeAgo(requestedAt),
+              read: false,
+              color: "green",
+              icon: AlertTriangle,
+              href: role === "POLICE_HEAD" ? `/police-head/closure-review?open=${caseItem.id}` : "/detective/closure",
+            });
         });
       } catch (error) {
         console.error("Could not load closure review notifications.", error);
@@ -446,9 +461,18 @@ export default function DashboardHeader({
   }, [isCitizen]);
 
   useEffect(() => {
-    fetchNotifications();
-    const iv = setInterval(fetchNotifications, 60_000);
-    return () => clearInterval(iv);
+    void fetchNotifications();
+    const iv = setInterval(() => void fetchNotifications(), 30_000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void fetchNotifications();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [fetchNotifications]);
 
   const initials = userName.split(" ").map(w => w[0]).slice(0, 2).join("");

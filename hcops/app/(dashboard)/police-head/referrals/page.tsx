@@ -54,6 +54,14 @@ export default function PoliceHeadReferralsPage() {
     try {
       const data = await courtReferralApi.getAll();
       setReferrals(data);
+      const requestedReferralId = Number(new URLSearchParams(window.location.search).get("open"));
+      const requestedReferral = data.find((referral: Referral) =>
+        referral.id === requestedReferralId && referral.status === "PENDING_APPROVAL"
+      );
+      if (requestedReferral) {
+        setSelectedReferral(requestedReferral);
+        setIsModalOpen(true);
+      }
     } finally {
       setFetching(false);
     }
